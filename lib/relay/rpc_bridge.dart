@@ -37,14 +37,29 @@ class RpcBridge {
   int _seqOut = 0;
   int _requestId = 0;
 
+  /// Highest inbound `seq` delivered so far. The desktop numbers frames
+  /// monotonically from 1 (verified: first frame is seq 1).
+  int _lastInSeq = 0;
+
   final _pending = <int, void Function(IpcMessage)>{};
   final _eventHandlers = <int, void Function(Object? data)>{};
   final _onInitializeController = StreamController<void>.broadcast();
+  final _onGapController = StreamController<FrameGap>.broadcast();
 
   bool get isInitialized => _initialized;
 
   /// Fires once when the desktop sends IPC `Initialize` (channel is ready).
   Stream<void> get onInitialize => _onInitializeController.stream;
+
+  /// Fires when an inbound frame arrives out of order (a gap), meaning one or
+  /// more whole IPC messages were missed. The consumer should recover by
+  /// pulling an authoritative snapshot (`includeSnapshot: true`).
+  Stream<FrameGap> get onGap => _onGapController.stream;
+
+  /// Re-baseline the inbound sequence after a recovery snapshot, so post-gap
+  /// frames are accepted from the snapshot's position instead of being treated
+  /// as duplicates or further gaps.
+  void resyncFrom(int seq) => _lastInSeq = seq;
 
   void open() {
     sendPayload({
@@ -59,18 +74,40 @@ class RpcBridge {
 
   /// Feeds an incoming relay payload; returns true if it belonged to this
   /// bridge.
+  ///
+  /// Sequence reassembly (adapted from the web client's `acceptPayload`):
+  ///  * `seq <= lastSeq` → duplicate/replay, drop silently.
+  ///  * `seq == lastSeq + 1` → in order, deliver and advance.
+  ///  * `seq  > lastSeq + 1` → gap: fire [onGap] so the consumer pulls a
+  ///    snapshot to backfill the missed messages. We still deliver this frame
+  ///    (it is a complete IPC message) and resync the position to it, avoiding
+  ///    a "gap storm" on every subsequent in-order frame.
   bool acceptPayload(Map<String, dynamic> payload) {
-    if (payload['zcode_type'] == 'rpc-frame' &&
-        payload['bridgeSessionId'] == bridgeSessionId) {
-      final data = payload['dataBase64'];
-      if (data is String) {
-        final body = Uint8List.fromList(base64.decode(data));
-        final message = parseIpcBody(body);
-        if (message != null) _onIpc(message);
-      }
-      return true;
+    if (payload['zcode_type'] != 'rpc-frame' ||
+        payload['bridgeSessionId'] != bridgeSessionId) {
+      return false;
     }
-    return false;
+
+    final seq = payload['seq'];
+    if (seq is int) {
+      if (seq <= _lastInSeq) {
+        // Duplicate or replayed frame — already delivered.
+        return true;
+      }
+      final expected = _lastInSeq + 1;
+      if (seq != expected) {
+        _onGapController.add(FrameGap(expected: expected, received: seq));
+      }
+      _lastInSeq = seq;
+    }
+
+    final data = payload['dataBase64'];
+    if (data is String) {
+      final body = Uint8List.fromList(base64.decode(data));
+      final message = parseIpcBody(body);
+      if (message != null) _onIpc(message);
+    }
+    return true;
   }
 
   void _onIpc(IpcMessage message) {
@@ -150,5 +187,24 @@ class RpcBridge {
     _pending.clear();
     _eventHandlers.clear();
     _onInitializeController.close();
+    _onGapController.close();
   }
+}
+
+/// A detected gap in the inbound frame sequence.
+class FrameGap {
+  const FrameGap({required this.expected, required this.received});
+
+  /// The seq we expected next (`lastSeq + 1`).
+  final int expected;
+
+  /// The seq that actually arrived (`> expected`).
+  final int received;
+
+  /// Number of missed frames.
+  int get missed => received - expected;
+
+  @override
+  String toString() => 'FrameGap(expected $expected, got $received, '
+      'missed $missed)';
 }

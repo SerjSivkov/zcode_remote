@@ -67,10 +67,12 @@ class ChatCubit extends Cubit<ChatState> {
   final MessageStore _store = MessageStore();
   RpcBridge? _bridge;
   StreamSubscription<void>? _initSub;
+  StreamSubscription<FrameGap>? _gapSub;
   Timer? _emitDebounce;
   Timer? _reconcileTimer;
   int? _listenerId;
   bool _running = false;
+  bool _recovering = false;
 
   void start() {
     emit(state.copyWith(status: ChatStatus.connecting, error: null));
@@ -79,6 +81,9 @@ class ChatCubit extends Cubit<ChatState> {
     _running = task.isRunning;
     emit(state.copyWith(status: ChatStatus.waitingBridge));
     _initSub = bridge.onInitialize.listen((_) => _subscribe());
+    // A frame gap means we missed whole messages; recover with a fresh
+    // snapshot instead of applying deltas onto a stale store.
+    _gapSub = bridge.onGap.listen((_) => _recoverFromGap());
   }
 
   void _subscribe() {
@@ -104,6 +109,7 @@ class ChatCubit extends Cubit<ChatState> {
     switch (data['type']) {
       case SessionEventType.snapshot:
         _store.applySnapshot(data['snapshot']);
+        _recovering = false;
         _emitNow();
       case SessionEventType.sessionEvent:
         final event = data['event'];
@@ -113,6 +119,14 @@ class ChatCubit extends Cubit<ChatState> {
           if (mutated) _emitDebounced();
         }
     }
+  }
+
+  /// A gap was detected: pull a fresh snapshot to backfill missed messages.
+  /// Guarded so a burst of gaps only triggers one recovery in flight.
+  void _recoverFromGap() {
+    if (_recovering) return;
+    _recovering = true;
+    _requestSnapshot();
   }
 
   void _trackRunning(Object? rawType) {
@@ -163,6 +177,7 @@ class ChatCubit extends Cubit<ChatState> {
     _emitDebounce?.cancel();
     _reconcileTimer?.cancel();
     _initSub?.cancel();
+    _gapSub?.cancel();
     final bridge = _bridge;
     final id = _listenerId;
     if (bridge != null && id != null) bridge.disposeListener(id);

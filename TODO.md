@@ -40,7 +40,11 @@
       событие. Снапшот-reconcile (каждые 20с при running) страхует от дрейфа.
 - [ ] Обработка `PromiseErrorObj` (203) и вложенных Uint8Array
       (`__zcode_rpc_nested_uint8array_v1` + base64) в object-тегах.
-- [ ] Реассемблинг по `seq` (проверка пропусков; в web maxBufferedFrames=50).
+- [x] **Реассемблинг по `seq`**: `RpcBridge` отслеживает порядковые номера
+      фреймов — `seq<=last` дроп (дубликат), `==last+1` доставка, `>last+1`
+      gap → `onGap` → `ChatCubit` тянет recovery-снапшот (каждый фрейм —
+      целое IPC-сообщение, поэтому не рвём мост, а добираем снапшотом).
+      `resyncFrom()` пере-базирует seq после recovery.
 - [ ] Диффы с подсветкой (сейчас tool-вывод показывается как текст).
 - [ ] Инлайн permission-ответы (approve/deny) через `call`.
 - [ ] Отправка команд: steer/interrupt/permission-response через bridge.
