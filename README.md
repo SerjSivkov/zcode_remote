@@ -138,6 +138,19 @@ storeFile=app/keystore.jks
 Без `key.properties` сборка пройдёт, но APK/AppBundle будет подписан debug
 keystore — такой артефакт нельзя публиковать в магазинах.
 
+### Имена артефактов
+
+Скрипт копирует собранные файлы в `dist/<platform>/` и переименовывает их
+в релизный формат: `<Prefix>-<platform>-<tag>.<ext>`. По умолчанию
+префикс — `ZcodeRemote`, а тег берётся из `pubspec.yaml` (например, `v1.0.0`).
+
+Можно переопределить переменные окружения:
+
+```bash
+ARTIFACT_PREFIX=ZcodeRemote APP_RELEASE_LABEL=v1.0.0 \
+  ./scripts/flutter_build_release.sh apk
+```
+
 ### Сборка Android
 
 ```bash
@@ -150,7 +163,11 @@ chmod +x scripts/flutter_build_release.sh
 ./scripts/flutter_build_release.sh apk
 ```
 
-Результат: `build/app/outputs/flutter-apk/app-release.apk`
+Результат:
+
+```
+dist/android/ZcodeRemote-android-v1.0.0-universal.apk
+```
 
 #### Split APK по архитектурам
 
@@ -161,9 +178,11 @@ chmod +x scripts/flutter_build_release.sh
 
 | Файл | Архитектура |
 |------|-------------|
-| `app-armeabi-v7a-release.apk` | armeabi-v7a |
-| `app-arm64-v8a-release.apk` | arm64-v8a |
-| `app-x86_64-release.apk` | x86_64 |
+| `ZcodeRemote-android-v1.0.0-armeabi-v7a.apk` | armeabi-v7a |
+| `ZcodeRemote-android-v1.0.0-arm64-v8a.apk` | arm64-v8a |
+| `ZcodeRemote-android-v1.0.0-x86_64.apk` | x86_64 |
+
+Результат в `dist/android/`.
 
 #### Android App Bundle (Google Play)
 
@@ -171,7 +190,11 @@ chmod +x scripts/flutter_build_release.sh
 ./scripts/flutter_build_release.sh appbundle
 ```
 
-Результат: `build/app/outputs/bundle/release/app-release.aab`
+Результат:
+
+```
+dist/android/ZcodeRemote-android-v1.0.0.aab
+```
 
 ### Сборка iOS (unsigned .ipa)
 
@@ -181,7 +204,7 @@ chmod +x scripts/flutter_build_release.sh
 ./scripts/flutter_build_release.sh ios
 ```
 
-Готовое приложение: `build/ios/Release-iphoneos/Runner.app`.
+Готовое приложение: `dist/ios/ZcodeRemote-ios-v1.0.0.app`.
 Для упаковки в `.ipa` скопируйте его в `Payload/Runner.app` и заархивируйте.
 
 ### Сборка macOS
@@ -191,7 +214,7 @@ flutter config --enable-macos-desktop
 ./scripts/flutter_build_release.sh macos
 ```
 
-Приложение: `build/macos/Build/Products/Release/zcode_remote.app`
+Приложение: `dist/macos/ZcodeRemote-macos-v1.0.0.app`
 
 ### Сборка Windows
 
@@ -199,7 +222,8 @@ flutter config --enable-macos-desktop
 ./scripts/flutter_build_release.sh windows
 ```
 
-Приложение: `build/windows/x64/runner/Release/`
+Архив: `dist/windows/ZcodeRemote-windows-v1.0.0.zip` (если доступен `zip`).
+Если `zip` не установлен, копируется папка `dist/windows/ZcodeRemote-windows-v1.0.0/`.
 
 ### Краткий чеклист релиза
 

@@ -12,6 +12,7 @@
 .swiftpm/
 migrate_working_dir/
 tmp/
+dist/
 
 # IntelliJ related
 *.iml

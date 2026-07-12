@@ -80,9 +80,133 @@ verify_android_release_output() {
   done
 }
 
+collect_android_apk() {
+  local src_dir="${ROOT}/build/app/outputs/flutter-apk"
+  local dist_dir="${ROOT}/dist/android"
+  rm -rf "${dist_dir}"
+  mkdir -p "${dist_dir}"
+  shopt -s nullglob
+  local copied=0
+
+  for apk in "${src_dir}"/*.apk; do
+    local base
+    base="$(basename "${apk}")"
+    case "${base}" in
+      *-debug.apk)
+        continue
+        ;;
+      app-release.apk)
+        cp "${apk}" "${dist_dir}/${APP_NAME}-android-${APP_RELEASE_LABEL}-universal.apk"
+        copied=1
+        ;;
+      app-armeabi-v7a-release.apk)
+        cp "${apk}" "${dist_dir}/${APP_NAME}-android-${APP_RELEASE_LABEL}-armeabi-v7a.apk"
+        copied=1
+        ;;
+      app-arm64-v8a-release.apk)
+        cp "${apk}" "${dist_dir}/${APP_NAME}-android-${APP_RELEASE_LABEL}-arm64-v8a.apk"
+        copied=1
+        ;;
+      app-x86_64-release.apk)
+        cp "${apk}" "${dist_dir}/${APP_NAME}-android-${APP_RELEASE_LABEL}-x86_64.apk"
+        copied=1
+        ;;
+    esac
+  done
+
+  if [ "${copied}" -eq 0 ]; then
+    echo "ERROR: No release APK copied to ${dist_dir}" >&2
+    return 1
+  fi
+
+  echo "APK artifacts in ${dist_dir}:"
+  ls -1 "${dist_dir}"
+}
+
+collect_android_appbundle() {
+  local src="${ROOT}/build/app/outputs/bundle/release/app-release.aab"
+  local dist_dir="${ROOT}/dist/android"
+  rm -rf "${dist_dir}"
+  mkdir -p "${dist_dir}"
+  if [ ! -f "${src}" ]; then
+    echo "ERROR: AppBundle not found at ${src}" >&2
+    return 1
+  fi
+  cp "${src}" "${dist_dir}/${APP_NAME}-android-${APP_RELEASE_LABEL}.aab"
+  echo "AppBundle artifact: ${dist_dir}/${APP_NAME}-android-${APP_RELEASE_LABEL}.aab"
+}
+
+collect_ios() {
+  local src="${ROOT}/build/ios/Release-iphoneos/Runner.app"
+  local dist_dir="${ROOT}/dist/ios"
+  rm -rf "${dist_dir}"
+  mkdir -p "${dist_dir}"
+  if [ ! -d "${src}" ]; then
+    echo "ERROR: iOS app not found at ${src}" >&2
+    return 1
+  fi
+  cp -R "${src}" "${dist_dir}/${APP_NAME}-ios-${APP_RELEASE_LABEL}.app"
+  echo "iOS artifact: ${dist_dir}/${APP_NAME}-ios-${APP_RELEASE_LABEL}.app"
+}
+
+collect_macos() {
+  local src="${ROOT}/build/macos/Build/Products/Release/zcode_remote.app"
+  local dist_dir="${ROOT}/dist/macos"
+  rm -rf "${dist_dir}"
+  mkdir -p "${dist_dir}"
+  if [ ! -d "${src}" ]; then
+    echo "ERROR: macOS app not found at ${src}" >&2
+    return 1
+  fi
+  cp -R "${src}" "${dist_dir}/${APP_NAME}-macos-${APP_RELEASE_LABEL}.app"
+  echo "macOS artifact: ${dist_dir}/${APP_NAME}-macos-${APP_RELEASE_LABEL}.app"
+}
+
+collect_windows() {
+  local src="${ROOT}/build/windows/x64/runner/Release"
+  local dist_dir="${ROOT}/dist/windows"
+  rm -rf "${dist_dir}"
+  mkdir -p "${dist_dir}"
+  if [ ! -d "${src}" ]; then
+    echo "ERROR: Windows release not found at ${src}" >&2
+    return 1
+  fi
+  if command -v zip >/dev/null 2>&1; then
+    rm -f "${dist_dir}/${APP_NAME}-windows-${APP_RELEASE_LABEL}.zip"
+    (cd "${src}" && zip -r "${dist_dir}/${APP_NAME}-windows-${APP_RELEASE_LABEL}.zip" .)
+    echo "Windows artifact: ${dist_dir}/${APP_NAME}-windows-${APP_RELEASE_LABEL}.zip"
+  else
+    cp -R "${src}" "${dist_dir}/${APP_NAME}-windows-${APP_RELEASE_LABEL}"
+    echo "Windows artifact: ${dist_dir}/${APP_NAME}-windows-${APP_RELEASE_LABEL}"
+  fi
+}
+
+collect_artifacts() {
+  local platform="$1"
+  case "$platform" in
+    android|apk|android-split)
+      collect_android_apk
+      ;;
+    appbundle)
+      collect_android_appbundle
+      ;;
+    ios)
+      collect_ios
+      ;;
+    macos)
+      collect_macos
+      ;;
+    windows)
+      collect_windows
+      ;;
+  esac
+}
+
 APP_VERSION="$(read_version)"
+APP_NAME="${ARTIFACT_PREFIX:-ZcodeRemote}"
+APP_RELEASE_LABEL="${APP_RELEASE_LABEL:-v${APP_VERSION}}"
 verify_changelog_version "${APP_VERSION}"
-echo "Building ZCode Remote ${APP_VERSION} in --release mode"
+echo "Building ${APP_NAME} ${APP_VERSION} (${APP_RELEASE_LABEL}) in --release mode"
 echo ""
 echo "Changelog for ${APP_VERSION}:"
 print_changelog_version "${APP_VERSION}"
@@ -128,4 +252,7 @@ case "$PLATFORM" in
     ;;
 esac
 
+collect_artifacts "$PLATFORM"
+
 echo "Done: ${PLATFORM} built with flutter build --release"
+echo "Artifacts collected in ${ROOT}/dist"
