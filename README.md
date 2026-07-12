@@ -100,6 +100,112 @@ flutter analyze
 flutter test
 ```
 
+## Релиз
+
+Релизные артефакты собираются скриптом [`scripts/flutter_build_release.sh`](scripts/flutter_build_release.sh).
+
+### Подготовка окружения
+
+- Flutter SDK 3.44+ (stable), `flutter doctor` без критичных ошибок.
+- JDK 17.
+- Android SDK как в `flutter doctor`.
+- Для iOS/macOS: Xcode + CocoaPods (`cd ios && pod install`).
+
+### Подпись Android
+
+Для публикации в Google Play или установки на реальные устройства нужен release
+keystore. Скопируйте шаблон и отредактируйте:
+
+```bash
+cp android/key.properties.example android/key.properties
+# отредактируйте пароли и alias
+# положите keystore.jks в android/app/
+```
+
+`android/key.properties`:
+
+```properties
+storePassword=***
+keyPassword=***
+keyAlias=***
+storeFile=app/keystore.jks
+```
+
+Без `key.properties` сборка пройдёт, но APK/AppBundle будет подписан debug
+keystore — такой артефакт нельзя публиковать в магазинах.
+
+### Сборка Android
+
+```bash
+chmod +x scripts/flutter_build_release.sh
+```
+
+#### Универсальный APK
+
+```bash
+./scripts/flutter_build_release.sh apk
+```
+
+Результат: `build/app/outputs/flutter-apk/app-release.apk`
+
+#### Split APK по архитектурам
+
+```bash
+./scripts/flutter_build_release.sh android-split \
+  --target-platform android-arm,android-arm64,android-x64
+```
+
+| Файл | Архитектура |
+|------|-------------|
+| `app-armeabi-v7a-release.apk` | armeabi-v7a |
+| `app-arm64-v8a-release.apk` | arm64-v8a |
+| `app-x86_64-release.apk` | x86_64 |
+
+#### Android App Bundle (Google Play)
+
+```bash
+./scripts/flutter_build_release.sh appbundle
+```
+
+Результат: `build/app/outputs/bundle/release/app-release.aab`
+
+### Сборка iOS (unsigned .ipa)
+
+На macOS, без Apple Developer аккаунта — для сайдлоада:
+
+```bash
+./scripts/flutter_build_release.sh ios
+```
+
+Готовое приложение: `build/ios/Release-iphoneos/Runner.app`.
+Для упаковки в `.ipa` скопируйте его в `Payload/Runner.app` и заархивируйте.
+
+### Сборка macOS
+
+```bash
+flutter config --enable-macos-desktop
+./scripts/flutter_build_release.sh macos
+```
+
+Приложение: `build/macos/Build/Products/Release/zcode_remote.app`
+
+### Сборка Windows
+
+```bash
+./scripts/flutter_build_release.sh windows
+```
+
+Приложение: `build/windows/x64/runner/Release/`
+
+### Краткий чеклист релиза
+
+1. Обновить `version:` в `pubspec.yaml` (например `1.0.1+2`).
+2. Добавить изменения в `CHANGELOG.md` или `TODO.md`.
+3. `git commit` и `git tag v1.0.1`.
+4. Android: `./scripts/flutter_build_release.sh apk` (или `android-split` / `appbundle`).
+5. iOS/macOS/Windows: `./scripts/flutter_build_release.sh <platform>`.
+6. Публиковать артефакты в GitHub Releases, Google Play, TestFlight или другой канал.
+
 ## Вклад в проект
 
 Приветствуется! См. [CONTRIBUTING.md](CONTRIBUTING.md). Идеи и планы —
