@@ -107,24 +107,108 @@ class _Body extends StatelessWidget {
   }
 }
 
-class _MessageList extends StatelessWidget {
+class _MessageList extends StatefulWidget {
   const _MessageList({required this.messages, required this.isRunning});
 
   final List<ChatMessage> messages;
   final bool isRunning;
 
   @override
+  State<_MessageList> createState() => _MessageListState();
+}
+
+class _MessageListState extends State<_MessageList> {
+  final _controller = ScrollController();
+
+  /// Whether the view is pinned to the bottom. While true, new content keeps
+  /// the latest message in view; once the user scrolls up to read history we
+  /// stop auto-scrolling and offer a jump-to-bottom button instead.
+  bool _stuckToBottom = true;
+
+  /// Distance from the bottom (px) still considered "at the bottom".
+  static const _bottomThreshold = 120.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onScroll);
+    // First layout: jump to the newest message.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToBottom());
+  }
+
+  @override
+  void didUpdateWidget(_MessageList old) {
+    super.didUpdateWidget(old);
+    // New/updated content arrived: follow it only if the user was at bottom.
+    if (_stuckToBottom) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToBottom());
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onScroll);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_controller.hasClients) return;
+    final atBottom = _controller.position.pixels >=
+        _controller.position.maxScrollExtent - _bottomThreshold;
+    if (atBottom != _stuckToBottom) {
+      setState(() => _stuckToBottom = atBottom);
+    }
+  }
+
+  void _jumpToBottom({bool animated = false}) {
+    if (!_controller.hasClients) return;
+    final target = _controller.position.maxScrollExtent;
+    if (animated) {
+      _controller.animateTo(
+        target,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    } else {
+      _controller.jumpTo(target);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: () async => context.read<ChatCubit>().refresh(),
-      child: ListView.builder(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        itemCount: messages.length + (isRunning ? 1 : 0),
-        itemBuilder: (context, index) {
-          if (index >= messages.length) return const _RunningIndicator();
-          return _MessageBubble(message: messages[index]);
-        },
-      ),
+    final messages = widget.messages;
+    final isRunning = widget.isRunning;
+
+    return Stack(
+      children: [
+        RefreshIndicator(
+          onRefresh: () async => context.read<ChatCubit>().refresh(),
+          child: ListView.builder(
+            controller: _controller,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            itemCount: messages.length + (isRunning ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index >= messages.length) return const _RunningIndicator();
+              return _MessageBubble(message: messages[index]);
+            },
+          ),
+        ),
+        if (!_stuckToBottom)
+          Positioned(
+            right: 16,
+            bottom: 16,
+            child: FloatingActionButton.small(
+              heroTag: 'chat-jump-bottom',
+              tooltip: 'К последнему сообщению',
+              onPressed: () {
+                setState(() => _stuckToBottom = true);
+                _jumpToBottom(animated: true);
+              },
+              child: const Icon(Icons.arrow_downward_rounded),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -471,19 +555,14 @@ class _DiffView extends StatelessWidget {
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(6),
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minWidth: MediaQuery.of(context).size.width * 0.85,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final line in diff.lines) _DiffLineRow(line: line, style: mono),
-            ],
-          ),
-        ),
+      // Long lines wrap rather than scroll horizontally: a horizontal
+      // scroll view gives unbounded width, under which the per-line
+      // Expanded can't lay out and the diff renders blank.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final line in diff.lines) _DiffLineRow(line: line, style: mono),
+        ],
       ),
     );
   }
