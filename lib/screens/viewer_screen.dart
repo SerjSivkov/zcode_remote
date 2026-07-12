@@ -1,0 +1,377 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+import '../models/zcode_session.dart';
+
+/// Embedded viewer for a single zcode remote session.
+///
+/// Wraps the session URL in a [WebViewWidget] and layers on mobile comforts:
+/// pull-to-reload, zoom in/out, fullscreen (immersive) mode, orientation
+/// toggle, back/forward navigation and open-in-external-browser.
+class ViewerScreen extends StatefulWidget {
+  const ViewerScreen({super.key, required this.session});
+
+  final ZcodeSession session;
+
+  @override
+  State<ViewerScreen> createState() => _ViewerScreenState();
+}
+
+class _ViewerScreenState extends State<ViewerScreen> {
+  late final WebViewController _controller;
+
+  int _loadingProgress = 0;
+  bool get _isLoading => _loadingProgress < 100;
+  bool _hasError = false;
+  String? _errorText;
+  bool _isFullscreen = false;
+
+  /// Applied CSS zoom factor for the page (text + layout).
+  double _zoom = 1.0;
+  static const _zoomStep = 0.1;
+  static const _minZoom = 0.5;
+  static const _maxZoom = 2.5;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(const Color(0xFF1E1E1E))
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onProgress: (progress) =>
+              setState(() => _loadingProgress = progress),
+          onPageStarted: (_) => setState(() {
+            _hasError = false;
+            _errorText = null;
+          }),
+          onPageFinished: (_) => _applyZoom(),
+          onWebResourceError: (error) {
+            // Ignore subresource failures; only surface main-frame errors.
+            if (error.isForMainFrame != true) return;
+            setState(() {
+              _hasError = true;
+              _errorText = error.description;
+            });
+          },
+        ),
+      )
+      ..loadRequest(Uri.parse(widget.session.url));
+  }
+
+  @override
+  void dispose() {
+    _exitFullscreenSystemUi();
+    super.dispose();
+  }
+
+  Future<void> _applyZoom() async {
+    // Drive layout zoom via CSS so the whole page scales, not just text.
+    await _controller.runJavaScript(
+      "document.body.style.zoom='${_zoom.toStringAsFixed(2)}';",
+    );
+  }
+
+  void _setZoom(double next) {
+    setState(() => _zoom = next.clamp(_minZoom, _maxZoom));
+    _applyZoom();
+  }
+
+  Future<void> _reload() async {
+    setState(() {
+      _hasError = false;
+      _errorText = null;
+    });
+    await _controller.reload();
+  }
+
+  void _toggleFullscreen() {
+    setState(() => _isFullscreen = !_isFullscreen);
+    if (_isFullscreen) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    } else {
+      _exitFullscreenSystemUi();
+    }
+  }
+
+  void _exitFullscreenSystemUi() {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  }
+
+  Future<void> _openExternally() async {
+    final uri = Uri.parse(widget.session.url);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      // In fullscreen, the first back press exits fullscreen instead of the page.
+      canPop: !_isFullscreen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _isFullscreen) _toggleFullscreen();
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFF1E1E1E),
+        appBar: _isFullscreen ? null : _buildAppBar(context),
+        body: SafeArea(
+          top: _isFullscreen,
+          child: Column(
+            children: [
+              if (!_isFullscreen && _isLoading)
+                LinearProgressIndicator(value: _loadingProgress / 100),
+              Expanded(child: _buildBody()),
+            ],
+          ),
+        ),
+        floatingActionButton: _isFullscreen ? _buildExitFullscreenFab() : null,
+        bottomNavigationBar:
+            _isFullscreen ? null : _ViewerToolbar(
+              zoom: _zoom,
+              onZoomIn: () => _setZoom(_zoom + _zoomStep),
+              onZoomOut: () => _setZoom(_zoom - _zoomStep),
+              onZoomReset: () => _setZoom(1.0),
+              onFullscreen: _toggleFullscreen,
+              onRotate: _toggleOrientation,
+            ),
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar(BuildContext context) {
+    return AppBar(
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.session.displayName,
+              style: const TextStyle(fontSize: 16)),
+          Text(
+            widget.session.shortSid,
+            style: TextStyle(
+              fontSize: 11,
+              color: Theme.of(context).colorScheme.outline,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        IconButton(
+          tooltip: 'Обновить',
+          icon: const Icon(Icons.refresh_rounded),
+          onPressed: _reload,
+        ),
+        PopupMenuButton<String>(
+          onSelected: (value) {
+            switch (value) {
+              case 'external':
+                _openExternally();
+              case 'back':
+                _controller.goBack();
+              case 'forward':
+                _controller.goForward();
+            }
+          },
+          itemBuilder: (context) => const [
+            PopupMenuItem(
+              value: 'back',
+              child: ListTile(
+                leading: Icon(Icons.arrow_back_rounded),
+                title: Text('Назад в сессии'),
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+            PopupMenuItem(
+              value: 'forward',
+              child: ListTile(
+                leading: Icon(Icons.arrow_forward_rounded),
+                title: Text('Вперёд'),
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+            PopupMenuItem(
+              value: 'external',
+              child: ListTile(
+                leading: Icon(Icons.open_in_browser_rounded),
+                title: Text('Открыть в браузере'),
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBody() {
+    if (_hasError) {
+      return _ErrorView(
+        message: _errorText,
+        isLikelyExpired: widget.session.isLikelyExpired,
+        onReload: _reload,
+        onExternal: _openExternally,
+      );
+    }
+    return WebViewWidget(controller: _controller);
+  }
+
+  Widget _buildExitFullscreenFab() {
+    return FloatingActionButton.small(
+      onPressed: _toggleFullscreen,
+      child: const Icon(Icons.fullscreen_exit_rounded),
+    );
+  }
+
+  void _toggleOrientation() {
+    final current = MediaQuery.of(context).orientation;
+    if (current == Orientation.portrait) {
+      SystemChrome.setPreferredOrientations([
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    } else {
+      SystemChrome.setPreferredOrientations([
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.portraitDown,
+      ]);
+    }
+  }
+}
+
+class _ViewerToolbar extends StatelessWidget {
+  const _ViewerToolbar({
+    required this.zoom,
+    required this.onZoomIn,
+    required this.onZoomOut,
+    required this.onZoomReset,
+    required this.onFullscreen,
+    required this.onRotate,
+  });
+
+  final double zoom;
+  final VoidCallback onZoomIn;
+  final VoidCallback onZoomOut;
+  final VoidCallback onZoomReset;
+  final VoidCallback onFullscreen;
+  final VoidCallback onRotate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return BottomAppBar(
+      height: 60,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          IconButton(
+            tooltip: 'Уменьшить',
+            icon: const Icon(Icons.zoom_out_rounded),
+            onPressed: onZoomOut,
+          ),
+          InkWell(
+            onTap: onZoomReset,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Text(
+                '${(zoom * 100).round()}%',
+                style: theme.textTheme.labelLarge,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Увеличить',
+            icon: const Icon(Icons.zoom_in_rounded),
+            onPressed: onZoomIn,
+          ),
+          IconButton(
+            tooltip: 'Повернуть экран',
+            icon: const Icon(Icons.screen_rotation_rounded),
+            onPressed: onRotate,
+          ),
+          IconButton(
+            tooltip: 'Полный экран',
+            icon: const Icon(Icons.fullscreen_rounded),
+            onPressed: onFullscreen,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  const _ErrorView({
+    required this.message,
+    required this.isLikelyExpired,
+    required this.onReload,
+    required this.onExternal,
+  });
+
+  final String? message;
+  final bool isLikelyExpired;
+  final VoidCallback onReload;
+  final VoidCallback onExternal;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      color: theme.colorScheme.surface,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.cloud_off_rounded,
+                  size: 64, color: theme.colorScheme.error),
+              const SizedBox(height: 16),
+              Text('Не удалось загрузить сессию',
+                  style: theme.textTheme.titleLarge,
+                  textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              if (isLikelyExpired)
+                Text(
+                  'Токен ссылки, скорее всего, истёк. Вернитесь назад и '
+                  'вставьте свежую ссылку с тем же sid — токен обновится.',
+                  style: theme.textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+              if (message != null) ...[
+                const SizedBox(height: 12),
+                SelectableText.rich(
+                  TextSpan(
+                    text: message,
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+              const SizedBox(height: 24),
+              Wrap(
+                spacing: 12,
+                alignment: WrapAlignment.center,
+                children: [
+                  FilledButton.icon(
+                    onPressed: onReload,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Повторить'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onExternal,
+                    icon: const Icon(Icons.open_in_browser_rounded),
+                    label: const Text('В браузере'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

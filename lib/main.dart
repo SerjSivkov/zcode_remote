@@ -1,0 +1,42 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'cubit/sessions_cubit.dart';
+import 'data/session_repository.dart';
+import 'screens/sessions_screen.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  final repository = SessionRepository(prefs);
+  runApp(ZcodeRemoteApp(repository: repository));
+}
+
+class ZcodeRemoteApp extends StatelessWidget {
+  const ZcodeRemoteApp({super.key, required this.repository});
+
+  final SessionRepository repository;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF4C6EF5),
+      brightness: Brightness.dark,
+    );
+
+    return BlocProvider(
+      create: (_) => SessionsCubit(repository)..loadSessions(),
+      child: MaterialApp(
+        title: 'zcode remote',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: scheme,
+          cardTheme: const CardThemeData(elevation: 0),
+        ),
+        home: const SessionsScreen(),
+      ),
+    );
+  }
+}
