@@ -6,7 +6,33 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 read_version() {
-  grep '^version:' pubspec.yaml | awk '{print $2}'
+  grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1
+}
+
+verify_changelog_version() {
+  local version="$1"
+  local changelog="${ROOT}/CHANGELOG.md"
+
+  if [ ! -f "${changelog}" ]; then
+    echo "ERROR: CHANGELOG.md not found at ${changelog}" >&2
+    exit 1
+  fi
+
+  if ! grep -qE "^##[[:space:]]+${version//./\\.}([[:space:]]|$)" "${changelog}"; then
+    echo "ERROR: CHANGELOG.md has no section for version ${version}" >&2
+    exit 1
+  fi
+}
+
+print_changelog_version() {
+  local version="$1"
+  local changelog="${ROOT}/CHANGELOG.md"
+  awk "
+    BEGIN { found=0 }
+    /^##[[:space:]]+${version//./\\.}([[:space:]]|$)/ { found=1; next }
+    /^##[[:space:]]+/ { if (found) exit }
+    found { print }
+  " "${changelog}"
 }
 
 reject_debug_args() {
@@ -55,7 +81,12 @@ verify_android_release_output() {
 }
 
 APP_VERSION="$(read_version)"
+verify_changelog_version "${APP_VERSION}"
 echo "Building ZCode Remote ${APP_VERSION} in --release mode"
+echo ""
+echo "Changelog for ${APP_VERSION}:"
+print_changelog_version "${APP_VERSION}"
+echo ""
 
 PLATFORM="${1:?Usage: $0 <apk|android-split|appbundle|ios|macos|windows> [extra flutter build args...]}"
 shift || true

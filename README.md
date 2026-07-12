@@ -104,6 +104,10 @@ flutter test
 
 Релизные артефакты собираются скриптом [`scripts/flutter_build_release.sh`](scripts/flutter_build_release.sh).
 
+Скрипт читает версию из `pubspec.yaml` и требует, чтобы в `CHANGELOG.md` была
+соответствующая секция вида `## X.Y.Z`. Для версии `1.0.0` секция должна
+начинаться с `## 1.0.0`. Если секция отсутствует, сборка прерывается с ошибкой.
+
 ### Подготовка окружения
 
 - Flutter SDK 3.44+ (stable), `flutter doctor` без критичных ошибок.
@@ -200,11 +204,12 @@ flutter config --enable-macos-desktop
 ### Краткий чеклист релиза
 
 1. Обновить `version:` в `pubspec.yaml` (например `1.0.1+2`).
-2. Добавить изменения в `CHANGELOG.md` или `TODO.md`.
-3. `git commit` и `git tag v1.0.1`.
-4. Android: `./scripts/flutter_build_release.sh apk` (или `android-split` / `appbundle`).
-5. iOS/macOS/Windows: `./scripts/flutter_build_release.sh <platform>`.
-6. Публиковать артефакты в GitHub Releases, Google Play, TestFlight или другой канал.
+2. Добавить секцию `## 1.0.1` в `CHANGELOG.md` с описанием изменений.
+3. Убедиться, что `scripts/flutter_build_release.sh` находит версию в `CHANGELOG.md` (скрипт проверяет это автоматически).
+4. `git commit` и `git tag v1.0.1`.
+5. Android: `./scripts/flutter_build_release.sh apk` (или `android-split` / `appbundle`).
+6. iOS/macOS/Windows: `./scripts/flutter_build_release.sh <platform>`.
+7. Публиковать артефакты в GitHub Releases, Google Play, TestFlight или другой канал.
 
 ## Вклад в проект
 

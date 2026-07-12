@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../cubit/sessions_cubit.dart';
 import '../models/zcode_session.dart';
+import '../utils/update_checker.dart';
 import '../widgets/add_session_sheet.dart';
 import '../widgets/session_card.dart';
+import '../widgets/update_dialog.dart';
 import 'live_monitor_screen.dart';
 import 'viewer_screen.dart';
 
@@ -193,6 +196,12 @@ class SessionsScreen extends StatelessWidget {
                 'полноэкранным режимом и обновлением.',
               ),
               const SizedBox(height: 16),
+              _AboutLink(
+                icon: Icons.system_update_alt_rounded,
+                label: 'Проверить обновления',
+                onTap: () => _checkUpdate(context),
+              ),
+              const SizedBox(height: 8),
               const _ExpandableSection(
                 icon: Icons.description_outlined,
                 title: 'Лицензия',
@@ -258,6 +267,47 @@ class SessionsScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _checkUpdate(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const AlertDialog(
+        content: Row(
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 16),
+            Text('Проверка обновлений…'),
+          ],
+        ),
+      ),
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+    final result = await checkForUpdateWithCache(prefs, ignoreCache: true);
+    if (!context.mounted) return;
+    Navigator.of(context).pop();
+
+    if (result.hasError) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Не удалось проверить обновления')),
+      );
+      return;
+    }
+
+    if (result.info == null) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Установлена последняя версия')),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (_) => UpdateDialog(update: result.info!),
     );
   }
 }
