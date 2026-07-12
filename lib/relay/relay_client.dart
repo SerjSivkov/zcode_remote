@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'models/remote_task.dart';
+import 'rpc_bridge.dart';
 
 /// Connection lifecycle of the relay client.
 enum RelayState {
@@ -70,6 +71,33 @@ class RelayClient {
   final _errorController = StreamController<String>.broadcast();
 
   RelayState _state = RelayState.idle;
+
+  /// Active RPC bridges keyed by bridgeSessionId.
+  final _bridges = <String, RpcBridge>{};
+
+  /// Opens an RPC bridge for [workspaceKey] (optionally scoped to [taskId]).
+  ///
+  /// The bridge tunnels the desktop's VS Code IPC channel over `rpc-frame`
+  /// payloads. Returns the bridge so callers can `call`/`listen` once the
+  /// desktop sends `Initialize`.
+  RpcBridge openBridge(String workspaceKey, {String? taskId}) {
+    final bridge = RpcBridge(
+      workspaceKey: workspaceKey,
+      taskId: taskId,
+      sendPayload: _sendData,
+    );
+    _bridges[bridge.bridgeSessionId] = bridge;
+    bridge.open();
+    return bridge;
+  }
+
+  void closeBridge(RpcBridge bridge) {
+    _bridges.remove(bridge.bridgeSessionId);
+  }
+
+  void _sendData(Map<String, dynamic> payload) {
+    _send({'type': 'data', 'payload': payload, 'client_ts': _now()});
+  }
 
   /// Connection state changes.
   Stream<RelayState> get stateStream => _stateController.stream;
@@ -186,6 +214,16 @@ class RelayClient {
 
   void _handleData(Object? payload) {
     if (payload is! Map<String, dynamic>) return;
+
+    // Route bridge traffic (rpc-frame) to the owning bridge first.
+    if (payload['zcode_type'] == 'rpc-frame') {
+      final sid = payload['bridgeSessionId'];
+      if (sid is String) {
+        _bridges[sid]?.acceptPayload(payload);
+      }
+      return;
+    }
+
     if (payload['zcode_type'] == 'workspace-list-response' ||
         payload['zcode_type'] == 'workspace-list-updated') {
       final result = payload['result'];
