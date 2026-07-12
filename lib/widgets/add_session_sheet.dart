@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/zcode_session.dart';
+import '../screens/scan_qr_screen.dart';
 
 /// Bottom sheet for pasting a zcode remote link. Validates and previews the
 /// parsed session live before the user confirms.
@@ -52,6 +53,13 @@ class _AddSessionSheetState extends State<AddSessionSheet> {
     setState(() => _preview = ZcodeSession.tryParse(_controller.text));
   }
 
+  Future<void> _scanQr() async {
+    final link = await ScanQrScreen.scan(context);
+    if (link == null || !mounted) return;
+    // Fill the field so the parsed session previews before confirming.
+    _controller.text = link;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -99,6 +107,12 @@ class _AddSessionSheetState extends State<AddSessionSheet> {
                       onPressed: _controller.clear,
                     ),
             ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _scanQr,
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+            label: const Text('Сканировать QR-код'),
           ),
           const SizedBox(height: 12),
           _PreviewCard(session: _preview, hasInput: _controller.text.isNotEmpty),

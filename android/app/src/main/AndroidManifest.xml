@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Required to load the remote session in the embedded WebView. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Required to scan the session QR code. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="zcode remote"
         android:usesCleartextTraffic="false"
