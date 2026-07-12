@@ -1,17 +1,117 @@
-# zcode_remote
+<!-- LANGUAGE_SWITCHER -->
+**Русский** · [English](README.en.md) · [中文](README.zh.md)
+<!-- /LANGUAGE_SWITCHER -->
 
-A new Flutter project.
+# zcode remote
 
-## Getting Started
+Нативный мобильный клиент (Flutter) для отслеживания и управления сессиями
+[zcode](https://zcode.z.ai), которые транслируются с устройства в браузер.
 
-This project is a starting point for a Flutter application.
+> Веб-версия удалённого управления открывается по ссылке вида
+> `https://zcode.z.ai/remote/v3?sid=…&hash=…&mid=…`, но пользоваться ей с
+> телефона неудобно. Это приложение делает просмотр удобным и добавляет
+> **нативный Live-режим** прямо поверх реального протокола zcode.
 
-A few resources to get you started if this is your first Flutter project:
+> ⚠️ **Неофициальный проект.** Не аффилирован с z.ai. Протокол
+> реконструирован из публичного веб-клиента и может измениться в любой момент.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Возможности
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- **Менеджер сессий** — сохраняет и парсит ссылки zcode (`sid`, устройство,
+  версия, время выпуска токена), обновляет токен при вставке свежей ссылки с
+  тем же `sid`, хранит историю локально.
+- **Live-режим (нативный)** — подключается напрямую к relay zcode по
+  реконструированному протоколу и показывает живой список задач со статусами
+  (running / completed / error), активную задачу, воркспейсы. Без WebView.
+- **WebView-режим** — встроенный браузер с мобильными удобствами: масштаб,
+  полноэкранный режим, поворот, pull-to-refresh, открытие во внешнем браузере.
+- **RPC-мост** — реализация туннелированного протокола VS Code IPC поверх
+  relay для стриминга сообщений агента, мыслей, диффов и permission-запросов
+  (транспорт и словарь каналов готовы; UI в разработке — см. [TODO.md](TODO.md)).
+
+## Как это работает
+
+Приложение общается с relay-сервером zcode по WebSocket:
+
+1. `wss://zcode.z.ai/ws?mid=<deviceMid>` — подключение.
+2. `auth_init` → сервер отвечает `auth_challenge` с `nonce`.
+3. Клиент отвечает `auth_response` с
+   `proof = base64url(HMAC_SHA256(key=hash, "<nonce>|terminal|<sid>"))`.
+4. После `auth_ack` по каналу `data` запрашивается список задач
+   (`workspace-list-request`).
+5. Для стрима конкретной задачи открывается RPC-мост
+   (`workspace-bridge-open`), поверх которого идёт протокол VS Code IPC.
+
+Все ключевые шаги проверены на живой сессии. Параметры `sid`/`hash`/`mid` —
+это полномочия доступа: относитесь к ссылке как к секрету.
+
+## Стек
+
+- Flutter 3.44+ / Dart 3.12+
+- `flutter_bloc` — управление состоянием (Cubit)
+- `webview_flutter` — встроенный браузер
+- `web_socket_channel` + `crypto` — нативный relay-клиент и HMAC-аутентификация
+- `shared_preferences` — локальное хранилище сессий
+
+## Быстрый старт
+
+```bash
+flutter pub get
+flutter run
+```
+
+Требования: установленный Flutter SDK (стабильный канал 3.44+), устройство или
+эмулятор Android / iOS.
+
+### Добавление сессии
+
+1. В приложении zcode на десктопе включите трансляцию и скопируйте ссылку.
+2. В приложении нажмите «Добавить» и вставьте ссылку (или подхватится из
+   буфера обмена).
+3. Тап по карточке — Live-режим; в меню карточки — веб-интерфейс.
+
+Токен в ссылке живёт недолго. Когда сессия перестанет открываться, скопируйте
+свежую ссылку с тем же `sid` — приложение обновит токен, сохранив историю.
+
+## Структура
+
+```
+lib/
+├── main.dart                 # тема, DI, точка входа
+├── models/                   # ZcodeSession (парсинг ссылки)
+├── data/                     # SessionRepository (shared_preferences)
+├── cubit/                    # SessionsCubit — список сессий
+├── relay/                    # нативный протокол
+│   ├── relay_client.dart     #   WS + HMAC-аутентификация
+│   ├── rpc_bridge.dart       #   туннель VS Code IPC
+│   ├── ipc_codec.dart        #   бинарный кодек (varint + теги)
+│   ├── rpc_dictionary.dart   #   словарь каналов/событий
+│   ├── live_monitor_cubit.dart
+│   └── models/               #   RemoteTask, WorkspaceListSnapshot
+├── screens/                  # список сессий, Live, WebView
+├── widgets/                  # карточка сессии, лист вставки
+└── utils/
+```
+
+## Тесты
+
+```bash
+flutter analyze
+flutter test
+```
+
+## Вклад в проект
+
+Приветствуется! См. [CONTRIBUTING.md](CONTRIBUTING.md). Идеи и планы —
+в [TODO.md](TODO.md).
+
+## Лицензия
+
+[MIT](LICENSE) © [SerjSivkov](https://github.com/SerjSivkov)
+
+## Дисклеймер
+
+Проект создан для удобного просмотра **собственных** сессий zcode. Ссылка даёт
+полный доступ к удалённому управлению устройством — не передавайте её третьим
+лицам и не добавляйте чужие ссылки. Автор не несёт ответственности за
+использование приложения.
