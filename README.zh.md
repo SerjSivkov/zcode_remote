@@ -18,15 +18,18 @@
 ## 功能
 
 - **会话管理** — 保存并解析 zcode 链接（`sid`、设备、版本、令牌签发时间），
-  当粘贴相同 `sid` 的新链接时刷新令牌，并在本地保存历史记录。
-- **Live 模式（原生）** — 通过重建的协议直接连接 zcode 中继服务器，
-  显示带状态（运行中 / 已完成 / 错误）的实时任务列表、当前活动任务和工作区。
-  无需 WebView。
+  当粘贴相同 `sid` 的新链接时刷新令牌，并在本地保存历史记录。支持扫码与剪贴板。
+- **Live 模式（原生）** — 直接连接 zcode 中继，界面风格对齐网页远程控制：
+  任务状态（运行中 / 已完成 / 错误）、按 **工作区** 或 **时间线** 组织、
+  按创建/更新时间排序、一键折叠、刷新。点按任务打开原生聊天。无需 WebView。
+- **原生聊天** — 通过 RPC 桥流式展示代理消息（文本 / 思考 / 工具）、Markdown、
+  高亮差异与变更文件汇总。
 - **WebView 模式** — 内置浏览器，具备移动端便利功能：缩放、全屏、旋转、
   下拉刷新、在外部浏览器中打开。
-- **RPC 桥接** — 在中继之上实现了隧道化的 VS Code IPC 协议，用于流式传输
-  代理消息、思考过程、差异和权限请求（传输层和通道字典已就绪；UI 开发中 ——
-  参见 [TODO.md](TODO.md)）。
+- **zai 主题** — 浅色 / 深色 / 跟随系统（与网站一致），在会话页切换；
+  通过 `ZaiColors` 使用 `theme-zai-*` 色板。
+- **关于** — 版本、MIT 许可、条款、GitHub、捐赠，以及通过 GitHub Releases
+  检查更新。
 
 ## 工作原理
 
@@ -51,7 +54,9 @@
 - `flutter_bloc` —— 状态管理（Cubit）
 - `webview_flutter` —— 内置浏览器
 - `web_socket_channel` + `crypto` —— 原生中继客户端与 HMAC 认证
-- `shared_preferences` —— 本地会话存储
+- `shared_preferences` —— 本地会话存储与主题偏好
+- `mobile_scanner` —— 扫描广播二维码
+- `package_info_plus` / `url_launcher` / `share_plus` —— 版本、链接、分享
 
 ## 快速开始
 
@@ -75,7 +80,8 @@ flutter run
 
 ```
 lib/
-├── main.dart                 # 主题、依赖注入、入口
+├── main.dart                 # ThemeController、依赖注入、入口
+├── theme/                    # ZaiColors（ThemeExtension）、ThemeController
 ├── models/                   # ZcodeSession（链接解析）
 ├── data/                     # SessionRepository（shared_preferences）
 ├── cubit/                    # SessionsCubit —— 会话列表
@@ -85,10 +91,11 @@ lib/
 │   ├── ipc_codec.dart        #   二进制编解码（varint + 标签）
 │   ├── rpc_dictionary.dart   #   通道/事件字典
 │   ├── live_monitor_cubit.dart
-│   └── models/               #   RemoteTask、WorkspaceListSnapshot
-├── screens/                  # 会话列表、Live、WebView
-├── widgets/                  # 会话卡片、添加面板
-└── utils/
+│   ├── chat_cubit.dart       #   聊天流 / MessageStore
+│   └── models/               #   RemoteTask、WorkspaceGroup、ChatMessage…
+├── screens/                  # 会话、Live、聊天、WebView、扫码
+├── widgets/                  # 会话卡片、添加面板、更新对话框
+└── utils/                    # markdown、task_organize、update_checker…
 ```
 
 ## 测试

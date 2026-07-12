@@ -6,6 +6,7 @@ import '../relay/live_monitor_cubit.dart';
 import '../relay/models/remote_task.dart';
 import '../relay/relay_client.dart';
 import '../theme/zai_colors.dart';
+import '../utils/task_organize.dart';
 import '../utils/updated_label.dart';
 import 'chat_screen.dart';
 
@@ -37,6 +38,8 @@ class _LiveMonitorView extends StatefulWidget {
 class _LiveMonitorViewState extends State<_LiveMonitorView> {
   final Map<String, bool> _expanded = {};
   bool _collapseAll = false;
+  TaskOrganizeMode _organizeMode = TaskOrganizeMode.byWorkspace;
+  TaskSortBy _sortBy = TaskSortBy.updated;
 
   bool _isExpanded(WorkspaceGroup group, int index, String? activeId) {
     if (_expanded.containsKey(group.workspacePath)) {
@@ -61,6 +64,16 @@ class _LiveMonitorViewState extends State<_LiveMonitorView> {
     });
   }
 
+  void _setOrganizeMode(TaskOrganizeMode mode) {
+    if (_organizeMode == mode) return;
+    setState(() => _organizeMode = mode);
+  }
+
+  void _setSortBy(TaskSortBy sortBy) {
+    if (_sortBy == sortBy) return;
+    setState(() => _sortBy = sortBy);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
@@ -77,9 +90,13 @@ class _LiveMonitorViewState extends State<_LiveMonitorView> {
                 builder: (context, state) {
                   return _RemoteBody(
                     state: state,
+                    organizeMode: _organizeMode,
+                    sortBy: _sortBy,
                     isExpanded: _isExpanded,
                     onToggle: _setExpanded,
                     onCollapseAll: _collapseAllWorkspaces,
+                    onOrganizeModeChanged: _setOrganizeMode,
+                    onSortByChanged: _setSortBy,
                   );
                 },
               ),
@@ -200,16 +217,24 @@ class _ConnectionSubtitle extends StatelessWidget {
 class _RemoteBody extends StatelessWidget {
   const _RemoteBody({
     required this.state,
+    required this.organizeMode,
+    required this.sortBy,
     required this.isExpanded,
     required this.onToggle,
     required this.onCollapseAll,
+    required this.onOrganizeModeChanged,
+    required this.onSortByChanged,
   });
 
   final LiveMonitorState state;
+  final TaskOrganizeMode organizeMode;
+  final TaskSortBy sortBy;
   final bool Function(WorkspaceGroup group, int index, String? activeId)
       isExpanded;
   final void Function(String path, bool value) onToggle;
   final VoidCallback onCollapseAll;
+  final ValueChanged<TaskOrganizeMode> onOrganizeModeChanged;
+  final ValueChanged<TaskSortBy> onSortByChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -244,9 +269,11 @@ class _RemoteBody extends StatelessWidget {
       );
     }
 
-    final groups = state.groupedWorkspaces;
+    final groups = sortWorkspaceGroups(state.groupedWorkspaces, sortBy);
+    final tasks = state.snapshot?.tasks ?? const <RemoteTask>[];
     final activeId = state.snapshot?.activeTaskId;
-    final taskCount = state.snapshot?.tasks.length ?? 0;
+    final taskCount = tasks.length;
+    final byWorkspace = organizeMode == TaskOrganizeMode.byWorkspace;
 
     return RefreshIndicator(
       color: colors.foreground,
@@ -260,31 +287,82 @@ class _RemoteBody extends StatelessWidget {
           _SectionHeader(
             workspaceCount: groups.length,
             taskCount: taskCount,
+            showCollapseAll: byWorkspace,
+            organizeMode: organizeMode,
+            sortBy: sortBy,
             onCollapseAll: onCollapseAll,
+            onOrganizeModeChanged: onOrganizeModeChanged,
+            onSortByChanged: onSortByChanged,
             onRefresh: () => context.read<LiveMonitorCubit>().refresh(),
           ),
           const SizedBox(height: 12),
-          if (groups.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: _StatusMessage(
-                icon: Icons.inbox_rounded,
-                text: 'No workspaces or tasks on this device.',
-              ),
+          if (byWorkspace)
+            ..._workspaceChildren(
+              groups: groups,
+              activeId: activeId,
             )
           else
-            for (var i = 0; i < groups.length; i++) ...[
-              if (i > 0) const SizedBox(height: 8),
-              _WorkspaceCard(
-                group: groups[i],
-                activeTaskId: activeId,
-                expanded: isExpanded(groups[i], i, activeId),
-                onToggle: (v) => onToggle(groups[i].workspacePath, v),
-              ),
-            ],
+            ..._timelineChildren(tasks: tasks, activeId: activeId),
         ],
       ),
     );
+  }
+
+  List<Widget> _workspaceChildren({
+    required List<WorkspaceGroup> groups,
+    required String? activeId,
+  }) {
+    if (groups.isEmpty) {
+      return const [
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 48),
+          child: _StatusMessage(
+            icon: Icons.inbox_rounded,
+            text: 'No workspaces or tasks on this device.',
+          ),
+        ),
+      ];
+    }
+    return [
+      for (var i = 0; i < groups.length; i++) ...[
+        if (i > 0) const SizedBox(height: 8),
+        _WorkspaceCard(
+          group: groups[i],
+          activeTaskId: activeId,
+          sortBy: sortBy,
+          expanded: isExpanded(groups[i], i, activeId),
+          onToggle: (v) => onToggle(groups[i].workspacePath, v),
+        ),
+      ],
+    ];
+  }
+
+  List<Widget> _timelineChildren({
+    required List<RemoteTask> tasks,
+    required String? activeId,
+  }) {
+    if (tasks.isEmpty) {
+      return const [
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 48),
+          child: _StatusMessage(
+            icon: Icons.inbox_rounded,
+            text: 'No workspaces or tasks on this device.',
+          ),
+        ),
+      ];
+    }
+    final buckets = groupTasksByTimeline(tasks, sortBy);
+    return [
+      for (var i = 0; i < buckets.length; i++) ...[
+        if (i > 0) const SizedBox(height: 8),
+        _TimelineBucketSection(
+          bucket: buckets[i],
+          activeTaskId: activeId,
+          sortBy: sortBy,
+        ),
+      ],
+    ];
   }
 }
 
@@ -320,13 +398,23 @@ class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.workspaceCount,
     required this.taskCount,
+    required this.showCollapseAll,
+    required this.organizeMode,
+    required this.sortBy,
     required this.onCollapseAll,
+    required this.onOrganizeModeChanged,
+    required this.onSortByChanged,
     required this.onRefresh,
   });
 
   final int workspaceCount;
   final int taskCount;
+  final bool showCollapseAll;
+  final TaskOrganizeMode organizeMode;
+  final TaskSortBy sortBy;
   final VoidCallback onCollapseAll;
+  final ValueChanged<TaskOrganizeMode> onOrganizeModeChanged;
+  final ValueChanged<TaskSortBy> onSortByChanged;
   final VoidCallback onRefresh;
 
   @override
@@ -360,29 +448,179 @@ class _SectionHeader extends StatelessWidget {
             ],
           ),
         ),
-        _GhostIconButton(
-          tooltip: 'Collapse all workspaces',
-          icon: Icons.keyboard_double_arrow_up_rounded,
-          onPressed: onCollapseAll,
-        ),
-        _GhostIconButton(
-          tooltip: 'Organize tasks',
-          icon: Icons.tune_rounded,
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Task organization coming soon.'),
-                duration: Duration(seconds: 2),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (showCollapseAll)
+              _GhostIconButton(
+                tooltip: 'Collapse all workspaces',
+                icon: Icons.keyboard_double_arrow_up_rounded,
+                onPressed: onCollapseAll,
               ),
-            );
-          },
-        ),
-        _GhostIconButton(
-          tooltip: 'Refresh workspaces and tasks',
-          icon: Icons.refresh_rounded,
-          onPressed: onRefresh,
+            _OrganizeMenuButton(
+              organizeMode: organizeMode,
+              sortBy: sortBy,
+              onOrganizeModeChanged: onOrganizeModeChanged,
+              onSortByChanged: onSortByChanged,
+            ),
+            _GhostIconButton(
+              tooltip: 'Refresh workspaces and tasks',
+              icon: Icons.refresh_rounded,
+              onPressed: onRefresh,
+            ),
+          ],
         ),
       ],
+    );
+  }
+}
+
+enum _OrganizeMenuAction {
+  byWorkspace,
+  timeline,
+  sortCreated,
+  sortUpdated,
+}
+
+class _OrganizeMenuButton extends StatelessWidget {
+  const _OrganizeMenuButton({
+    required this.organizeMode,
+    required this.sortBy,
+    required this.onOrganizeModeChanged,
+    required this.onSortByChanged,
+  });
+
+  final TaskOrganizeMode organizeMode;
+  final TaskSortBy sortBy;
+  final ValueChanged<TaskOrganizeMode> onOrganizeModeChanged;
+  final ValueChanged<TaskSortBy> onSortByChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
+    return SizedBox(
+      width: 24,
+      height: 24,
+      child: PopupMenuButton<_OrganizeMenuAction>(
+        tooltip: 'Organize tasks',
+        offset: const Offset(0, 28),
+        position: PopupMenuPosition.under,
+        color: colors.menu,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: colors.border),
+        ),
+        constraints: const BoxConstraints(minWidth: 208, maxWidth: 208),
+        padding: EdgeInsets.zero,
+        splashRadius: 12,
+        onSelected: (action) {
+          switch (action) {
+            case _OrganizeMenuAction.byWorkspace:
+              onOrganizeModeChanged(TaskOrganizeMode.byWorkspace);
+            case _OrganizeMenuAction.timeline:
+              onOrganizeModeChanged(TaskOrganizeMode.timeline);
+            case _OrganizeMenuAction.sortCreated:
+              onSortByChanged(TaskSortBy.created);
+            case _OrganizeMenuAction.sortUpdated:
+              onSortByChanged(TaskSortBy.updated);
+          }
+        },
+        itemBuilder: (context) => [
+          _menuLabel(context, 'Organize tasks'),
+          _radioItem(
+            context,
+            value: _OrganizeMenuAction.byWorkspace,
+            checked: organizeMode == TaskOrganizeMode.byWorkspace,
+            icon: Icons.folder_open_outlined,
+            label: 'By workspace',
+          ),
+          _radioItem(
+            context,
+            value: _OrganizeMenuAction.timeline,
+            checked: organizeMode == TaskOrganizeMode.timeline,
+            icon: Icons.schedule_rounded,
+            label: 'Timeline',
+          ),
+          const PopupMenuDivider(height: 8),
+          _menuLabel(context, 'Sort by'),
+          _radioItem(
+            context,
+            value: _OrganizeMenuAction.sortCreated,
+            checked: sortBy == TaskSortBy.created,
+            icon: Icons.add_comment_outlined,
+            label: 'Created time',
+          ),
+          _radioItem(
+            context,
+            value: _OrganizeMenuAction.sortUpdated,
+            checked: sortBy == TaskSortBy.updated,
+            icon: Icons.mark_chat_read_outlined,
+            label: 'Updated time',
+          ),
+        ],
+        child: Icon(
+          Icons.tune_rounded,
+          size: 14,
+          color: colors.foreground,
+        ),
+      ),
+    );
+  }
+
+  static PopupMenuEntry<_OrganizeMenuAction> _menuLabel(
+    BuildContext context,
+    String text,
+  ) {
+    final colors = ZaiColors.of(context);
+    return PopupMenuItem<_OrganizeMenuAction>(
+      enabled: false,
+      height: 32,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: colors.foregroundSubtlest,
+        ),
+      ),
+    );
+  }
+
+  static PopupMenuEntry<_OrganizeMenuAction> _radioItem(
+    BuildContext context, {
+    required _OrganizeMenuAction value,
+    required bool checked,
+    required IconData icon,
+    required String label,
+  }) {
+    final colors = ZaiColors.of(context);
+    return PopupMenuItem<_OrganizeMenuAction>(
+      value: value,
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: colors.foreground),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                color: colors.foreground,
+              ),
+            ),
+          ),
+          if (checked)
+            Icon(
+              Icons.check,
+              size: 16,
+              color: colors.foregroundSubtle,
+            ),
+        ],
+      ),
     );
   }
 }
@@ -401,13 +639,22 @@ class _GhostIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 24, height: 24),
-      icon: Icon(icon, size: 14, color: colors.foreground),
+    return SizedBox(
+      width: 24,
+      height: 24,
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 24, height: 24),
+        style: IconButton.styleFrom(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          minimumSize: const Size(24, 24),
+          padding: EdgeInsets.zero,
+        ),
+        icon: Icon(icon, size: 14, color: colors.foreground),
+      ),
     );
   }
 }
@@ -416,12 +663,14 @@ class _WorkspaceCard extends StatelessWidget {
   const _WorkspaceCard({
     required this.group,
     required this.activeTaskId,
+    required this.sortBy,
     required this.expanded,
     required this.onToggle,
   });
 
   final WorkspaceGroup group;
   final String? activeTaskId;
+  final TaskSortBy sortBy;
   final bool expanded;
   final ValueChanged<bool> onToggle;
 
@@ -555,6 +804,8 @@ class _WorkspaceCard extends StatelessWidget {
                       _TaskRow(
                         task: task,
                         isActive: task.taskId == activeTaskId,
+                        sortBy: sortBy,
+                        showWorkspace: false,
                       ),
                   ],
                 ),
@@ -661,69 +912,171 @@ class _NewChatButton extends StatelessWidget {
 }
 
 class _TaskRow extends StatelessWidget {
-  const _TaskRow({required this.task, required this.isActive});
+  const _TaskRow({
+    required this.task,
+    required this.isActive,
+    required this.sortBy,
+    required this.showWorkspace,
+    this.asCard = false,
+  });
 
   final RemoteTask task;
   final bool isActive;
+  final TaskSortBy sortBy;
+  final bool showWorkspace;
+  final bool asCard;
 
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
     final title = task.title.isEmpty ? '(untitled)' : task.title;
+    final age = compactAgeLabel(taskSortTime(task, sortBy));
+    final workspace = _workspaceDisplayName(task);
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => _openChat(context, task),
-        borderRadius: BorderRadius.circular(8),
-        hoverColor: colors.surfaceHover,
-        splashColor: colors.surfaceHover,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: isActive ? colors.surfaceHover : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            children: [
-              // Empty leading slot matching web `size-4` spacer.
-              const SizedBox(width: 16, height: 16),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: colors.foreground,
-                        height: 1.35,
+    return Padding(
+      padding: asCard ? const EdgeInsets.only(bottom: 4) : EdgeInsets.zero,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => _openChat(context, task),
+          borderRadius: BorderRadius.circular(8),
+          hoverColor: colors.surfaceHover,
+          splashColor: colors.surfaceHover,
+          child: Container(
+            constraints: BoxConstraints(minHeight: asCard ? 56 : 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: asCard
+                  ? colors.card
+                  : (isActive ? colors.surfaceHover : Colors.transparent),
+              borderRadius: BorderRadius.circular(8),
+              border: asCard ? Border.all(color: colors.border) : null,
+            ),
+            child: Row(
+              children: [
+                // Empty leading slot matching web `size-4` spacer.
+                const SizedBox(width: 16, height: 16),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colors.foreground,
+                          height: 1.35,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      compactAgeLabel(task.updatedAt ?? task.createdAt),
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: colors.foregroundSubtle,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      if (showWorkspace)
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                workspace,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: colors.foregroundSubtle,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              ' · ',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: colors.foregroundSubtle,
+                                height: 1.35,
+                              ),
+                            ),
+                            Text(
+                              age,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: colors.foregroundSubtle,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        Text(
+                          age,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: colors.foregroundSubtle,
+                            height: 1.35,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              _TaskStatusBadge(status: task.status),
-            ],
+                const SizedBox(width: 8),
+                _TaskStatusBadge(status: task.status),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _TimelineBucketSection extends StatelessWidget {
+  const _TimelineBucketSection({
+    required this.bucket,
+    required this.activeTaskId,
+    required this.sortBy,
+  });
+
+  final TimelineBucket bucket;
+  final String? activeTaskId;
+  final TaskSortBy sortBy;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Text(
+            bucket.label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: colors.foregroundSubtle,
+              height: 1.35,
+            ),
+          ),
+        ),
+        for (final task in bucket.tasks)
+          _TaskRow(
+            task: task,
+            isActive: task.taskId == activeTaskId,
+            sortBy: sortBy,
+            showWorkspace: true,
+            asCard: true,
+          ),
+      ],
+    );
+  }
+}
+
+String _workspaceDisplayName(RemoteTask task) {
+  final label = task.workspaceLabel.trim();
+  if (label.isNotEmpty) return label;
+  final trimmed = task.workspacePath.replaceAll(RegExp(r'/+$'), '');
+  final slash = trimmed.lastIndexOf('/');
+  final base = slash >= 0 ? trimmed.substring(slash + 1) : trimmed;
+  return base.isEmpty ? task.workspacePath : base;
 }
 
 class _TaskStatusBadge extends StatelessWidget {

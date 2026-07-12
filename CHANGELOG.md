@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Feat: тема zai (светлая / тёмная / системная) — `ThemeController` +
+  `ZaiColors` ThemeExtension; переключатель на экране сессий.
+- Feat: Live UI как веб remote-control — Organize (By workspace / Timeline),
+  Sort by (Created / Updated), collapse-all, refresh; карточки задач со
+  статусами Done/Error/Running.
+- Feat: экраны сессий и Live используют общую палитру `theme-zai-*`.
+
 ## 1.0.0
 
 - Feat: менеджер сессий zcode — сохранение, парсинг ссылок, обновление токена.

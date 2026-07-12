@@ -19,15 +19,20 @@
 
 - **Менеджер сессий** — сохраняет и парсит ссылки zcode (`sid`, устройство,
   версия, время выпуска токена), обновляет токен при вставке свежей ссылки с
-  тем же `sid`, хранит историю локально.
-- **Live-режим (нативный)** — подключается напрямую к relay zcode по
-  реконструированному протоколу и показывает живой список задач со статусами
-  (running / completed / error), активную задачу, воркспейсы. Без WebView.
+  тем же `sid`, хранит историю локально. Вход по QR-коду и из буфера обмена.
+- **Live-режим (нативный)** — подключается напрямую к relay zcode и показывает
+  список задач/воркспейсов в стиле веб remote-control: статусы
+  (running / completed / error), группировка **By workspace** или **Timeline**,
+  сортировка по Created/Updated, collapse-all, refresh. Тап по задаче открывает
+  нативный чат. Без WebView.
+- **Нативный чат** — стрим сообщений агента (text / reasoning / tool), markdown,
+  подсвеченные диффы и сводка изменённых файлов поверх RPC-моста.
 - **WebView-режим** — встроенный браузер с мобильными удобствами: масштаб,
   полноэкранный режим, поворот, pull-to-refresh, открытие во внешнем браузере.
-- **RPC-мост** — реализация туннелированного протокола VS Code IPC поверх
-  relay для стриминга сообщений агента, мыслей, диффов и permission-запросов
-  (транспорт и словарь каналов готовы; UI в разработке — см. [TODO.md](TODO.md)).
+- **Тема zai** — светлая / тёмная / системная (как на сайте), переключатель на
+  экране сессий; палитра `theme-zai-*` через `ZaiColors`.
+- **О приложении** — версия, лицензия MIT, условия, GitHub, donate, проверка
+  обновлений через GitHub Releases.
 
 ## Как это работает
 
@@ -51,7 +56,9 @@
 - `flutter_bloc` — управление состоянием (Cubit)
 - `webview_flutter` — встроенный браузер
 - `web_socket_channel` + `crypto` — нативный relay-клиент и HMAC-аутентификация
-- `shared_preferences` — локальное хранилище сессий
+- `shared_preferences` — локальное хранилище сессий и предпочтения темы
+- `mobile_scanner` — сканирование QR трансляции
+- `package_info_plus` / `url_launcher` / `share_plus` — версия, ссылки, шеринг
 
 ## Быстрый старт
 
@@ -77,7 +84,8 @@ flutter run
 
 ```
 lib/
-├── main.dart                 # тема, DI, точка входа
+├── main.dart                 # ThemeController, DI, точка входа
+├── theme/                    # ZaiColors (ThemeExtension), ThemeController
 ├── models/                   # ZcodeSession (парсинг ссылки)
 ├── data/                     # SessionRepository (shared_preferences)
 ├── cubit/                    # SessionsCubit — список сессий
@@ -87,10 +95,11 @@ lib/
 │   ├── ipc_codec.dart        #   бинарный кодек (varint + теги)
 │   ├── rpc_dictionary.dart   #   словарь каналов/событий
 │   ├── live_monitor_cubit.dart
-│   └── models/               #   RemoteTask, WorkspaceListSnapshot
-├── screens/                  # список сессий, Live, WebView
-├── widgets/                  # карточка сессии, лист вставки
-└── utils/
+│   ├── chat_cubit.dart       #   стрим чата / MessageStore
+│   └── models/               #   RemoteTask, WorkspaceGroup, ChatMessage…
+├── screens/                  # сессии, Live, чат, WebView, QR
+├── widgets/                  # карточка сессии, add sheet, update dialog
+└── utils/                    # markdown, task_organize, update_checker…
 ```
 
 ## Тесты

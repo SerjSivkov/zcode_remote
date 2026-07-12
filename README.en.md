@@ -19,16 +19,20 @@ A native mobile client (Flutter) for monitoring and managing
 
 - **Session manager** — saves and parses zcode links (`sid`, device, version,
   token issue time), refreshes the token when you paste a fresh link with the
-  same `sid`, and keeps history locally.
-- **Live mode (native)** — connects directly to the zcode relay over the
-  reconstructed protocol and shows a live task list with statuses
-  (running / completed / error), the active task, and workspaces. No WebView.
+  same `sid`, and keeps history locally. QR scan and clipboard paste supported.
+- **Live mode (native)** — connects directly to the zcode relay and shows
+  tasks/workspaces in the web remote-control style: statuses
+  (running / completed / error), **By workspace** or **Timeline** organize,
+  Created/Updated sort, collapse-all, refresh. Tap a task to open native chat.
+  No WebView.
+- **Native chat** — streams agent messages (text / reasoning / tool), markdown,
+  highlighted diffs, and a changed-files summary over the RPC bridge.
 - **WebView mode** — embedded browser with mobile comforts: zoom, fullscreen,
   rotation, pull-to-refresh, open in external browser.
-- **RPC bridge** — an implementation of the tunneled VS Code IPC protocol over
-  the relay for streaming agent messages, thoughts, diffs, and permission
-  requests (transport and channel dictionary are ready; UI is in progress —
-  see [TODO.md](TODO.md)).
+- **zai theme** — light / dark / system (matching the site), switcher on the
+  sessions screen; `theme-zai-*` palette via `ZaiColors`.
+- **About** — version, MIT license, terms, GitHub, donate, update check via
+  GitHub Releases.
 
 ## How it works
 
@@ -52,7 +56,9 @@ parameters are access credentials — treat the link as a secret.
 - `flutter_bloc` — state management (Cubit)
 - `webview_flutter` — embedded browser
 - `web_socket_channel` + `crypto` — native relay client and HMAC auth
-- `shared_preferences` — local session storage
+- `shared_preferences` — local session storage and theme preference
+- `mobile_scanner` — QR scan for broadcast links
+- `package_info_plus` / `url_launcher` / `share_plus` — version, links, share
 
 ## Quick start
 
@@ -78,7 +84,8 @@ with the same `sid` — the app refreshes the token while keeping the history.
 
 ```
 lib/
-├── main.dart                 # theme, DI, entry point
+├── main.dart                 # ThemeController, DI, entry point
+├── theme/                    # ZaiColors (ThemeExtension), ThemeController
 ├── models/                   # ZcodeSession (link parsing)
 ├── data/                     # SessionRepository (shared_preferences)
 ├── cubit/                    # SessionsCubit — session list
@@ -88,10 +95,11 @@ lib/
 │   ├── ipc_codec.dart        #   binary codec (varint + tags)
 │   ├── rpc_dictionary.dart   #   channel/event dictionary
 │   ├── live_monitor_cubit.dart
-│   └── models/               #   RemoteTask, WorkspaceListSnapshot
-├── screens/                  # session list, Live, WebView
-├── widgets/                  # session card, add sheet
-└── utils/
+│   ├── chat_cubit.dart       #   chat stream / MessageStore
+│   └── models/               #   RemoteTask, WorkspaceGroup, ChatMessage…
+├── screens/                  # sessions, Live, chat, WebView, QR
+├── widgets/                  # session card, add sheet, update dialog
+└── utils/                    # markdown, task_organize, update_checker…
 ```
 
 ## Tests
