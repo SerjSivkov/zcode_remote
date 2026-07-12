@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../models/zcode_session.dart';
-import '../utils/time_ago.dart';
+import '../theme/zai_colors.dart';
+import '../utils/updated_label.dart';
 
-/// A single saved session in the list. Tapping opens the viewer; the overflow
-/// menu exposes refresh-hint, rename, copy, share and delete.
+/// A single saved session card — layout matches workspace cards on Live.
 class SessionCard extends StatelessWidget {
   const SessionCard({
     super.key,
@@ -27,79 +27,104 @@ class SessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final expired = session.isLikelyExpired;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: InkWell(
-        onTap: onLive,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _DeviceAvatar(name: session.deviceName),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            session.displayName,
-                            style: theme.textTheme.titleMedium,
-                            overflow: TextOverflow.ellipsis,
+    return Container(
+      decoration: BoxDecoration(
+        color: ZaiColors.card,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: ZaiColors.border),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onLive,
+          borderRadius: BorderRadius.circular(8),
+          hoverColor: ZaiColors.surfaceHover,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+            child: Row(
+              children: [
+                _DeviceIcon(name: session.deviceName),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              session.displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: ZaiColors.foreground,
+                                height: 1.35,
+                              ),
+                            ),
                           ),
-                        ),
-                        if (session.appVersion.isNotEmpty) ...[
-                          const SizedBox(width: 8),
-                          Text('v${session.appVersion}',
-                              style: theme.textTheme.labelSmall),
+                          if (session.appVersion.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            _PillBadge(label: 'v${session.appVersion}'),
+                          ],
                         ],
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'sid ${session.shortSid}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.outline,
                       ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 2,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        _MetaLine(
-                          icon: Icons.visibility_outlined,
-                          text: 'открыта ${timeAgoRu(session.lastOpenedAt)}',
+                      const SizedBox(height: 4),
+                      Text(
+                        'sid ${session.shortSid}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontFamily: 'monospace',
+                          color: ZaiColors.foregroundSubtlest,
+                          height: 1.35,
                         ),
-                        if (expired)
-                          _ExpiredBadge(theme: theme)
-                        else if (session.issuedAt != null)
-                          _MetaLine(
-                            icon: Icons.vpn_key_outlined,
-                            text: 'токен ${timeAgoRu(session.issuedAt)}',
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Opened ${compactAgeLabel(session.lastOpenedAt)}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: ZaiColors.foregroundSubtle,
+                          height: 1.35,
+                        ),
+                      ),
+                      if (expired) ...[
+                        const SizedBox(height: 6),
+                        const _ExpiredBadge(),
+                      ] else if (session.issuedAt != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Token ${compactAgeLabel(session.issuedAt)}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: ZaiColors.foregroundSubtle,
+                            height: 1.35,
                           ),
+                        ),
                       ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              _SessionMenu(
-                onOpen: onOpen,
-                onRename: onRename,
-                onCopy: onCopy,
-                onShare: onShare,
-                onDelete: onDelete,
-              ),
-            ],
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 16,
+                  color: ZaiColors.foregroundSubtle,
+                ),
+                _SessionMenu(
+                  onOpen: onOpen,
+                  onRename: onRename,
+                  onCopy: onCopy,
+                  onShare: onShare,
+                  onDelete: onDelete,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -107,14 +132,13 @@ class SessionCard extends StatelessWidget {
   }
 }
 
-class _DeviceAvatar extends StatelessWidget {
-  const _DeviceAvatar({required this.name});
+class _DeviceIcon extends StatelessWidget {
+  const _DeviceIcon({required this.name});
 
   final String name;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final lower = name.toLowerCase();
     final IconData icon;
     if (lower.contains('macbook') ||
@@ -131,59 +155,73 @@ class _DeviceAvatar extends StatelessWidget {
       icon = Icons.devices_rounded;
     }
 
-    return CircleAvatar(
-      radius: 22,
-      backgroundColor: theme.colorScheme.primaryContainer,
-      child: Icon(icon, color: theme.colorScheme.onPrimaryContainer),
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: ZaiColors.surface,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(icon, size: 16, color: ZaiColors.foregroundSubtle),
     );
   }
 }
 
-class _MetaLine extends StatelessWidget {
-  const _MetaLine({required this.icon, required this.text});
+class _PillBadge extends StatelessWidget {
+  const _PillBadge({required this.label});
 
-  final IconData icon;
-  final String text;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: theme.colorScheme.outline),
-        const SizedBox(width: 4),
-        Text(text,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.outline)),
-      ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: ZaiColors.surface,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: ZaiColors.border),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 11,
+          height: 1.0,
+          color: ZaiColors.foregroundSubtle,
+        ),
+      ),
     );
   }
 }
 
 class _ExpiredBadge extends StatelessWidget {
-  const _ExpiredBadge({required this.theme});
-
-  final ThemeData theme;
+  const _ExpiredBadge();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(20),
+        color: ZaiColors.destructive,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: ZaiColors.destructiveBorder),
       ),
-      child: Row(
+      child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.warning_amber_rounded,
-              size: 13, color: theme.colorScheme.onErrorContainer),
-          const SizedBox(width: 4),
+          Icon(
+            Icons.error_outline,
+            size: 12,
+            color: ZaiColors.destructiveForeground,
+          ),
+          SizedBox(width: 4),
           Text(
-            'токен мог истечь',
-            style: theme.textTheme.labelSmall
-                ?.copyWith(color: theme.colorScheme.onErrorContainer),
+            'Token may be expired',
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.0,
+              color: ZaiColors.destructiveForeground,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
@@ -211,7 +249,14 @@ class _SessionMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<_SessionAction>(
-      icon: const Icon(Icons.more_vert_rounded),
+      tooltip: 'Session actions',
+      padding: EdgeInsets.zero,
+      iconSize: 18,
+      icon: const Icon(
+        Icons.more_vert_rounded,
+        size: 18,
+        color: ZaiColors.foreground,
+      ),
       onSelected: (action) {
         switch (action) {
           case _SessionAction.openWeb:
@@ -229,44 +274,32 @@ class _SessionMenu extends StatelessWidget {
       itemBuilder: (context) => const [
         PopupMenuItem(
           value: _SessionAction.openWeb,
-          child: ListTile(
-            leading: Icon(Icons.public_rounded),
-            title: Text('Открыть веб-интерфейс'),
-            contentPadding: EdgeInsets.zero,
-          ),
+          height: 36,
+          child: Text('Open web interface'),
         ),
         PopupMenuDivider(),
         PopupMenuItem(
           value: _SessionAction.rename,
-          child: ListTile(
-            leading: Icon(Icons.edit_outlined),
-            title: Text('Переименовать'),
-            contentPadding: EdgeInsets.zero,
-          ),
+          height: 36,
+          child: Text('Rename'),
         ),
         PopupMenuItem(
           value: _SessionAction.copy,
-          child: ListTile(
-            leading: Icon(Icons.copy_rounded),
-            title: Text('Копировать ссылку'),
-            contentPadding: EdgeInsets.zero,
-          ),
+          height: 36,
+          child: Text('Copy link'),
         ),
         PopupMenuItem(
           value: _SessionAction.share,
-          child: ListTile(
-            leading: Icon(Icons.ios_share_rounded),
-            title: Text('Поделиться'),
-            contentPadding: EdgeInsets.zero,
-          ),
+          height: 36,
+          child: Text('Share'),
         ),
         PopupMenuDivider(),
         PopupMenuItem(
           value: _SessionAction.delete,
-          child: ListTile(
-            leading: Icon(Icons.delete_outline_rounded),
-            title: Text('Удалить'),
-            contentPadding: EdgeInsets.zero,
+          height: 36,
+          child: Text(
+            'Delete',
+            style: TextStyle(color: ZaiColors.destructive),
           ),
         ),
       ],

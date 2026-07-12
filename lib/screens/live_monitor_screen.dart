@@ -5,11 +5,12 @@ import '../models/zcode_session.dart';
 import '../relay/live_monitor_cubit.dart';
 import '../relay/models/remote_task.dart';
 import '../relay/relay_client.dart';
-import '../utils/time_ago.dart';
+import '../theme/zai_colors.dart';
+import '../utils/updated_label.dart';
 import 'chat_screen.dart';
 
-/// Native live monitor for a session: connects to the relay and shows the
-/// desktop's tasks with live status, sorted with running tasks first.
+/// Native live monitor for a session — layout and styles mirror the zcode
+/// web remote-control workspaces page (`theme-zai-dark`).
 class LiveMonitorScreen extends StatelessWidget {
   const LiveMonitorScreen({super.key, required this.session});
 
@@ -17,46 +18,151 @@ class LiveMonitorScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => LiveMonitorCubit(session)..start(),
-      child: _LiveMonitorView(session: session),
+    return Theme(
+      data: ZaiColors.darkTheme(),
+      child: BlocProvider(
+        create: (_) => LiveMonitorCubit(session)..start(),
+        child: _LiveMonitorView(session: session),
+      ),
     );
   }
 }
 
-class _LiveMonitorView extends StatelessWidget {
+class _LiveMonitorView extends StatefulWidget {
   const _LiveMonitorView({required this.session});
 
   final ZcodeSession session;
 
   @override
+  State<_LiveMonitorView> createState() => _LiveMonitorViewState();
+}
+
+class _LiveMonitorViewState extends State<_LiveMonitorView> {
+  final Map<String, bool> _expanded = {};
+  bool _collapseAll = false;
+
+  bool _isExpanded(WorkspaceGroup group, int index, String? activeId) {
+    if (_expanded.containsKey(group.workspacePath)) {
+      return _expanded[group.workspacePath]!;
+    }
+    if (_collapseAll) return false;
+    return group.tasks.any((t) => t.taskId == activeId) ||
+        (index == 0 && group.hasRunning);
+  }
+
+  void _setExpanded(String path, bool value) {
+    setState(() {
+      _collapseAll = false;
+      _expanded[path] = value;
+    });
+  }
+
+  void _collapseAllWorkspaces() {
+    setState(() {
+      _collapseAll = true;
+      _expanded.clear();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: ZaiColors.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(session.displayName, style: const TextStyle(fontSize: 16)),
-            const _ConnectionSubtitle(),
+            _RemoteHeader(deviceName: widget.session.displayName),
+            Expanded(
+              child: BlocBuilder<LiveMonitorCubit, LiveMonitorState>(
+                builder: (context, state) {
+                  return _RemoteBody(
+                    state: state,
+                    isExpanded: _isExpanded,
+                    onToggle: _setExpanded,
+                    onCollapseAll: _collapseAllWorkspaces,
+                  );
+                },
+              ),
+            ),
           ],
         ),
-        actions: [
+      ),
+    );
+  }
+}
+
+/// Header: title with device name and connection subtitle.
+class _RemoteHeader extends StatelessWidget {
+  const _RemoteHeader({required this.deviceName});
+
+  final String deviceName;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: ZaiColors.header,
+        border: Border(
+          bottom: BorderSide(color: ZaiColors.border),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(8, 12, 12, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           IconButton(
-            tooltip: 'Обновить',
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: () => context.read<LiveMonitorCubit>().refresh(),
+            tooltip: 'Back',
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+            icon: const Icon(
+              Icons.chevron_left_rounded,
+              size: 22,
+              color: ZaiColors.foreground,
+            ),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: ZaiColors.foreground,
+                      height: 1.3,
+                    ),
+                    children: [
+                      const TextSpan(text: 'ZCode remote control'),
+                      if (deviceName.trim().isNotEmpty) ...[
+                        const TextSpan(
+                          text: ' · ',
+                          style: TextStyle(color: ZaiColors.foregroundSubtle),
+                        ),
+                        TextSpan(
+                          text: deviceName.trim(),
+                          style: const TextStyle(
+                            color: ZaiColors.foregroundSubtle,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                const _ConnectionSubtitle(),
+              ],
+            ),
           ),
         ],
-      ),
-      body: BlocBuilder<LiveMonitorCubit, LiveMonitorState>(
-        builder: (context, state) {
-          return Column(
-            children: [
-              _StatusBanner(state: state),
-              Expanded(child: _Body(state: state)),
-            ],
-          );
-        },
       ),
     );
   }
@@ -68,24 +174,22 @@ class _ConnectionSubtitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<LiveMonitorCubit, LiveMonitorState>(
-      buildWhen: (a, b) =>
-          a.relayState != b.relayState || a.lastUpdated != b.lastUpdated,
+      buildWhen: (a, b) => a.relayState != b.relayState,
       builder: (context, state) {
-        final theme = Theme.of(context);
         final label = switch (state.relayState) {
-          RelayState.idle => 'ожидание',
-          RelayState.connecting => 'подключение…',
-          RelayState.authenticating => 'аутентификация…',
-          RelayState.waiting => 'десктоп офлайн',
-          RelayState.paired => 'на связи',
-          RelayState.failed => 'соединение потеряно',
+          RelayState.idle => 'Waiting…',
+          RelayState.connecting => 'Connecting…',
+          RelayState.authenticating => 'Authenticating…',
+          RelayState.waiting => 'Desktop offline',
+          RelayState.paired => 'Connected to this desktop window',
+          RelayState.failed => 'Connection lost',
         };
         return Text(
-          state.lastUpdated != null
-              ? '$label · обновлено ${timeAgoRu(state.lastUpdated)}'
-              : label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.outline,
+          label,
+          style: const TextStyle(
+            fontSize: 13,
+            color: ZaiColors.foregroundSubtle,
+            height: 1.35,
           ),
         );
       },
@@ -93,203 +197,362 @@ class _ConnectionSubtitle extends StatelessWidget {
   }
 }
 
-class _StatusBanner extends StatelessWidget {
-  const _StatusBanner({required this.state});
+class _RemoteBody extends StatelessWidget {
+  const _RemoteBody({
+    required this.state,
+    required this.isExpanded,
+    required this.onToggle,
+    required this.onCollapseAll,
+  });
 
   final LiveMonitorState state;
+  final bool Function(WorkspaceGroup group, int index, String? activeId)
+      isExpanded;
+  final void Function(String path, bool value) onToggle;
+  final VoidCallback onCollapseAll;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    if (state.relayState == RelayState.failed) {
-      return MaterialBanner(
-        backgroundColor: theme.colorScheme.errorContainer,
-        content: Text(
-          state.error ?? 'Соединение с relay потеряно.',
-          style: TextStyle(color: theme.colorScheme.onErrorContainer),
-        ),
-        leading: Icon(Icons.error_outline_rounded,
-            color: theme.colorScheme.onErrorContainer),
-        actions: [
-          TextButton(
-            onPressed: () => context.read<LiveMonitorCubit>().reconnect(),
-            child: const Text('Переподключить'),
-          ),
-        ],
+    if (state.relayState == RelayState.failed && !state.hasData) {
+      return _StatusMessage(
+        icon: Icons.cloud_off_rounded,
+        text: state.error ?? 'No connection to the relay.',
+        actionLabel: 'Reconnect',
+        onAction: () => context.read<LiveMonitorCubit>().reconnect(),
       );
     }
 
-    if (state.relayState == RelayState.waiting) {
-      return MaterialBanner(
-        backgroundColor: theme.colorScheme.surfaceContainerHighest,
-        content: const Text(
-          'Устройство подключено к relay, но десктоп сейчас офлайн. '
-          'Данные появятся, когда zcode на устройстве будет в сети.',
-        ),
-        leading: const Icon(Icons.desktop_access_disabled_rounded),
-        actions: [
-          TextButton(
-            onPressed: () => context.read<LiveMonitorCubit>().refresh(),
-            child: const Text('Проверить'),
-          ),
-        ],
-      );
-    }
-
-    return const SizedBox.shrink();
-  }
-}
-
-class _Body extends StatelessWidget {
-  const _Body({required this.state});
-
-  final LiveMonitorState state;
-
-  @override
-  Widget build(BuildContext context) {
     if (!state.hasData) {
-      if (state.relayState == RelayState.failed) {
-        return const _CenteredHint(
-          icon: Icons.cloud_off_rounded,
-          text: 'Нет соединения с relay.',
+      if (state.relayState == RelayState.waiting) {
+        return const _StatusMessage(
+          icon: Icons.desktop_access_disabled_rounded,
+          text:
+              'Device is on the relay, but the desktop is offline. Data will '
+              'appear when zcode on the device is online.',
         );
       }
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: SizedBox(
+          width: 24,
+          height: 24,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: ZaiColors.foregroundSubtle,
+          ),
+        ),
+      );
     }
 
     final groups = state.groupedWorkspaces;
-    if (groups.isEmpty) {
-      return const _CenteredHint(
-        icon: Icons.inbox_rounded,
-        text: 'На устройстве нет задач.',
-      );
-    }
-
     final activeId = state.snapshot?.activeTaskId;
+    final taskCount = state.snapshot?.tasks.length ?? 0;
+
     return RefreshIndicator(
+      color: ZaiColors.foreground,
+      backgroundColor: ZaiColors.card,
       onRefresh: () async => context.read<LiveMonitorCubit>().refresh(),
-      child: ListView.builder(
-        padding: const EdgeInsets.only(top: 8, bottom: 24),
-        itemCount: groups.length,
-        itemBuilder: (context, index) {
-          final group = groups[index];
-          return _WorkspaceGroupCard(
-            group: group,
-            activeTaskId: activeId,
-            // Expand the group holding the active task (or the top running
-            // group) by default so current work is visible immediately.
-            initiallyExpanded:
-                group.tasks.any((t) => t.taskId == activeId) ||
-                    (index == 0 && group.hasRunning),
-          );
-        },
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
+        children: [
+          const _InfoBanner(),
+          const SizedBox(height: 16),
+          _SectionHeader(
+            workspaceCount: groups.length,
+            taskCount: taskCount,
+            onCollapseAll: onCollapseAll,
+            onRefresh: () => context.read<LiveMonitorCubit>().refresh(),
+          ),
+          const SizedBox(height: 12),
+          if (groups.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 48),
+              child: _StatusMessage(
+                icon: Icons.inbox_rounded,
+                text: 'No workspaces or tasks on this device.',
+              ),
+            )
+          else
+            for (var i = 0; i < groups.length; i++) ...[
+              if (i > 0) const SizedBox(height: 8),
+              _WorkspaceCard(
+                group: groups[i],
+                activeTaskId: activeId,
+                expanded: isExpanded(groups[i], i, activeId),
+                onToggle: (v) => onToggle(groups[i].workspacePath, v),
+              ),
+            ],
+        ],
       ),
     );
   }
 }
 
-/// A collapsible workspace (directory) card: header with folder/label/count
-/// and, when expanded, the list of its tasks. Mirrors the desktop web layout.
-class _WorkspaceGroupCard extends StatefulWidget {
-  const _WorkspaceGroupCard({
+class _InfoBanner extends StatelessWidget {
+  const _InfoBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: ZaiColors.card,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: ZaiColors.border),
+      ),
+      child: const Text(
+        'This connection can view the projects, tasks, and sessions currently '
+        'open on this device. If the QR code expires, return to desktop and '
+        'connect again.',
+        style: TextStyle(
+          fontSize: 13,
+          height: 1.45,
+          color: ZaiColors.foregroundSubtle,
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.workspaceCount,
+    required this.taskCount,
+    required this.onCollapseAll,
+    required this.onRefresh,
+  });
+
+  final int workspaceCount;
+  final int taskCount;
+  final VoidCallback onCollapseAll;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Workspaces and tasks on this device',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: ZaiColors.foreground,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '$workspaceCount workspaces · $taskCount tasks',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: ZaiColors.foregroundSubtle,
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
+        ),
+        _GhostIconButton(
+          tooltip: 'Collapse all workspaces',
+          icon: Icons.keyboard_double_arrow_up_rounded,
+          onPressed: onCollapseAll,
+        ),
+        _GhostIconButton(
+          tooltip: 'Organize tasks',
+          icon: Icons.tune_rounded,
+          onPressed: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Task organization coming soon.'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          },
+        ),
+        _GhostIconButton(
+          tooltip: 'Refresh workspaces and tasks',
+          icon: Icons.refresh_rounded,
+          onPressed: onRefresh,
+        ),
+      ],
+    );
+  }
+}
+
+class _GhostIconButton extends StatelessWidget {
+  const _GhostIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 24, height: 24),
+      icon: Icon(icon, size: 14, color: ZaiColors.foreground),
+    );
+  }
+}
+
+class _WorkspaceCard extends StatelessWidget {
+  const _WorkspaceCard({
     required this.group,
     required this.activeTaskId,
-    required this.initiallyExpanded,
+    required this.expanded,
+    required this.onToggle,
   });
 
   final WorkspaceGroup group;
   final String? activeTaskId;
-  final bool initiallyExpanded;
-
-  @override
-  State<_WorkspaceGroupCard> createState() => _WorkspaceGroupCardState();
-}
-
-class _WorkspaceGroupCardState extends State<_WorkspaceGroupCard> {
-  late bool _expanded = widget.initiallyExpanded;
+  final bool expanded;
+  final ValueChanged<bool> onToggle;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final group = widget.group;
+    final kind = group.kind.trim();
+    final kindLabel = kind.isEmpty
+        ? 'Local'
+        : '${kind[0].toUpperCase()}${kind.substring(1).toLowerCase()}';
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+    return Container(
+      decoration: BoxDecoration(
+        color: ZaiColors.card,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: ZaiColors.border),
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InkWell(
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-              child: Row(
-                children: [
-                  _FolderIcon(hasRunning: group.hasRunning),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () => onToggle(!expanded),
+                    borderRadius: BorderRadius.circular(6),
+                    child: Row(
                       children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                group.displayLabel,
-                                style: theme.textTheme.titleSmall,
+                        _FolderIcon(expanded: expanded),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      group.displayLabel,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                        color: ZaiColors.foreground,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _KindBadge(label: kindLabel),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                group.workspacePath,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontFamily: 'monospace',
+                                  color: ZaiColors.foregroundSubtlest,
+                                  height: 1.35,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                updatedLabel(group.updatedAt),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: ZaiColors.foregroundSubtle,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${group.taskCount} tasks',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: ZaiColors.foregroundSubtle,
                               ),
                             ),
-                            if (group.kind.isNotEmpty) ...[
-                              const SizedBox(width: 8),
-                              _KindBadge(kind: group.kind),
-                            ],
+                            Icon(
+                              expanded
+                                  ? Icons.expand_more_rounded
+                                  : Icons.chevron_right_rounded,
+                              size: 16,
+                              color: ZaiColors.foregroundSubtle,
+                            ),
                           ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          group.workspacePath,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.outline,
-                            fontFamily: 'monospace',
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Обновлено ${timeAgoRu(group.updatedAt)}',
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: theme.colorScheme.outline),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _tasksLabel(group.taskCount),
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.outline),
-                  ),
-                  Icon(
-                    _expanded
-                        ? Icons.expand_more_rounded
-                        : Icons.chevron_right_rounded,
-                    color: theme.colorScheme.outline,
-                  ),
-                  _NewChatButton(group: group),
-                ],
-              ),
+                ),
+                const SizedBox(width: 4),
+                const _NewChatButton(),
+              ],
             ),
           ),
-          if (_expanded) ...[
-            Divider(height: 1, color: theme.colorScheme.outlineVariant),
-            for (final task in group.tasks)
-              _TaskRow(
-                task: task,
-                isActive: task.taskId == widget.activeTaskId,
+          if (expanded) ...[
+            const Divider(height: 1, thickness: 1, color: ZaiColors.border),
+            if (group.tasks.isEmpty)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'No tasks in this workspace.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: ZaiColors.foregroundSubtle,
+                    ),
+                  ),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                child: Column(
+                  children: [
+                    for (final task in group.tasks)
+                      _TaskRow(
+                        task: task,
+                        isActive: task.taskId == activeTaskId,
+                      ),
+                  ],
+                ),
               ),
           ],
         ],
@@ -298,7 +561,97 @@ class _WorkspaceGroupCardState extends State<_WorkspaceGroupCard> {
   }
 }
 
-/// A single task row inside an expanded workspace group.
+class _FolderIcon extends StatelessWidget {
+  const _FolderIcon({required this.expanded});
+
+  final bool expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 32,
+      height: 32,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: ZaiColors.surface,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Center(
+          child: Icon(
+            expanded ? Icons.folder_open_outlined : Icons.folder_outlined,
+            size: 16,
+            color: ZaiColors.foregroundSubtle,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _KindBadge extends StatelessWidget {
+  const _KindBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: ZaiColors.surface,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: ZaiColors.border),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 11,
+          height: 1.0,
+          color: ZaiColors.foregroundSubtle,
+        ),
+      ),
+    );
+  }
+}
+
+class _NewChatButton extends StatelessWidget {
+  const _NewChatButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 24,
+      height: 24,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Creating a new chat is coming soon.'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(6),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: ZaiColors.border),
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.add,
+              size: 14,
+              color: ZaiColors.foreground,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _TaskRow extends StatelessWidget {
   const _TaskRow({required this.task, required this.isActive});
 
@@ -307,43 +660,124 @@ class _TaskRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final title = task.title.isEmpty ? '(без названия)' : task.title;
+    final title = task.title.isEmpty ? '(untitled)' : task.title;
 
-    return InkWell(
-      onTap: () => _openChat(context, task),
-      child: Container(
-        color: isActive ? theme.colorScheme.primaryContainer : null,
-        padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
-        child: Row(
-          children: [
-            _StatusDot(status: task.status),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.bodyMedium,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    timeAgoRu(task.updatedAt ?? task.createdAt),
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.outline),
-                  ),
-                ],
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _openChat(context, task),
+        borderRadius: BorderRadius.circular(8),
+        hoverColor: ZaiColors.surfaceHover,
+        splashColor: ZaiColors.surfaceHover,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: isActive ? ZaiColors.surfaceHover : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              // Empty leading slot matching web `size-4` spacer.
+              const SizedBox(width: 16, height: 16),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: ZaiColors.foreground,
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      compactAgeLabel(task.updatedAt ?? task.createdAt),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: ZaiColors.foregroundSubtle,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            if (isActive) ...[
-              const SizedBox(width: 6),
-              const _ActiveChip(),
+              const SizedBox(width: 8),
+              _TaskStatusBadge(status: task.status),
             ],
-          ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _TaskStatusBadge extends StatelessWidget {
+  const _TaskStatusBadge({required this.status});
+
+  final TaskStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final (Color bg, Color fg, Color border, IconData icon, String label) =
+        switch (status) {
+      TaskStatus.completed => (
+          ZaiColors.success,
+          ZaiColors.successForeground,
+          ZaiColors.successBorder,
+          Icons.check_circle_outline,
+          'Done',
+        ),
+      TaskStatus.error => (
+          ZaiColors.destructive,
+          ZaiColors.destructiveForeground,
+          ZaiColors.destructiveBorder,
+          Icons.error_outline,
+          'Error',
+        ),
+      TaskStatus.running => (
+          ZaiColors.running,
+          ZaiColors.runningForeground,
+          ZaiColors.runningBorder,
+          Icons.autorenew_rounded,
+          'Running',
+        ),
+      TaskStatus.unknown => (
+          ZaiColors.surface,
+          ZaiColors.foregroundSubtle,
+          ZaiColors.border,
+          Icons.circle_outlined,
+          'Idle',
+        ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: fg),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.0,
+              color: fg,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -354,181 +788,53 @@ void _openChat(BuildContext context, RemoteTask task) {
   if (relay == null) return;
   Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => ChatScreen(relay: relay, task: task),
+      builder: (_) => Theme(
+        data: ZaiColors.darkTheme(),
+        child: ChatScreen(relay: relay, task: task),
+      ),
     ),
   );
 }
 
-/// Rounded folder icon; tinted when the workspace has a running task.
-class _FolderIcon extends StatelessWidget {
-  const _FolderIcon({required this.hasRunning});
-
-  final bool hasRunning;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: 34,
-      height: 34,
-      decoration: BoxDecoration(
-        color: hasRunning
-            ? scheme.primaryContainer
-            : scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Icon(
-        Icons.folder_open_rounded,
-        size: 18,
-        color: hasRunning ? scheme.primary : scheme.outline,
-      ),
-    );
-  }
-}
-
-/// Small pill showing the workspace kind (e.g. "Local").
-class _KindBadge extends StatelessWidget {
-  const _KindBadge({required this.kind});
-
-  final String kind;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final label = kind.isEmpty
-        ? ''
-        : kind[0].toUpperCase() + kind.substring(1).toLowerCase();
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: theme.textTheme.labelSmall
-            ?.copyWith(color: theme.colorScheme.outline),
-      ),
-    );
-  }
-}
-
-/// "+" new-chat button. Creating a task needs an outbound RPC method not yet
-/// reversed from the desktop bundle, so it's shown with a "coming soon" hint
-/// rather than silently doing nothing.
-class _NewChatButton extends StatelessWidget {
-  const _NewChatButton({required this.group});
-
-  final WorkspaceGroup group;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      visualDensity: VisualDensity.compact,
-      tooltip: 'Новый чат (скоро)',
-      icon: const Icon(Icons.add_rounded, size: 20),
-      onPressed: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Создание нового чата появится позже.'),
-            duration: Duration(seconds: 2),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// Russian pluralisation for the task count ("1 задача", "2 задачи", …).
-String _tasksLabel(int n) {
-  final mod100 = n % 100;
-  final mod10 = n % 10;
-  final String word;
-  if (mod100 >= 11 && mod100 <= 14) {
-    word = 'задач';
-  } else if (mod10 == 1) {
-    word = 'задача';
-  } else if (mod10 >= 2 && mod10 <= 4) {
-    word = 'задачи';
-  } else {
-    word = 'задач';
-  }
-  return '$n $word';
-}
-
-class _StatusDot extends StatelessWidget {
-  const _StatusDot({required this.status});
-
-  final TaskStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final (Color color, IconData? icon) = switch (status) {
-      TaskStatus.running => (Colors.green, null),
-      TaskStatus.completed => (scheme.primary, Icons.check_rounded),
-      TaskStatus.error => (scheme.error, Icons.close_rounded),
-      TaskStatus.unknown => (scheme.outline, null),
-    };
-
-    if (status == TaskStatus.running) {
-      return SizedBox(
-        width: 14,
-        height: 14,
-        child: CircularProgressIndicator(strokeWidth: 2, color: color),
-      );
-    }
-    return Container(
-      width: 14,
-      height: 14,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      child: icon == null
-          ? null
-          : Icon(icon, size: 10, color: Colors.white),
-    );
-  }
-}
-
-class _ActiveChip extends StatelessWidget {
-  const _ActiveChip();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primary,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        'активная',
-        style: theme.textTheme.labelSmall
-            ?.copyWith(color: theme.colorScheme.onPrimary),
-      ),
-    );
-  }
-}
-
-class _CenteredHint extends StatelessWidget {
-  const _CenteredHint({required this.icon, required this.text});
+class _StatusMessage extends StatelessWidget {
+  const _StatusMessage({
+    required this.icon,
+    required this.text,
+    this.actionLabel,
+    this.onAction,
+  });
 
   final IconData icon;
   final String text;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: theme.colorScheme.outline),
+            Icon(icon, size: 40, color: ZaiColors.foregroundSubtle),
             const SizedBox(height: 12),
-            Text(text,
-                style: theme.textTheme.bodyMedium, textAlign: TextAlign.center),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 13,
+                color: ZaiColors.foregroundSubtle,
+                height: 1.45,
+              ),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: onAction,
+                child: Text(actionLabel!),
+              ),
+            ],
           ],
         ),
       ),

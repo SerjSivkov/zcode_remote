@@ -2,7 +2,7 @@
 [Русский](README.md) · **English** · [中文](README.zh.md)
 <!-- /LANGUAGE_SWITCHER -->
 
-# zcode remote
+# ZCode Remote
 
 A native mobile client (Flutter) for monitoring and managing
 [zcode](https://zcode.z.ai) sessions broadcast from a device to the browser.

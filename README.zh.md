@@ -2,7 +2,7 @@
 [Русский](README.md) · [English](README.en.md) · **中文**
 <!-- /LANGUAGE_SWITCHER -->
 
-# zcode remote
+# ZCode Remote
 
 一个原生移动客户端（Flutter），用于监控和管理从设备广播到浏览器的
 [zcode](https://zcode.z.ai) 会话。

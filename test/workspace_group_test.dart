@@ -107,5 +107,20 @@ void main() {
     test('empty input yields no groups', () {
       expect(groupTasksByWorkspace(const [], const []), isEmpty);
     });
+
+    test('includes workspaces with zero tasks', () {
+      final groups = groupTasksByWorkspace(
+        [task(id: '1', path: '/a')],
+        const [
+          RemoteWorkspace(label: 'A', workspacePath: '/a', kind: 'local'),
+          RemoteWorkspace(label: 'B', workspacePath: '/b', kind: 'local'),
+        ],
+      );
+      expect(groups, hasLength(2));
+      expect(
+        groups.firstWhere((g) => g.workspacePath == '/b').taskCount,
+        0,
+      );
+    });
   });
 }

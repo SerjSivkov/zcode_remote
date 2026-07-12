@@ -194,15 +194,17 @@ int compareTasksByActivity(RemoteTask a, RemoteTask b) {
 }
 
 /// Groups [tasks] by `workspacePath`, enriching each group with metadata from
-/// [workspaces] when available. Tasks within a group and the groups themselves
-/// are sorted: anything running first, then by most recent activity.
+/// [workspaces] when available. Also includes workspaces that currently have
+/// no tasks (matching the web remote-control list). Tasks within a group and
+/// the groups themselves are sorted: anything running first, then by most
+/// recent activity.
 List<WorkspaceGroup> groupTasksByWorkspace(
   List<RemoteTask> tasks,
   List<RemoteWorkspace> workspaces,
 ) {
   final wsByPath = {for (final w in workspaces) w.workspacePath: w};
   final buckets = <String, List<RemoteTask>>{};
-  final order = <String>[]; // first-seen order, before sorting.
+  final order = <String>[];
 
   for (final t in tasks) {
     final key = t.workspacePath;
@@ -213,15 +215,26 @@ List<WorkspaceGroup> groupTasksByWorkspace(
     bucket.add(t);
   }
 
+  for (final w in workspaces) {
+    buckets.putIfAbsent(w.workspacePath, () {
+      order.add(w.workspacePath);
+      return [];
+    });
+  }
+
   final groups = <WorkspaceGroup>[];
   for (final key in order) {
     final ws = wsByPath[key];
     final groupTasks = [...buckets[key]!]..sort(compareTasksByActivity);
-    final sample = groupTasks.first;
+    final sample = groupTasks.isEmpty ? null : groupTasks.first;
     groups.add(WorkspaceGroup(
       workspacePath: key,
-      label: ws?.label.isNotEmpty == true ? ws!.label : sample.workspaceLabel,
-      kind: ws?.kind.isNotEmpty == true ? ws!.kind : sample.workspaceKind,
+      label: ws?.label.isNotEmpty == true
+          ? ws!.label
+          : (sample?.workspaceLabel ?? ''),
+      kind: ws?.kind.isNotEmpty == true
+          ? ws!.kind
+          : (sample?.workspaceKind ?? ''),
       tasks: groupTasks,
     ));
   }
