@@ -28,7 +28,7 @@ class ZcodeRemoteApp extends StatelessWidget {
     return BlocProvider(
       create: (_) => SessionsCubit(repository)..loadSessions(),
       child: MaterialApp(
-        title: 'zcode remote',
+        title: 'ZCode Remote',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,

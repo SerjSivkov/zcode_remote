@@ -18,7 +18,7 @@ class SessionsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('zcode remote'),
+        title: const Text('ZCode Remote'),
         actions: [
           IconButton(
             tooltip: 'О приложении',
@@ -170,7 +170,7 @@ class SessionsScreen extends StatelessWidget {
   void _showAbout(BuildContext context) {
     showAboutDialog(
       context: context,
-      applicationName: 'zcode remote',
+      applicationName: 'ZCode Remote',
       applicationVersion: '1.0.0',
       children: const [
         Text(
