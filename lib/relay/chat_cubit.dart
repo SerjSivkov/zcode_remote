@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'message_store.dart';
 import 'models/chat_message.dart';
 import 'models/remote_task.dart';
 import 'relay_client.dart';
@@ -44,14 +45,15 @@ class ChatState extends Equatable {
 
 const Object _sentinel = Object();
 
-/// Drives a single task's chat: opens an RPC bridge, subscribes to the
-/// session event stream, renders the snapshot, and refreshes on live events.
+/// Drives a single task's chat: opens an RPC bridge, subscribes to the session
+/// event stream, and renders messages **incrementally**.
 ///
-/// The desktop's raw stream ([RpcEvents.dynamicSessionEvent]) delivers a full
-/// `snapshot` followed by incremental `session.event`s. Rather than reimplement
-/// the web client's delta projection, we render the snapshot and, when live
-/// events arrive for a running task, debounce a fresh snapshot request. This
-/// is simpler and robust; true incremental rendering is a future improvement.
+/// Rendering strategy:
+///  * The initial `snapshot` event seeds a [MessageStore].
+///  * Each `session.event` delta mutates the store in place (append text /
+///    reasoning, upsert tool state) — no full re-fetch per event.
+///  * A periodic snapshot reconcile (every [_reconcileInterval]) re-requests a
+///    fresh snapshot to self-heal any drift from the reconstructed delta rules.
 class ChatCubit extends Cubit<ChatState> {
   ChatCubit({required RelayClient relay, required this.task})
       : _relay = relay, // ignore: prefer_initializing_formals
@@ -60,36 +62,40 @@ class ChatCubit extends Cubit<ChatState> {
   final RelayClient _relay;
   final RemoteTask task;
 
+  static const _reconcileInterval = Duration(seconds: 20);
+
+  final MessageStore _store = MessageStore();
   RpcBridge? _bridge;
   StreamSubscription<void>? _initSub;
-  Timer? _refreshDebounce;
+  Timer? _emitDebounce;
+  Timer? _reconcileTimer;
   int? _listenerId;
+  bool _running = false;
 
   void start() {
     emit(state.copyWith(status: ChatStatus.connecting, error: null));
     final bridge = _relay.openBridge(task.workspacePath, taskId: task.taskId);
     _bridge = bridge;
+    _running = task.isRunning;
     emit(state.copyWith(status: ChatStatus.waitingBridge));
-
     _initSub = bridge.onInitialize.listen((_) => _subscribe());
   }
 
   void _subscribe() {
     final bridge = _bridge;
     if (bridge == null) return;
-
     final arg = SessionSubscription(
       workspacePath: task.workspacePath,
       sessionId: task.taskId,
       includeSnapshot: true,
     ).toArg();
-
     _listenerId = bridge.listen(
       RpcChannels.session,
       RpcEvents.dynamicSessionEvent,
       _onSessionEvent,
       arg,
     );
+    _startReconcile();
   }
 
   void _onSessionEvent(Object? data) {
@@ -97,26 +103,52 @@ class ChatCubit extends Cubit<ChatState> {
 
     switch (data['type']) {
       case SessionEventType.snapshot:
-        final messages = parseSnapshotMessages(data['snapshot']);
-        emit(state.copyWith(
-          status: ChatStatus.live,
-          messages: messages,
-          isTaskRunning: task.isRunning,
-          error: null,
-        ));
+        _store.applySnapshot(data['snapshot']);
+        _emitNow();
       case SessionEventType.sessionEvent:
-        // A live delta arrived; debounce a fresh snapshot to stay current.
-        _scheduleRefresh();
+        final event = data['event'];
+        if (event is Map<String, dynamic>) {
+          _trackRunning(event['type']);
+          final mutated = _store.applySessionEvent(event);
+          if (mutated) _emitDebounced();
+        }
     }
   }
 
-  void _scheduleRefresh() {
-    _refreshDebounce?.cancel();
-    _refreshDebounce = Timer(const Duration(milliseconds: 700), _resubscribe);
+  void _trackRunning(Object? rawType) {
+    switch (rawType) {
+      case 'turn.started':
+        _running = true;
+      case 'turn.completed':
+      case 'turn.failed':
+        _running = false;
+    }
   }
 
-  /// Re-subscribe to pull a fresh snapshot (includeSnapshot: true).
-  void _resubscribe() {
+  /// Coalesce rapid deltas into ~15fps UI updates.
+  void _emitDebounced() {
+    if (_emitDebounce?.isActive ?? false) return;
+    _emitDebounce = Timer(const Duration(milliseconds: 66), _emitNow);
+  }
+
+  void _emitNow() {
+    emit(state.copyWith(
+      status: ChatStatus.live,
+      messages: _store.messages,
+      isTaskRunning: _running,
+      error: null,
+    ));
+  }
+
+  void _startReconcile() {
+    _reconcileTimer?.cancel();
+    _reconcileTimer = Timer.periodic(_reconcileInterval, (_) {
+      if (_running) _requestSnapshot();
+    });
+  }
+
+  /// Re-subscribe with includeSnapshot to pull an authoritative snapshot.
+  void _requestSnapshot() {
     final bridge = _bridge;
     if (bridge == null) return;
     final oldId = _listenerId;
@@ -125,10 +157,11 @@ class ChatCubit extends Cubit<ChatState> {
   }
 
   /// Manual refresh (pull-to-refresh).
-  void refresh() => _resubscribe();
+  void refresh() => _requestSnapshot();
 
   void _teardown() {
-    _refreshDebounce?.cancel();
+    _emitDebounce?.cancel();
+    _reconcileTimer?.cancel();
     _initSub?.cancel();
     final bridge = _bridge;
     final id = _listenerId;

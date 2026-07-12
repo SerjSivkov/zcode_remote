@@ -34,8 +34,10 @@
 - [x] Нативный экран чата: лента сообщений, thinking-блоки (сворачиваемые),
       tool-блоки со статусом/входом/выходом. Открывается тапом по задаче в Live.
 - [x] ChatCubit: openBridge + subscribe + рендер снапшота, refresh по событиям.
-- [ ] Инкрементальный рендер по `session.event` deltas (сейчас — refresh
-      снапшота с debounce; работает, но перезапрашивает целиком).
+- [x] **Инкрементальный рендер** по `session.event` deltas: `MessageStore`
+      накапливает text/reasoning (конкатенация по `assistantMessageId`) и
+      upsert tool-части по `toolCallId`, без перезапроса снапшота на каждое
+      событие. Снапшот-reconcile (каждые 20с при running) страхует от дрейфа.
 - [ ] Обработка `PromiseErrorObj` (203) и вложенных Uint8Array
       (`__zcode_rpc_nested_uint8array_v1` + base64) в object-тегах.
 - [ ] Реассемблинг по `seq` (проверка пропусков; в web maxBufferedFrames=50).
