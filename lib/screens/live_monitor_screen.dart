@@ -6,6 +6,7 @@ import '../relay/live_monitor_cubit.dart';
 import '../relay/models/remote_task.dart';
 import '../relay/relay_client.dart';
 import '../utils/time_ago.dart';
+import 'chat_screen.dart';
 
 /// Native live monitor for a session: connects to the relay and shows the
 /// desktop's tasks with live status, sorted with running tasks first.
@@ -195,7 +196,9 @@ class _TaskTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       color: isActive ? theme.colorScheme.primaryContainer : null,
-      child: Padding(
+      child: InkWell(
+        onTap: () => _openChat(context),
+        child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,6 +247,17 @@ class _TaskTile extends StatelessWidget {
             ),
           ],
         ),
+        ),
+      ),
+    );
+  }
+
+  void _openChat(BuildContext context) {
+    final relay = context.read<LiveMonitorCubit>().relay;
+    if (relay == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatScreen(relay: relay, task: task),
       ),
     );
   }

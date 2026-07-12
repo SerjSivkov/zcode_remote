@@ -62,6 +62,10 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
   RelayClient? _client;
   final _subs = <StreamSubscription<dynamic>>[];
 
+  /// The active relay client (shared with the chat screen so it reuses the
+  /// same authenticated connection). Null until [start] is called.
+  RelayClient? get relay => _client;
+
   void start() {
     _teardownClient();
     final host = Uri.tryParse(_session.url)?.host ?? 'zcode.z.ai';

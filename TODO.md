@@ -29,20 +29,20 @@
   `snapshot` + непрерывные `session.event` (tool/text/reasoning/turn). ✅
 
 Осталось для полноценного UI:
-- [ ] Модели входящих событий из `session.event` (inner: `turn.started`,
-      `text`, `reasoning`, `tool`, `compaction`) и проекций
-      (`agent_message_chunk`, `thought`, `tool_call_update`,
-      `permission_request`, `task_complete`, …).
-- [ ] Разбор `snapshot` (top-level: session, settings, projection, runtime,
-      **messages**, todos, todoGroups, slashCommands) — история сообщений
-      лежит в `snapshot.messages`.
+- [x] Модели входящих сообщений из `snapshot.messages` (text/reasoning/tool).
+- [x] Разбор `snapshot` (история сообщений в `snapshot.messages`).
+- [x] Нативный экран чата: лента сообщений, thinking-блоки (сворачиваемые),
+      tool-блоки со статусом/входом/выходом. Открывается тапом по задаче в Live.
+- [x] ChatCubit: openBridge + subscribe + рендер снапшота, refresh по событиям.
+- [ ] Инкрементальный рендер по `session.event` deltas (сейчас — refresh
+      снапшота с debounce; работает, но перезапрашивает целиком).
 - [ ] Обработка `PromiseErrorObj` (203) и вложенных Uint8Array
       (`__zcode_rpc_nested_uint8array_v1` + base64) в object-тегах.
 - [ ] Реассемблинг по `seq` (проверка пропусков; в web maxBufferedFrames=50).
-- [ ] Нативный экран задачи: лента сообщений, thinking-блоки, диффы с
-      подсветкой, инлайн permission-ответы (approve/deny) через `call`.
+- [ ] Диффы с подсветкой (сейчас tool-вывод показывается как текст).
+- [ ] Инлайн permission-ответы (approve/deny) через `call`.
 - [ ] Отправка команд: steer/interrupt/permission-response через bridge.
-- [ ] LiveMonitorCubit: тап по задаче → openBridge + subscribe + рендер.
+- [ ] Автопрокрутка к последнему сообщению при обновлении.
 
 ## Live-мониторинг (готовый нативный режим)
 

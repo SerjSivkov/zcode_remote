@@ -1,0 +1,447 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../relay/chat_cubit.dart';
+import '../relay/models/chat_message.dart';
+import '../relay/models/remote_task.dart';
+import '../relay/relay_client.dart';
+
+/// Native chat view for a single task: renders the message history (text,
+/// reasoning, tool calls) streamed over the RPC bridge, and refreshes live.
+class ChatScreen extends StatelessWidget {
+  const ChatScreen({super.key, required this.relay, required this.task});
+
+  final RelayClient relay;
+  final RemoteTask task;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ChatCubit(relay: relay, task: task)..start(),
+      child: _ChatView(task: task),
+    );
+  }
+}
+
+class _ChatView extends StatelessWidget {
+  const _ChatView({required this.task});
+
+  final RemoteTask task;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final title = task.title.isEmpty ? '(без названия)' : task.title;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title,
+                style: const TextStyle(fontSize: 16),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
+            Text(
+              task.workspaceLabel.isEmpty
+                  ? task.workspacePath
+                  : task.workspaceLabel,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.outline),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Обновить',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: () => context.read<ChatCubit>().refresh(),
+          ),
+        ],
+      ),
+      body: BlocBuilder<ChatCubit, ChatState>(
+        builder: (context, state) => _Body(state: state),
+      ),
+    );
+  }
+}
+
+class _Body extends StatelessWidget {
+  const _Body({required this.state});
+
+  final ChatState state;
+
+  @override
+  Widget build(BuildContext context) {
+    switch (state.status) {
+      case ChatStatus.connecting:
+      case ChatStatus.waitingBridge:
+        return const _Centered(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 12),
+              Text('Подключение к сессии…'),
+            ],
+          ),
+        );
+      case ChatStatus.error:
+        return _Centered(
+          child: Text(
+            state.error ?? 'Ошибка загрузки чата.',
+            textAlign: TextAlign.center,
+          ),
+        );
+      case ChatStatus.live:
+        if (state.messages.isEmpty) {
+          return const _Centered(child: Text('Сообщений пока нет.'));
+        }
+        return _MessageList(
+          messages: state.messages,
+          isRunning: state.isTaskRunning,
+        );
+    }
+  }
+}
+
+class _MessageList extends StatelessWidget {
+  const _MessageList({required this.messages, required this.isRunning});
+
+  final List<ChatMessage> messages;
+  final bool isRunning;
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: () async => context.read<ChatCubit>().refresh(),
+      child: ListView.builder(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        itemCount: messages.length + (isRunning ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index >= messages.length) return const _RunningIndicator();
+          return _MessageBubble(message: messages[index]);
+        },
+      ),
+    );
+  }
+}
+
+class _MessageBubble extends StatelessWidget {
+  const _MessageBubble({required this.message});
+
+  final ChatMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final isUser = message.role == ChatRole.user;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Column(
+        crossAxisAlignment:
+            isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          _RoleLabel(role: message.role, model: message.model),
+          const SizedBox(height: 4),
+          for (final part in message.parts) _PartView(part: part, isUser: isUser),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoleLabel extends StatelessWidget {
+  const _RoleLabel({required this.role, this.model});
+
+  final ChatRole role;
+  final String? model;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = switch (role) {
+      ChatRole.user => 'Вы',
+      ChatRole.assistant => model?.isNotEmpty == true ? model! : 'Агент',
+      ChatRole.system => 'Система',
+      ChatRole.unknown => '',
+    };
+    if (label.isEmpty) return const SizedBox.shrink();
+    return Text(
+      label,
+      style: theme.textTheme.labelSmall?.copyWith(
+        color: theme.colorScheme.outline,
+      ),
+    );
+  }
+}
+
+class _PartView extends StatelessWidget {
+  const _PartView({required this.part, required this.isUser});
+
+  final ChatPart part;
+  final bool isUser;
+
+  @override
+  Widget build(BuildContext context) {
+    return switch (part) {
+      TextPart(:final text) => _TextBubble(text: text, isUser: isUser),
+      ReasoningPart(:final text) => _ReasoningBubble(text: text),
+      ToolPart() => _ToolBubble(tool: part as ToolPart),
+    };
+  }
+}
+
+class _TextBubble extends StatelessWidget {
+  const _TextBubble({required this.text, required this.isUser});
+
+  final String text;
+  final bool isUser;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bg = isUser
+        ? theme.colorScheme.primaryContainer
+        : theme.colorScheme.surfaceContainerHighest;
+    final fg = isUser
+        ? theme.colorScheme.onPrimaryContainer
+        : theme.colorScheme.onSurface;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 2, bottom: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.of(context).size.width * 0.85,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: SelectableText(
+        text,
+        style: theme.textTheme.bodyMedium?.copyWith(color: fg),
+      ),
+    );
+  }
+}
+
+/// Collapsible reasoning ("thinking") block.
+class _ReasoningBubble extends StatefulWidget {
+  const _ReasoningBubble({required this.text});
+
+  final String text;
+
+  @override
+  State<_ReasoningBubble> createState() => _ReasoningBubbleState();
+}
+
+class _ReasoningBubbleState extends State<_ReasoningBubble> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final preview = widget.text.replaceAll('\n', ' ');
+    return Container(
+      margin: const EdgeInsets.only(top: 2, bottom: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Row(
+              children: [
+                Icon(Icons.psychology_outlined,
+                    size: 16, color: theme.colorScheme.outline),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _expanded ? 'Размышления' : preview,
+                    maxLines: _expanded ? null : 1,
+                    overflow: _expanded ? null : TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.outline,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
+                Icon(
+                  _expanded ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 18,
+                  color: theme.colorScheme.outline,
+                ),
+              ],
+            ),
+          ),
+          if (_expanded) ...[
+            const SizedBox(height: 6),
+            SelectableText(
+              widget.text,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A tool call with expandable input/output.
+class _ToolBubble extends StatefulWidget {
+  const _ToolBubble({required this.tool});
+
+  final ToolPart tool;
+
+  @override
+  State<_ToolBubble> createState() => _ToolBubbleState();
+}
+
+class _ToolBubbleState extends State<_ToolBubble> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tool = widget.tool;
+    final hasBody = (tool.output != null && tool.output!.isNotEmpty);
+
+    return Container(
+      margin: const EdgeInsets.only(top: 2, bottom: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: hasBody ? () => setState(() => _expanded = !_expanded) : null,
+            child: Row(
+              children: [
+                _ToolStatusIcon(status: tool.status),
+                const SizedBox(width: 8),
+                Text(
+                  tool.toolName,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontFamily: 'monospace',
+                  ),
+                ),
+                if (tool.inputSummary != null) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      tool.inputSummary!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: theme.colorScheme.outline),
+                    ),
+                  ),
+                ] else
+                  const Spacer(),
+                if (hasBody)
+                  Icon(
+                    _expanded
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    size: 18,
+                    color: theme.colorScheme.outline,
+                  ),
+              ],
+            ),
+          ),
+          if (_expanded && hasBody) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: SelectableText(
+                _truncate(tool.output!),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontFamily: 'monospace',
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static String _truncate(String s) =>
+      s.length > 4000 ? '${s.substring(0, 4000)}\n… (обрезано)' : s;
+}
+
+class _ToolStatusIcon extends StatelessWidget {
+  const _ToolStatusIcon({required this.status});
+
+  final ToolStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return switch (status) {
+      ToolStatus.running ||
+      ToolStatus.pending =>
+        const SizedBox(
+          width: 14,
+          height: 14,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      ToolStatus.completed => Icon(Icons.check_circle_outline_rounded,
+          size: 16, color: scheme.primary),
+      ToolStatus.error =>
+        Icon(Icons.error_outline_rounded, size: 16, color: scheme.error),
+      ToolStatus.unknown =>
+        Icon(Icons.build_outlined, size: 16, color: scheme.outline),
+    };
+  }
+}
+
+class _RunningIndicator extends StatelessWidget {
+  const _RunningIndicator();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 10),
+          Text('Агент работает…',
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.outline)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Centered extends StatelessWidget {
+  const _Centered({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Center(child: Padding(padding: const EdgeInsets.all(32), child: child));
+}

@@ -1,0 +1,215 @@
+import 'dart:convert';
+
+import 'package:equatable/equatable.dart';
+
+/// Author of a chat message.
+enum ChatRole { user, assistant, system, unknown }
+
+ChatRole chatRoleFrom(String? raw) {
+  switch (raw) {
+    case 'user':
+      return ChatRole.user;
+    case 'assistant':
+      return ChatRole.assistant;
+    case 'system':
+      return ChatRole.system;
+    default:
+      return ChatRole.unknown;
+  }
+}
+
+/// A rendered piece of a message. Mirrors an entry of `message.parts`.
+///
+/// Part `type`s seen live: `text`, `reasoning`, `tool`, `step-start`,
+/// `step-finish`. We model the ones worth rendering and ignore step markers.
+sealed class ChatPart extends Equatable {
+  const ChatPart();
+
+  static ChatPart? fromJson(Map<String, dynamic> json) {
+    switch (json['type']) {
+      case 'text':
+        final text = (json['text'] as String? ?? '').trim();
+        return text.isEmpty ? null : TextPart(text);
+      case 'reasoning':
+        final text = (json['text'] as String? ?? '').trim();
+        return text.isEmpty ? null : ReasoningPart(text);
+      case 'tool':
+        return ToolPart.fromJson(json);
+      default:
+        // step-start / step-finish / unknown: nothing to render.
+        return null;
+    }
+  }
+}
+
+/// Plain assistant/user text.
+class TextPart extends ChatPart {
+  const TextPart(this.text);
+  final String text;
+  @override
+  List<Object?> get props => [text];
+}
+
+/// Model reasoning ("thinking") text.
+class ReasoningPart extends ChatPart {
+  const ReasoningPart(this.text);
+  final String text;
+  @override
+  List<Object?> get props => [text];
+}
+
+/// Execution status of a tool call.
+enum ToolStatus { pending, running, completed, error, unknown }
+
+ToolStatus toolStatusFrom(String? raw) {
+  switch (raw) {
+    case 'pending':
+      return ToolStatus.pending;
+    case 'running':
+      return ToolStatus.running;
+    case 'completed':
+      return ToolStatus.completed;
+    case 'error':
+      return ToolStatus.error;
+    default:
+      return ToolStatus.unknown;
+  }
+}
+
+/// A tool call and its state (`state.status/input/output`).
+class ToolPart extends ChatPart {
+  const ToolPart({
+    required this.callId,
+    required this.toolName,
+    required this.status,
+    this.inputSummary,
+    this.output,
+  });
+
+  final String callId;
+  final String toolName;
+  final ToolStatus status;
+
+  /// Compact one-line summary of the tool input (best-effort).
+  final String? inputSummary;
+
+  /// Tool output text, when available.
+  final String? output;
+
+  static ToolPart fromJson(Map<String, dynamic> json) {
+    final state = json['state'];
+    final stateMap = state is Map<String, dynamic> ? state : const {};
+    return ToolPart(
+      callId: json['callId'] as String? ?? '',
+      toolName: json['tool'] as String? ?? 'tool',
+      status: toolStatusFrom(stateMap['status'] as String?),
+      inputSummary: _summarizeInput(stateMap['input']),
+      output: _asText(stateMap['output']),
+    );
+  }
+
+  static String? _summarizeInput(Object? input) {
+    if (input == null) return null;
+    if (input is Map<String, dynamic>) {
+      if (input.isEmpty) return null;
+      // Prefer a few common, human-friendly keys.
+      for (final key in const [
+        'command',
+        'file_path',
+        'path',
+        'pattern',
+        'query',
+        'skill',
+        'description',
+      ]) {
+        final v = input[key];
+        if (v is String && v.trim().isNotEmpty) return v.trim();
+      }
+      final encoded = jsonEncode(input);
+      return encoded.length > 120 ? '${encoded.substring(0, 117)}…' : encoded;
+    }
+    return input.toString();
+  }
+
+  static String? _asText(Object? output) {
+    if (output == null) return null;
+    if (output is String) return output;
+    return jsonEncode(output);
+  }
+
+  @override
+  List<Object?> get props => [callId, toolName, status, inputSummary, output];
+}
+
+/// A full chat message: metadata + rendered parts.
+class ChatMessage extends Equatable {
+  const ChatMessage({
+    required this.messageId,
+    required this.role,
+    required this.parts,
+    this.createdAt,
+    this.completedAt,
+    this.model,
+  });
+
+  final String messageId;
+  final ChatRole role;
+  final List<ChatPart> parts;
+  final DateTime? createdAt;
+  final DateTime? completedAt;
+  final String? model;
+
+  bool get isEmpty => parts.isEmpty;
+
+  static ChatMessage fromJson(Map<String, dynamic> json) {
+    final info = json['info'];
+    final infoMap = info is Map<String, dynamic> ? info : const {};
+    final time = infoMap['time'];
+    final timeMap = time is Map<String, dynamic> ? time : const {};
+    DateTime? ms(Object? v) =>
+        v is int ? DateTime.fromMillisecondsSinceEpoch(v) : null;
+
+    final model = infoMap['model'];
+    final modelId =
+        model is Map<String, dynamic> ? model['modelId'] as String? : null;
+
+    final rawParts = json['parts'];
+    final parts = <ChatPart>[];
+    if (rawParts is List) {
+      for (final p in rawParts) {
+        if (p is Map<String, dynamic>) {
+          final part = ChatPart.fromJson(p);
+          if (part != null) parts.add(part);
+        }
+      }
+    }
+
+    return ChatMessage(
+      messageId: infoMap['messageId'] as String? ?? '',
+      role: chatRoleFrom(infoMap['role'] as String?),
+      parts: parts,
+      createdAt: ms(timeMap['created']),
+      completedAt: ms(timeMap['completed']),
+      model: modelId,
+    );
+  }
+
+  @override
+  List<Object?> get props =>
+      [messageId, role, parts, createdAt, completedAt, model];
+}
+
+/// Parsed `snapshot.messages` list from a session snapshot event.
+List<ChatMessage> parseSnapshotMessages(Object? snapshot) {
+  if (snapshot is! Map<String, dynamic>) return const [];
+  final messages = snapshot['messages'];
+  if (messages is! List) return const [];
+  final result = <ChatMessage>[];
+  for (final m in messages) {
+    if (m is Map<String, dynamic>) {
+      final msg = ChatMessage.fromJson(m);
+      if (!msg.isEmpty) result.add(msg);
+    }
+  }
+  return result;
+}
