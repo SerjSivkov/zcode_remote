@@ -27,20 +27,21 @@ class SessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     final expired = session.isLikelyExpired;
 
     return Container(
       decoration: BoxDecoration(
-        color: ZaiColors.card,
+        color: colors.card,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: ZaiColors.border),
+        border: Border.all(color: colors.border),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onLive,
           borderRadius: BorderRadius.circular(8),
-          hoverColor: ZaiColors.surfaceHover,
+          hoverColor: colors.surfaceHover,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
             child: Row(
@@ -58,10 +59,10 @@ class SessionCard extends StatelessWidget {
                               session.displayName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
-                                color: ZaiColors.foreground,
+                                color: colors.foreground,
                                 height: 1.35,
                               ),
                             ),
@@ -77,19 +78,19 @@ class SessionCard extends StatelessWidget {
                         'sid ${session.shortSid}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontFamily: 'monospace',
-                          color: ZaiColors.foregroundSubtlest,
+                          color: colors.foregroundSubtlest,
                           height: 1.35,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Opened ${compactAgeLabel(session.lastOpenedAt)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: ZaiColors.foregroundSubtle,
+                          color: colors.foregroundSubtle,
                           height: 1.35,
                         ),
                       ),
@@ -100,9 +101,9 @@ class SessionCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           'Token ${compactAgeLabel(session.issuedAt)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: ZaiColors.foregroundSubtle,
+                            color: colors.foregroundSubtle,
                             height: 1.35,
                           ),
                         ),
@@ -111,10 +112,10 @@ class SessionCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
                   size: 16,
-                  color: ZaiColors.foregroundSubtle,
+                  color: colors.foregroundSubtle,
                 ),
                 _SessionMenu(
                   onOpen: onOpen,
@@ -139,6 +140,7 @@ class _DeviceIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     final lower = name.toLowerCase();
     final IconData icon;
     if (lower.contains('macbook') ||
@@ -159,10 +161,10 @@ class _DeviceIcon extends StatelessWidget {
       width: 32,
       height: 32,
       decoration: BoxDecoration(
-        color: ZaiColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Icon(icon, size: 16, color: ZaiColors.foregroundSubtle),
+      child: Icon(icon, size: 16, color: colors.foregroundSubtle),
     );
   }
 }
@@ -174,19 +176,20 @@ class _PillBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: ZaiColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: ZaiColors.border),
+        border: Border.all(color: colors.border),
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           height: 1.0,
-          color: ZaiColors.foregroundSubtle,
+          color: colors.foregroundSubtle,
         ),
       ),
     );
@@ -198,28 +201,29 @@ class _ExpiredBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: ZaiColors.destructive,
+        color: colors.destructive,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: ZaiColors.destructiveBorder),
+        border: Border.all(color: colors.destructiveBorder),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             Icons.error_outline,
             size: 12,
-            color: ZaiColors.destructiveForeground,
+            color: colors.destructiveForeground,
           ),
-          SizedBox(width: 4),
+          const SizedBox(width: 4),
           Text(
             'Token may be expired',
             style: TextStyle(
               fontSize: 11,
               height: 1.0,
-              color: ZaiColors.destructiveForeground,
+              color: colors.destructiveForeground,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -248,14 +252,15 @@ class _SessionMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return PopupMenuButton<_SessionAction>(
       tooltip: 'Session actions',
       padding: EdgeInsets.zero,
       iconSize: 18,
-      icon: const Icon(
+      icon: Icon(
         Icons.more_vert_rounded,
         size: 18,
-        color: ZaiColors.foreground,
+        color: colors.foreground,
       ),
       onSelected: (action) {
         switch (action) {
@@ -271,35 +276,35 @@ class _SessionMenu extends StatelessWidget {
             onDelete();
         }
       },
-      itemBuilder: (context) => const [
-        PopupMenuItem(
+      itemBuilder: (context) => [
+        const PopupMenuItem(
           value: _SessionAction.openWeb,
           height: 36,
           child: Text('Open web interface'),
         ),
-        PopupMenuDivider(),
-        PopupMenuItem(
+        const PopupMenuDivider(),
+        const PopupMenuItem(
           value: _SessionAction.rename,
           height: 36,
           child: Text('Rename'),
         ),
-        PopupMenuItem(
+        const PopupMenuItem(
           value: _SessionAction.copy,
           height: 36,
           child: Text('Copy link'),
         ),
-        PopupMenuItem(
+        const PopupMenuItem(
           value: _SessionAction.share,
           height: 36,
           child: Text('Share'),
         ),
-        PopupMenuDivider(),
+        const PopupMenuDivider(),
         PopupMenuItem(
           value: _SessionAction.delete,
           height: 36,
           child: Text(
             'Delete',
-            style: TextStyle(color: ZaiColors.destructive),
+            style: TextStyle(color: colors.destructive),
           ),
         ),
       ],

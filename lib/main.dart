@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'cubit/sessions_cubit.dart';
 import 'data/session_repository.dart';
 import 'screens/sessions_screen.dart';
+import 'theme/theme_controller.dart';
 import 'theme/zai_colors.dart';
 import 'utils/update_checker.dart';
 import 'widgets/update_dialog.dart';
@@ -13,7 +14,14 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   final repository = SessionRepository(prefs);
-  runApp(ZcodeRemoteApp(repository: repository, prefs: prefs));
+  final themeController = ThemeController.create(prefs);
+  runApp(
+    ZcodeRemoteApp(
+      repository: repository,
+      prefs: prefs,
+      themeController: themeController,
+    ),
+  );
 }
 
 class ZcodeRemoteApp extends StatefulWidget {
@@ -21,10 +29,12 @@ class ZcodeRemoteApp extends StatefulWidget {
     super.key,
     required this.repository,
     required this.prefs,
+    required this.themeController,
   });
 
   final SessionRepository repository;
   final SharedPreferences prefs;
+  final ThemeController themeController;
 
   @override
   State<ZcodeRemoteApp> createState() => _ZcodeRemoteAppState();
@@ -52,11 +62,18 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => SessionsCubit(widget.repository)..loadSessions(),
-      child: MaterialApp(
-        title: 'ZCode Remote',
-        debugShowCheckedModeBanner: false,
-        theme: ZaiColors.darkTheme(),
-        home: const SessionsScreen(),
+      child: ListenableBuilder(
+        listenable: widget.themeController,
+        builder: (context, _) {
+          return MaterialApp(
+            title: 'ZCode Remote',
+            debugShowCheckedModeBanner: false,
+            theme: ZaiColors.lightTheme(),
+            darkTheme: ZaiColors.darkTheme(),
+            themeMode: widget.themeController.themeMode,
+            home: SessionsScreen(themeController: widget.themeController),
+          );
+        },
       ),
     );
   }

@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../cubit/sessions_cubit.dart';
 import '../models/zcode_session.dart';
+import '../theme/theme_controller.dart';
 import '../theme/zai_colors.dart';
 import '../utils/update_checker.dart';
 import '../widgets/add_session_sheet.dart';
@@ -18,12 +19,15 @@ import 'viewer_screen.dart';
 
 /// Home screen: the list of saved zcode sessions with add/manage actions.
 class SessionsScreen extends StatelessWidget {
-  const SessionsScreen({super.key});
+  const SessionsScreen({super.key, required this.themeController});
+
+  final ThemeController themeController;
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return Scaffold(
-      backgroundColor: ZaiColors.background,
+      backgroundColor: colors.background,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addSession(context),
         icon: const Icon(Icons.add, size: 18),
@@ -34,7 +38,10 @@ class SessionsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _SessionsHeader(onAbout: () => _showAbout(context)),
+            _SessionsHeader(
+              onAbout: () => _showAbout(context),
+              themeController: themeController,
+            ),
             Expanded(
               child: BlocBuilder<SessionsCubit, SessionsState>(
                 builder: (context, state) {
@@ -42,8 +49,8 @@ class SessionsScreen extends StatelessWidget {
                     return _EmptyState(onAdd: () => _addSession(context));
                   }
                   return RefreshIndicator(
-                    color: ZaiColors.foreground,
-                    backgroundColor: ZaiColors.card,
+                    color: colors.foreground,
+                    backgroundColor: colors.card,
                     onRefresh: () async =>
                         context.read<SessionsCubit>().loadSessions(),
                     child: ListView(
@@ -163,27 +170,30 @@ class SessionsScreen extends StatelessWidget {
     final cubit = context.read<SessionsCubit>();
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete session?'),
-        content: Text(
-          'Session «${session.displayName}» will be removed from the list. '
-          'This does not affect the session on the device.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+      builder: (context) {
+        final colors = ZaiColors.of(context);
+        return AlertDialog(
+          title: const Text('Delete session?'),
+          content: Text(
+            'Session «${session.displayName}» will be removed from the list. '
+            'This does not affect the session on the device.',
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: ZaiColors.destructive,
-              foregroundColor: ZaiColors.destructiveForeground,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
             ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.destructive,
+                foregroundColor: colors.destructiveForeground,
+              ),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed == true) await cubit.delete(session.sid);
   }
@@ -194,112 +204,115 @@ class SessionsScreen extends StatelessWidget {
     final version = '${packageInfo.version}+${packageInfo.buildNumber}';
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('About'),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'ZCode Remote',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: ZaiColors.foreground,
+      builder: (context) {
+        final colors = ZaiColors.of(context);
+        return AlertDialog(
+          title: const Text('About'),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'ZCode Remote',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: colors.foreground,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Version $version',
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: ZaiColors.foregroundSubtle,
+                const SizedBox(height: 4),
+                Text(
+                  'Version $version',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colors.foregroundSubtle,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Convenient viewer for zcode sessions streamed from a device. '
-                'Open a session in the built-in browser with zoom, fullscreen, '
-                'and refresh — or use the native Live monitor.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: ZaiColors.foregroundSubtle,
-                  height: 1.45,
+                const SizedBox(height: 12),
+                Text(
+                  'Convenient viewer for zcode sessions streamed from a device. '
+                  'Open a session in the built-in browser with zoom, fullscreen, '
+                  'and refresh — or use the native Live monitor.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colors.foregroundSubtle,
+                    height: 1.45,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              _AboutLink(
-                icon: Icons.system_update_alt_rounded,
-                label: 'Check for updates',
-                onTap: () => _checkUpdate(context),
-              ),
-              const SizedBox(height: 8),
-              const _ExpandableSection(
-                icon: Icons.description_outlined,
-                title: 'License',
-                body: 'MIT License\n'
-                    'Copyright (c) 2026 SerjSivkov\n\n'
-                    'Permission is hereby granted, free of charge, to any person '
-                    'obtaining a copy of this software and associated '
-                    'documentation files (the "Software"), to deal in the Software '
-                    'without restriction, including without limitation the rights '
-                    'to use, copy, modify, merge, publish, distribute, sublicense, '
-                    'and/or sell copies of the Software, and to permit persons to '
-                    'whom the Software is furnished to do so, subject to the '
-                    'following conditions:\n\n'
-                    'The above copyright notice and this permission notice shall be '
-                    'included in all copies or substantial portions of the Software.\n\n'
-                    'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, '
-                    'EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES '
-                    'OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND '
-                    'NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT '
-                    'HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, '
-                    'WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING '
-                    'FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR '
-                    'OTHER DEALINGS IN THE SOFTWARE.',
-              ),
-              const SizedBox(height: 8),
-              const _ExpandableSection(
-                icon: Icons.gavel_outlined,
-                title: 'Terms of use',
-                body: 'This project is for conveniently viewing your own zcode '
-                    'sessions. The link grants full remote-control access — do not '
-                    'share it with third parties or add someone else\'s links. '
-                    'The author is not responsible for how the app is used.',
-              ),
-              const SizedBox(height: 8),
-              _AboutLink(
-                icon: Icons.library_books_outlined,
-                label: 'Open-source licenses',
-                onTap: () => showLicensePage(
-                  context: context,
-                  applicationName: 'ZCode Remote',
-                  applicationVersion: version,
+                const SizedBox(height: 16),
+                _AboutLink(
+                  icon: Icons.system_update_alt_rounded,
+                  label: 'Check for updates',
+                  onTap: () => _checkUpdate(context),
                 ),
-              ),
-              const SizedBox(height: 8),
-              const _AboutLink(
-                icon: Icons.code_rounded,
-                label: 'GitHub project',
-                url: 'https://github.com/SerjSivkov/zcode_remote',
-              ),
-              const SizedBox(height: 8),
-              const _AboutLink(
-                icon: Icons.favorite_outline_rounded,
-                label: 'Donate',
-                url: 'https://pay.cloudtips.ru/p/e57334e4',
-              ),
-            ],
+                const SizedBox(height: 8),
+                const _ExpandableSection(
+                  icon: Icons.description_outlined,
+                  title: 'License',
+                  body: 'MIT License\n'
+                      'Copyright (c) 2026 SerjSivkov\n\n'
+                      'Permission is hereby granted, free of charge, to any person '
+                      'obtaining a copy of this software and associated '
+                      'documentation files (the "Software"), to deal in the Software '
+                      'without restriction, including without limitation the rights '
+                      'to use, copy, modify, merge, publish, distribute, sublicense, '
+                      'and/or sell copies of the Software, and to permit persons to '
+                      'whom the Software is furnished to do so, subject to the '
+                      'following conditions:\n\n'
+                      'The above copyright notice and this permission notice shall be '
+                      'included in all copies or substantial portions of the Software.\n\n'
+                      'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, '
+                      'EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES '
+                      'OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND '
+                      'NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT '
+                      'HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, '
+                      'WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING '
+                      'FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR '
+                      'OTHER DEALINGS IN THE SOFTWARE.',
+                ),
+                const SizedBox(height: 8),
+                const _ExpandableSection(
+                  icon: Icons.gavel_outlined,
+                  title: 'Terms of use',
+                  body: 'This project is for conveniently viewing your own zcode '
+                      'sessions. The link grants full remote-control access — do not '
+                      'share it with third parties or add someone else\'s links. '
+                      'The author is not responsible for how the app is used.',
+                ),
+                const SizedBox(height: 8),
+                _AboutLink(
+                  icon: Icons.library_books_outlined,
+                  label: 'Open-source licenses',
+                  onTap: () => showLicensePage(
+                    context: context,
+                    applicationName: 'ZCode Remote',
+                    applicationVersion: version,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const _AboutLink(
+                  icon: Icons.code_rounded,
+                  label: 'GitHub project',
+                  url: 'https://github.com/SerjSivkov/zcode_remote',
+                ),
+                const SizedBox(height: 8),
+                const _AboutLink(
+                  icon: Icons.favorite_outline_rounded,
+                  label: 'Donate',
+                  url: 'https://pay.cloudtips.ru/p/e57334e4',
+                ),
+              ],
+            ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -308,22 +321,25 @@ class SessionsScreen extends StatelessWidget {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const AlertDialog(
-        content: Row(
-          children: [
-            SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: ZaiColors.foregroundSubtle,
+      builder: (context) {
+        final colors = ZaiColors.of(context);
+        return AlertDialog(
+          content: Row(
+            children: [
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: colors.foregroundSubtle,
+                ),
               ),
-            ),
-            SizedBox(width: 16),
-            Text('Checking for updates…'),
-          ],
-        ),
-      ),
+              const SizedBox(width: 16),
+              const Text('Checking for updates…'),
+            ],
+          ),
+        );
+      },
     );
 
     final prefs = await SharedPreferences.getInstance();
@@ -353,24 +369,29 @@ class SessionsScreen extends StatelessWidget {
 }
 
 class _SessionsHeader extends StatelessWidget {
-  const _SessionsHeader({required this.onAbout});
+  const _SessionsHeader({
+    required this.onAbout,
+    required this.themeController,
+  });
 
   final VoidCallback onAbout;
+  final ThemeController themeController;
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return Container(
-      decoration: const BoxDecoration(
-        color: ZaiColors.header,
+      decoration: BoxDecoration(
+        color: colors.header,
         border: Border(
-          bottom: BorderSide(color: ZaiColors.border),
+          bottom: BorderSide(color: colors.border),
         ),
       ),
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -381,16 +402,16 @@ class _SessionsHeader extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
-                    color: ZaiColors.foreground,
+                    color: colors.foreground,
                     height: 1.3,
                   ),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
                   'Saved remote sessions',
                   style: TextStyle(
                     fontSize: 13,
-                    color: ZaiColors.foregroundSubtle,
+                    color: colors.foregroundSubtle,
                     height: 1.35,
                   ),
                 ),
@@ -403,7 +424,7 @@ class _SessionsHeader extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const _ThemeMenuButton(),
+                _ThemeMenuButton(themeController: themeController),
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'About',
@@ -412,10 +433,10 @@ class _SessionsHeader extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   constraints:
                       const BoxConstraints.tightFor(width: 24, height: 24),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.info_outline_rounded,
                     size: 16,
-                    color: ZaiColors.foreground,
+                    color: colors.foreground,
                   ),
                 ),
               ],
@@ -428,54 +449,81 @@ class _SessionsHeader extends StatelessWidget {
 }
 
 class _ThemeMenuButton extends StatelessWidget {
-  const _ThemeMenuButton();
+  const _ThemeMenuButton({required this.themeController});
+
+  final ThemeController themeController;
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<String>(
-      tooltip: 'Choose theme',
-      offset: const Offset(0, 8),
-      padding: EdgeInsets.zero,
-      splashRadius: 12,
-      constraints: const BoxConstraints(minWidth: 192),
-      position: PopupMenuPosition.under,
-      itemBuilder: (context) => [
-        const PopupMenuItem(
-          value: 'system',
-          height: 36,
-          child: Text('System default'),
-        ),
-        const PopupMenuItem(
-          value: 'dark',
-          height: 36,
-          child: Row(
-            children: [
-              Expanded(child: Text('Dark theme')),
-              Icon(Icons.check, size: 16, color: ZaiColors.foregroundSubtle),
-            ],
-          ),
-        ),
-        const PopupMenuItem(
-          value: 'light',
-          height: 36,
-          child: Text('Light theme'),
-        ),
-      ],
-      onSelected: (_) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Dark theme matches the desktop remote UI.'),
-            duration: Duration(seconds: 2),
+    final colors = ZaiColors.of(context);
+    return ListenableBuilder(
+      listenable: themeController,
+      builder: (context, _) {
+        final preference = themeController.preference;
+        return PopupMenuButton<String>(
+          tooltip: 'Choose theme',
+          offset: const Offset(0, 8),
+          padding: EdgeInsets.zero,
+          splashRadius: 12,
+          constraints: const BoxConstraints(minWidth: 192),
+          position: PopupMenuPosition.under,
+          itemBuilder: (context) => [
+            _themeMenuItem(
+              label: 'System default',
+              selected: preference == ThemePreference.system,
+              colors: colors,
+            ),
+            _themeMenuItem(
+              label: 'Dark theme',
+              selected: preference == ThemePreference.dark,
+              colors: colors,
+            ),
+            _themeMenuItem(
+              label: 'Light theme',
+              selected: preference == ThemePreference.light,
+              colors: colors,
+            ),
+          ],
+          onSelected: (value) {
+            themeController.setPreference(switch (value) {
+              'system' => ThemePreference.system,
+              'dark' => ThemePreference.dark,
+              'light' => ThemePreference.light,
+              _ => ThemePreference.system,
+            });
+          },
+          child: SizedBox.square(
+            dimension: 24,
+            child: Icon(
+              Icons.palette_outlined,
+              size: 16,
+              color: colors.foreground,
+            ),
           ),
         );
       },
-      child: const SizedBox.square(
-        dimension: 24,
-        child: Icon(
-          Icons.palette_outlined,
-          size: 16,
-          color: ZaiColors.foreground,
-        ),
+    );
+  }
+
+  PopupMenuItem<String> _themeMenuItem({
+    required String label,
+    required bool selected,
+    required ZaiColors colors,
+  }) {
+    return PopupMenuItem<String>(
+      value: switch (label) {
+        'System default' => 'system',
+        'Dark theme' => 'dark',
+        'Light theme' => 'light',
+        _ => 'system',
+      },
+      height: 36,
+      child: Row(
+        children: [
+          Expanded(child: Text(label)),
+          if (selected)
+            Icon(Icons.check, size: 16, color: colors.foregroundSubtle),
+        ],
       ),
     );
   }
@@ -486,22 +534,23 @@ class _InfoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: ZaiColors.card,
+        color: colors.card,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: ZaiColors.border),
+        border: Border.all(color: colors.border),
       ),
-      child: const Text(
+      child: Text(
         'Paste a zcode remote link from your desktop to monitor workspaces '
         'and tasks. If the QR code or token expires, copy a fresh link and '
         'add it again.',
         style: TextStyle(
           fontSize: 13,
           height: 1.45,
-          color: ZaiColors.foregroundSubtle,
+          color: colors.foregroundSubtle,
         ),
       ),
     );
@@ -515,24 +564,25 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Sessions on this device',
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: ZaiColors.foreground,
+            color: colors.foreground,
             height: 1.35,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           '$count sessions',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
-            color: ZaiColors.foregroundSubtle,
+            color: colors.foregroundSubtle,
             height: 1.35,
           ),
         ),
@@ -561,6 +611,7 @@ class _ExpandableSectionState extends State<_ExpandableSection> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -572,14 +623,14 @@ class _ExpandableSectionState extends State<_ExpandableSection> {
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
             child: Row(
               children: [
-                Icon(widget.icon, size: 16, color: ZaiColors.foregroundSubtle),
+                Icon(widget.icon, size: 16, color: colors.foregroundSubtle),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     widget.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: ZaiColors.foreground,
+                      color: colors.foreground,
                     ),
                   ),
                 ),
@@ -588,7 +639,7 @@ class _ExpandableSectionState extends State<_ExpandableSection> {
                       ? Icons.expand_less_rounded
                       : Icons.expand_more_rounded,
                   size: 16,
-                  color: ZaiColors.foregroundSubtle,
+                  color: colors.foregroundSubtle,
                 ),
               ],
             ),
@@ -599,9 +650,9 @@ class _ExpandableSectionState extends State<_ExpandableSection> {
             padding: const EdgeInsets.fromLTRB(32, 0, 4, 8),
             child: Text(
               widget.body,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: ZaiColors.foregroundSubtle,
+                color: colors.foregroundSubtle,
                 height: 1.45,
               ),
             ),
@@ -633,6 +684,7 @@ class _AboutLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return InkWell(
       onTap: onTap ?? _openUrl,
       borderRadius: BorderRadius.circular(8),
@@ -640,21 +692,21 @@ class _AboutLink extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Row(
           children: [
-            Icon(icon, size: 16, color: ZaiColors.foreground),
+            Icon(icon, size: 16, color: colors.foreground),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: ZaiColors.foreground,
+                  color: colors.foreground,
                 ),
               ),
             ),
-            const Icon(
+            Icon(
               Icons.open_in_new_rounded,
               size: 14,
-              color: ZaiColors.foregroundSubtle,
+              color: colors.foregroundSubtle,
             ),
           ],
         ),
@@ -670,33 +722,34 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
       children: [
         const _InfoBanner(),
         const SizedBox(height: 48),
-        const Icon(
+        Icon(
           Icons.cast_rounded,
           size: 40,
-          color: ZaiColors.foregroundSubtle,
+          color: colors.foregroundSubtle,
         ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'No saved sessions',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: ZaiColors.foreground,
+            color: colors.foreground,
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Copy a broadcast link from zcode on your desktop and paste it here.',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13,
-            color: ZaiColors.foregroundSubtle,
+            color: colors.foregroundSubtle,
             height: 1.45,
           ),
         ),
@@ -705,8 +758,8 @@ class _EmptyState extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: onAdd,
             style: OutlinedButton.styleFrom(
-              foregroundColor: ZaiColors.foreground,
-              side: const BorderSide(color: ZaiColors.border),
+              foregroundColor: colors.foreground,
+              side: BorderSide(color: colors.border),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),

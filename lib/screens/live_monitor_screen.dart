@@ -10,7 +10,7 @@ import '../utils/updated_label.dart';
 import 'chat_screen.dart';
 
 /// Native live monitor for a session — layout and styles mirror the zcode
-/// web remote-control workspaces page (`theme-zai-dark`).
+/// web remote-control workspaces page.
 class LiveMonitorScreen extends StatelessWidget {
   const LiveMonitorScreen({super.key, required this.session});
 
@@ -18,12 +18,9 @@ class LiveMonitorScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: ZaiColors.darkTheme(),
-      child: BlocProvider(
-        create: (_) => LiveMonitorCubit(session)..start(),
-        child: _LiveMonitorView(session: session),
-      ),
+    return BlocProvider(
+      create: (_) => LiveMonitorCubit(session)..start(),
+      child: _LiveMonitorView(session: session),
     );
   }
 }
@@ -66,8 +63,9 @@ class _LiveMonitorViewState extends State<_LiveMonitorView> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return Scaffold(
-      backgroundColor: ZaiColors.background,
+      backgroundColor: colors.background,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -101,11 +99,12 @@ class _RemoteHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return Container(
-      decoration: const BoxDecoration(
-        color: ZaiColors.header,
+      decoration: BoxDecoration(
+        color: colors.header,
         border: Border(
-          bottom: BorderSide(color: ZaiColors.border),
+          bottom: BorderSide(color: colors.border),
         ),
       ),
       padding: const EdgeInsets.fromLTRB(8, 12, 12, 12),
@@ -117,10 +116,10 @@ class _RemoteHeader extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-            icon: const Icon(
+            icon: Icon(
               Icons.chevron_left_rounded,
               size: 22,
-              color: ZaiColors.foreground,
+              color: colors.foreground,
             ),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
@@ -131,23 +130,23 @@ class _RemoteHeader extends StatelessWidget {
               children: [
                 Text.rich(
                   TextSpan(
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
-                      color: ZaiColors.foreground,
+                      color: colors.foreground,
                       height: 1.3,
                     ),
                     children: [
                       const TextSpan(text: 'ZCode remote control'),
                       if (deviceName.trim().isNotEmpty) ...[
-                        const TextSpan(
+                        TextSpan(
                           text: ' · ',
-                          style: TextStyle(color: ZaiColors.foregroundSubtle),
+                          style: TextStyle(color: colors.foregroundSubtle),
                         ),
                         TextSpan(
                           text: deviceName.trim(),
-                          style: const TextStyle(
-                            color: ZaiColors.foregroundSubtle,
+                          style: TextStyle(
+                            color: colors.foregroundSubtle,
                             fontWeight: FontWeight.w400,
                           ),
                         ),
@@ -173,6 +172,7 @@ class _ConnectionSubtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return BlocBuilder<LiveMonitorCubit, LiveMonitorState>(
       buildWhen: (a, b) => a.relayState != b.relayState,
       builder: (context, state) {
@@ -186,9 +186,9 @@ class _ConnectionSubtitle extends StatelessWidget {
         };
         return Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
-            color: ZaiColors.foregroundSubtle,
+            color: colors.foregroundSubtle,
             height: 1.35,
           ),
         );
@@ -213,6 +213,7 @@ class _RemoteBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     if (state.relayState == RelayState.failed && !state.hasData) {
       return _StatusMessage(
         icon: Icons.cloud_off_rounded,
@@ -231,13 +232,13 @@ class _RemoteBody extends StatelessWidget {
               'appear when zcode on the device is online.',
         );
       }
-      return const Center(
+      return Center(
         child: SizedBox(
           width: 24,
           height: 24,
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            color: ZaiColors.foregroundSubtle,
+            color: colors.foregroundSubtle,
           ),
         ),
       );
@@ -248,8 +249,8 @@ class _RemoteBody extends StatelessWidget {
     final taskCount = state.snapshot?.tasks.length ?? 0;
 
     return RefreshIndicator(
-      color: ZaiColors.foreground,
-      backgroundColor: ZaiColors.card,
+      color: colors.foreground,
+      backgroundColor: colors.card,
       onRefresh: () async => context.read<LiveMonitorCubit>().refresh(),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
@@ -292,22 +293,23 @@ class _InfoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: ZaiColors.card,
+        color: colors.card,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: ZaiColors.border),
+        border: Border.all(color: colors.border),
       ),
-      child: const Text(
+      child: Text(
         'This connection can view the projects, tasks, and sessions currently '
         'open on this device. If the QR code expires, return to desktop and '
         'connect again.',
         style: TextStyle(
           fontSize: 13,
           height: 1.45,
-          color: ZaiColors.foregroundSubtle,
+          color: colors.foregroundSubtle,
         ),
       ),
     );
@@ -329,6 +331,7 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -336,21 +339,21 @@ class _SectionHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Workspaces and tasks on this device',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: ZaiColors.foreground,
+                  color: colors.foreground,
                   height: 1.35,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 '$workspaceCount workspaces · $taskCount tasks',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: ZaiColors.foregroundSubtle,
+                  color: colors.foregroundSubtle,
                   height: 1.35,
                 ),
               ),
@@ -397,13 +400,14 @@ class _GhostIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
       visualDensity: VisualDensity.compact,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints.tightFor(width: 24, height: 24),
-      icon: Icon(icon, size: 14, color: ZaiColors.foreground),
+      icon: Icon(icon, size: 14, color: colors.foreground),
     );
   }
 }
@@ -423,6 +427,7 @@ class _WorkspaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     final kind = group.kind.trim();
     final kindLabel = kind.isEmpty
         ? 'Local'
@@ -430,9 +435,9 @@ class _WorkspaceCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: ZaiColors.card,
+        color: colors.card,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: ZaiColors.border),
+        border: Border.all(color: colors.border),
       ),
       child: Column(
         children: [
@@ -460,10 +465,10 @@ class _WorkspaceCard extends StatelessWidget {
                                       group.displayLabel,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w500,
-                                        color: ZaiColors.foreground,
+                                        color: colors.foreground,
                                         height: 1.35,
                                       ),
                                     ),
@@ -477,19 +482,19 @@ class _WorkspaceCard extends StatelessWidget {
                                 group.workspacePath,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontFamily: 'monospace',
-                                  color: ZaiColors.foregroundSubtlest,
+                                  color: colors.foregroundSubtlest,
                                   height: 1.35,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 updatedLabel(group.updatedAt),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
-                                  color: ZaiColors.foregroundSubtle,
+                                  color: colors.foregroundSubtle,
                                   height: 1.35,
                                 ),
                               ),
@@ -502,9 +507,9 @@ class _WorkspaceCard extends StatelessWidget {
                           children: [
                             Text(
                               '${group.taskCount} tasks',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
-                                color: ZaiColors.foregroundSubtle,
+                                color: colors.foregroundSubtle,
                               ),
                             ),
                             Icon(
@@ -512,7 +517,7 @@ class _WorkspaceCard extends StatelessWidget {
                                   ? Icons.expand_more_rounded
                                   : Icons.chevron_right_rounded,
                               size: 16,
-                              color: ZaiColors.foregroundSubtle,
+                              color: colors.foregroundSubtle,
                             ),
                           ],
                         ),
@@ -526,17 +531,17 @@ class _WorkspaceCard extends StatelessWidget {
             ),
           ),
           if (expanded) ...[
-            const Divider(height: 1, thickness: 1, color: ZaiColors.border),
+            Divider(height: 1, thickness: 1, color: colors.border),
             if (group.tasks.isEmpty)
-              const Padding(
-                padding: EdgeInsets.fromLTRB(14, 12, 14, 12),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
                     'No tasks in this workspace.',
                     style: TextStyle(
                       fontSize: 13,
-                      color: ZaiColors.foregroundSubtle,
+                      color: colors.foregroundSubtle,
                     ),
                   ),
                 ),
@@ -568,19 +573,20 @@ class _FolderIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return SizedBox(
       width: 32,
       height: 32,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: ZaiColors.surface,
+          color: colors.surface,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Center(
           child: Icon(
             expanded ? Icons.folder_open_outlined : Icons.folder_outlined,
             size: 16,
-            color: ZaiColors.foregroundSubtle,
+            color: colors.foregroundSubtle,
           ),
         ),
       ),
@@ -595,19 +601,20 @@ class _KindBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: ZaiColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: ZaiColors.border),
+        border: Border.all(color: colors.border),
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           height: 1.0,
-          color: ZaiColors.foregroundSubtle,
+          color: colors.foregroundSubtle,
         ),
       ),
     );
@@ -619,6 +626,7 @@ class _NewChatButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return SizedBox(
       width: 24,
       height: 24,
@@ -637,13 +645,13 @@ class _NewChatButton extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: ZaiColors.border),
+              border: Border.all(color: colors.border),
             ),
             alignment: Alignment.center,
-            child: const Icon(
+            child: Icon(
               Icons.add,
               size: 14,
-              color: ZaiColors.foreground,
+              color: colors.foreground,
             ),
           ),
         ),
@@ -660,6 +668,7 @@ class _TaskRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     final title = task.title.isEmpty ? '(untitled)' : task.title;
 
     return Material(
@@ -667,13 +676,13 @@ class _TaskRow extends StatelessWidget {
       child: InkWell(
         onTap: () => _openChat(context, task),
         borderRadius: BorderRadius.circular(8),
-        hoverColor: ZaiColors.surfaceHover,
-        splashColor: ZaiColors.surfaceHover,
+        hoverColor: colors.surfaceHover,
+        splashColor: colors.surfaceHover,
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: isActive ? ZaiColors.surfaceHover : Colors.transparent,
+            color: isActive ? colors.surfaceHover : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
@@ -689,18 +698,18 @@ class _TaskRow extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: ZaiColors.foreground,
+                        color: colors.foreground,
                         height: 1.35,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       compactAgeLabel(task.updatedAt ?? task.createdAt),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: ZaiColors.foregroundSubtle,
+                        color: colors.foregroundSubtle,
                         height: 1.35,
                       ),
                     ),
@@ -724,33 +733,34 @@ class _TaskStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     final (Color bg, Color fg, Color border, IconData icon, String label) =
         switch (status) {
       TaskStatus.completed => (
-          ZaiColors.success,
-          ZaiColors.successForeground,
-          ZaiColors.successBorder,
+          colors.success,
+          colors.successForeground,
+          colors.successBorder,
           Icons.check_circle_outline,
           'Done',
         ),
       TaskStatus.error => (
-          ZaiColors.destructive,
-          ZaiColors.destructiveForeground,
-          ZaiColors.destructiveBorder,
+          colors.destructive,
+          colors.destructiveForeground,
+          colors.destructiveBorder,
           Icons.error_outline,
           'Error',
         ),
       TaskStatus.running => (
-          ZaiColors.running,
-          ZaiColors.runningForeground,
-          ZaiColors.runningBorder,
+          colors.running,
+          colors.runningForeground,
+          colors.runningBorder,
           Icons.autorenew_rounded,
           'Running',
         ),
       TaskStatus.unknown => (
-          ZaiColors.surface,
-          ZaiColors.foregroundSubtle,
-          ZaiColors.border,
+          colors.surface,
+          colors.foregroundSubtle,
+          colors.border,
           Icons.circle_outlined,
           'Idle',
         ),
@@ -788,10 +798,7 @@ void _openChat(BuildContext context, RemoteTask task) {
   if (relay == null) return;
   Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => Theme(
-        data: ZaiColors.darkTheme(),
-        child: ChatScreen(relay: relay, task: task),
-      ),
+      builder: (_) => ChatScreen(relay: relay, task: task),
     ),
   );
 }
@@ -811,20 +818,21 @@ class _StatusMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 40, color: ZaiColors.foregroundSubtle),
+            Icon(icon, size: 40, color: colors.foregroundSubtle),
             const SizedBox(height: 12),
             Text(
               text,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: ZaiColors.foregroundSubtle,
+                color: colors.foregroundSubtle,
                 height: 1.45,
               ),
             ),
