@@ -1,4 +1,5 @@
 import 'models/chat_message.dart';
+import 'models/tool_diff.dart';
 
 /// Accumulates chat messages incrementally from the session event stream.
 ///
@@ -87,8 +88,12 @@ class MessageStore {
     final toolName =
         payload['toolName'] as String? ?? payload['tool'] as String? ?? 'tool';
     final status = _statusFromPayload(payload);
+    final input = _rawInput(payload);
     final inputSummary = _inputSummary(payload);
     final output = _output(payload);
+    final diff = (input != null || output != null)
+        ? buildToolDiff(toolName, input, output)
+        : null;
 
     final existing = target.tools[toolCallId];
     if (existing == null) {
@@ -98,6 +103,7 @@ class MessageStore {
         status: status ?? ToolStatus.running,
         inputSummary: inputSummary,
         output: output,
+        diff: diff,
       );
       target.toolOrder.add(toolCallId);
     } else {
@@ -105,6 +111,7 @@ class MessageStore {
       if (toolName != 'tool') existing.toolName = toolName;
       if (inputSummary != null) existing.inputSummary = inputSummary;
       if (output != null) existing.output = output;
+      if (diff != null) existing.diff = diff;
     }
   }
 
@@ -170,6 +177,15 @@ class MessageStore {
     return null;
   }
 
+  /// Raw input map for diff computation (`input` or `state.input`).
+  static Object? _rawInput(Map<String, dynamic> payload) {
+    final direct = payload['input'];
+    if (direct is Map<String, dynamic>) return direct;
+    final state = payload['state'];
+    if (state is Map<String, dynamic>) return state['input'];
+    return null;
+  }
+
   static String? _output(Map<String, dynamic> payload) {
     final state = payload['state'];
     if (state is Map<String, dynamic>) {
@@ -210,6 +226,7 @@ class _MsgBuilder {
             status: p.status,
             inputSummary: p.inputSummary,
             output: p.output,
+            diff: p.diff,
           );
           b.toolOrder.add(p.callId);
       }
@@ -266,6 +283,7 @@ class _MsgBuilder {
         status: t.status,
         inputSummary: t.inputSummary,
         output: t.output,
+        diff: t.diff,
       ));
     }
     if (_text != null && _text!.text.isNotEmpty) {
@@ -292,6 +310,7 @@ class _ToolBuilder {
     required this.status,
     this.inputSummary,
     this.output,
+    this.diff,
   });
 
   final String callId;
@@ -299,4 +318,5 @@ class _ToolBuilder {
   ToolStatus status;
   String? inputSummary;
   String? output;
+  ToolDiff? diff;
 }

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
 
+import 'tool_diff.dart';
+
 /// Author of a chat message.
 enum ChatRole { user, assistant, system, unknown }
 
@@ -84,6 +86,7 @@ class ToolPart extends ChatPart {
     required this.status,
     this.inputSummary,
     this.output,
+    this.diff,
   });
 
   final String callId;
@@ -96,15 +99,22 @@ class ToolPart extends ChatPart {
   /// Tool output text, when available.
   final String? output;
 
+  /// Highlightable file diff, when the tool represents an edit/write/patch.
+  final ToolDiff? diff;
+
   static ToolPart fromJson(Map<String, dynamic> json) {
     final state = json['state'];
     final stateMap = state is Map<String, dynamic> ? state : const {};
+    final toolName = json['tool'] as String? ?? 'tool';
+    final input = stateMap['input'];
+    final output = _asText(stateMap['output']);
     return ToolPart(
       callId: json['callId'] as String? ?? '',
-      toolName: json['tool'] as String? ?? 'tool',
+      toolName: toolName,
       status: toolStatusFrom(stateMap['status'] as String?),
-      inputSummary: _summarizeInput(stateMap['input']),
-      output: _asText(stateMap['output']),
+      inputSummary: _summarizeInput(input),
+      output: output,
+      diff: buildToolDiff(toolName, input, output),
     );
   }
 
@@ -138,7 +148,8 @@ class ToolPart extends ChatPart {
   }
 
   @override
-  List<Object?> get props => [callId, toolName, status, inputSummary, output];
+  List<Object?> get props =>
+      [callId, toolName, status, inputSummary, output, diff];
 }
 
 /// A full chat message: metadata + rendered parts.

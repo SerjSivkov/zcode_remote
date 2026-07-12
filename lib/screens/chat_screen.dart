@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../relay/chat_cubit.dart';
 import '../relay/models/chat_message.dart';
 import '../relay/models/remote_task.dart';
+import '../relay/models/tool_diff.dart';
 import '../relay/relay_client.dart';
 
 /// Native chat view for a single task: renders the message history (text,
@@ -311,7 +312,10 @@ class _ToolBubbleState extends State<_ToolBubble> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tool = widget.tool;
-    final hasBody = (tool.output != null && tool.output!.isNotEmpty);
+    final diff = tool.diff;
+    final hasDiff = diff != null && !diff.isEmpty;
+    final hasOutput = tool.output != null && tool.output!.isNotEmpty;
+    final hasBody = hasDiff || hasOutput;
 
     return Container(
       margin: const EdgeInsets.only(top: 2, bottom: 2),
@@ -339,7 +343,18 @@ class _ToolBubbleState extends State<_ToolBubble> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      tool.inputSummary!,
+                      diff?.filePath ?? tool.inputSummary!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: theme.colorScheme.outline),
+                    ),
+                  ),
+                ] else if (hasDiff && diff.filePath != null) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      diff.filePath!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall
@@ -348,6 +363,7 @@ class _ToolBubbleState extends State<_ToolBubble> {
                   ),
                 ] else
                   const Spacer(),
+                if (hasDiff) _DiffStat(added: diff.added, removed: diff.removed),
                 if (hasBody)
                   Icon(
                     _expanded
@@ -359,7 +375,11 @@ class _ToolBubbleState extends State<_ToolBubble> {
               ],
             ),
           ),
-          if (_expanded && hasBody) ...[
+          if (_expanded && hasDiff) ...[
+            const SizedBox(height: 8),
+            _DiffView(diff: diff),
+          ],
+          if (_expanded && !hasDiff && hasOutput) ...[
             const SizedBox(height: 8),
             Container(
               width: double.infinity,
@@ -384,6 +404,137 @@ class _ToolBubbleState extends State<_ToolBubble> {
   static String _truncate(String s) =>
       s.length > 4000 ? '${s.substring(0, 4000)}\n… (обрезано)' : s;
 }
+
+/// Compact `+N −M` add/remove counter shown in the tool header.
+class _DiffStat extends StatelessWidget {
+  const _DiffStat({required this.added, required this.removed});
+
+  final int added;
+  final int removed;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context)
+        .textTheme
+        .labelSmall
+        ?.copyWith(fontFamily: 'monospace', fontWeight: FontWeight.w600);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (added > 0)
+            Text('+$added', style: style?.copyWith(color: _diffAddFg(context))),
+          if (added > 0 && removed > 0) const SizedBox(width: 4),
+          if (removed > 0)
+            Text('−$removed',
+                style: style?.copyWith(color: _diffRemoveFg(context))),
+        ],
+      ),
+    );
+  }
+}
+
+/// Renders a [ToolDiff] as highlighted lines: additions on a green wash,
+/// removals on a red wash, hunk headers dimmed, context plain.
+class _DiffView extends StatelessWidget {
+  const _DiffView({required this.diff});
+
+  final ToolDiff diff;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final mono = theme.textTheme.bodySmall?.copyWith(
+      fontFamily: 'monospace',
+      height: 1.35,
+    );
+
+    return Container(
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: MediaQuery.of(context).size.width * 0.85,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final line in diff.lines) _DiffLineRow(line: line, style: mono),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DiffLineRow extends StatelessWidget {
+  const _DiffLineRow({required this.line, required this.style});
+
+  final DiffLine line;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg, gutter) = switch (line.kind) {
+      DiffLineKind.added => (_diffAddBg(context), _diffAddFg(context), '+'),
+      DiffLineKind.removed =>
+        (_diffRemoveBg(context), _diffRemoveFg(context), '−'),
+      DiffLineKind.hunk => (
+          Theme.of(context).colorScheme.surfaceContainerHighest,
+          Theme.of(context).colorScheme.outline,
+          '',
+        ),
+      DiffLineKind.context => (
+          Colors.transparent,
+          Theme.of(context).colorScheme.onSurfaceVariant,
+          ' ',
+        ),
+    };
+
+    return Container(
+      color: bg,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 12,
+            child: Text(gutter, style: style?.copyWith(color: fg)),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              line.text.isEmpty ? ' ' : line.text,
+              style: style?.copyWith(color: fg),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Diff palette: theme-aware washes that read on both light and dark surfaces.
+Color _diffAddBg(BuildContext c) => Theme.of(c).brightness == Brightness.dark
+    ? const Color(0x3327D17F)
+    : const Color(0x2216A34A);
+Color _diffAddFg(BuildContext c) => Theme.of(c).brightness == Brightness.dark
+    ? const Color(0xFF7EE2B0)
+    : const Color(0xFF15803D);
+Color _diffRemoveBg(BuildContext c) => Theme.of(c).brightness == Brightness.dark
+    ? const Color(0x33F0616D)
+    : const Color(0x22DC2626);
+Color _diffRemoveFg(BuildContext c) => Theme.of(c).brightness == Brightness.dark
+    ? const Color(0xFFF19AA1)
+    : const Color(0xFFB91C1C);
 
 class _ToolStatusIcon extends StatelessWidget {
   const _ToolStatusIcon({required this.status});
