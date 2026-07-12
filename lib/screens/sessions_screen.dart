@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../cubit/sessions_cubit.dart';
 import '../models/zcode_session.dart';
@@ -167,21 +169,213 @@ class SessionsScreen extends StatelessWidget {
     if (confirmed == true) await cubit.delete(session.sid);
   }
 
-  void _showAbout(BuildContext context) {
-    showAboutDialog(
+  Future<void> _showAbout(BuildContext context) async {
+    final packageInfo = await PackageInfo.fromPlatform();
+    if (!context.mounted) return;
+    final theme = Theme.of(context);
+    final version = '${packageInfo.version}+${packageInfo.buildNumber}';
+    showDialog(
       context: context,
-      applicationName: 'ZCode Remote',
-      applicationVersion: '1.0.0',
-      children: const [
-        Text(
-          'Удобный просмотр сессий zcode, транслируемых с устройства. '
-          'Сессия открывается во встроенном браузере с масштабом, '
-          'полноэкранным режимом и обновлением.\n\n'
-          'Ссылки zcode содержат токен доступа с ограниченным сроком жизни. '
-          'Когда сессия перестаёт открываться — вставьте свежую ссылку с '
-          'тем же sid, токен обновится автоматически.',
+      builder: (context) => AlertDialog(
+        title: const Text('О приложении'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('ZCode Remote', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 4),
+              Text('Версия $version', style: theme.textTheme.bodySmall),
+              const SizedBox(height: 12),
+              const Text(
+                'Удобный просмотр сессий zcode, транслируемых с устройства. '
+                'Сессия открывается во встроенном браузере с масштабом, '
+                'полноэкранным режимом и обновлением.',
+              ),
+              const SizedBox(height: 16),
+              const _ExpandableSection(
+                icon: Icons.description_outlined,
+                title: 'Лицензия',
+                body: 'MIT License\n'
+                    'Copyright (c) 2026 SerjSivkov\n\n'
+                    'Permission is hereby granted, free of charge, to any person '
+                    'obtaining a copy of this software and associated '
+                    'documentation files (the "Software"), to deal in the Software '
+                    'without restriction, including without limitation the rights '
+                    'to use, copy, modify, merge, publish, distribute, sublicense, '
+                    'and/or sell copies of the Software, and to permit persons to '
+                    'whom the Software is furnished to do so, subject to the '
+                    'following conditions:\n\n'
+                    'The above copyright notice and this permission notice shall be '
+                    'included in all copies or substantial portions of the Software.\n\n'
+                    'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, '
+                    'EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES '
+                    'OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND '
+                    'NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT '
+                    'HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, '
+                    'WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING '
+                    'FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR '
+                    'OTHER DEALINGS IN THE SOFTWARE.',
+              ),
+              const SizedBox(height: 8),
+              const _ExpandableSection(
+                icon: Icons.gavel_outlined,
+                title: 'Условия эксплуатации',
+                body: 'Проект создан для удобного просмотра собственных сессий zcode. '
+                    'Ссылка даёт полный доступ к удалённому управлению устройством — '
+                    'не передавайте её третьим лицам и не добавляйте чужие ссылки. '
+                    'Автор не несёт ответственности за использование приложения.',
+              ),
+              const SizedBox(height: 8),
+              _AboutLink(
+                icon: Icons.library_books_outlined,
+                label: 'Лицензия открытого ПО',
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: 'ZCode Remote',
+                  applicationVersion: version,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const _AboutLink(
+                icon: Icons.code_rounded,
+                label: 'Проект на GitHub',
+                url: 'https://github.com/SerjSivkov/zcode_remote',
+              ),
+              const SizedBox(height: 8),
+              const _AboutLink(
+                icon: Icons.favorite_outline_rounded,
+                label: 'Пожертвовать',
+                url: 'https://pay.cloudtips.ru/p/e57334e4',
+              ),
+            ],
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Закрыть'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExpandableSection extends StatefulWidget {
+  const _ExpandableSection({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  State<_ExpandableSection> createState() => _ExpandableSectionState();
+}
+
+class _ExpandableSectionState extends State<_ExpandableSection> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkWell(
+          onTap: () => setState(() => _expanded = !_expanded),
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            child: Row(
+              children: [
+                Icon(widget.icon,
+                    size: 20, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    widget.title,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+                Icon(
+                  _expanded
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 20,
+                  color: theme.colorScheme.outline,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_expanded) ...[
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, right: 4, bottom: 4),
+            child: Text(
+              widget.body,
+              style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+            ),
+          ),
+        ],
       ],
+    );
+  }
+}
+
+class _AboutLink extends StatelessWidget {
+  const _AboutLink({
+    required this.icon,
+    required this.label,
+    this.url,
+    this.onTap,
+  }) : assert(url != null || onTap != null);
+
+  final IconData icon;
+  final String label;
+  final String? url;
+  final VoidCallback? onTap;
+
+  Future<void> _openUrl() async {
+    final uri = Uri.parse(url!);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap ?? _openUrl,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+              ),
+            ),
+            Icon(
+              Icons.open_in_new_rounded,
+              size: 16,
+              color: Theme.of(context).colorScheme.outline,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
