@@ -7,6 +7,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../cubit/sessions_cubit.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/locale_controller.dart';
 import '../models/zcode_session.dart';
 import '../theme/theme_controller.dart';
 import '../theme/zai_colors.dart';
@@ -19,19 +21,25 @@ import 'viewer_screen.dart';
 
 /// Home screen: the list of saved zcode sessions with add/manage actions.
 class SessionsScreen extends StatelessWidget {
-  const SessionsScreen({super.key, required this.themeController});
+  const SessionsScreen({
+    super.key,
+    required this.themeController,
+    required this.localeController,
+  });
 
   final ThemeController themeController;
+  final LocaleController localeController;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = ZaiColors.of(context);
     return Scaffold(
       backgroundColor: colors.background,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addSession(context),
         icon: const Icon(Icons.add, size: 18),
-        label: const Text('Add session'),
+        label: Text(l10n.addSession),
       ),
       body: SafeArea(
         bottom: false,
@@ -41,6 +49,7 @@ class SessionsScreen extends StatelessWidget {
             _SessionsHeader(
               onAbout: () => _showAbout(context),
               themeController: themeController,
+              localeController: localeController,
             ),
             Expanded(
               child: BlocBuilder<SessionsCubit, SessionsState>(
@@ -70,7 +79,7 @@ class SessionsScreen extends StatelessWidget {
                             onRename: () =>
                                 _rename(context, state.sessions[i]),
                             onCopy: () => _copy(context, state.sessions[i]),
-                            onShare: () => _share(state.sessions[i]),
+                            onShare: () => _share(context, state.sessions[i]),
                             onDelete: () =>
                                 _confirmDelete(context, state.sessions[i]),
                           ),
@@ -91,13 +100,14 @@ class SessionsScreen extends StatelessWidget {
     final cubit = context.read<SessionsCubit>();
     final messenger = ScaffoldMessenger.of(context);
     final raw = await AddSessionSheet.show(context);
-    if (raw == null) return;
+    if (raw == null || !context.mounted) return;
 
+    final l10n = AppLocalizations.of(context);
     final outcome = await cubit.addOrRefreshFromLink(raw);
     final text = switch (outcome) {
-      AddOutcome.added => 'Session added',
-      AddOutcome.refreshed => 'Session token refreshed',
-      AddOutcome.invalid => 'Could not parse the link',
+      AddOutcome.added => l10n.sessionAdded,
+      AddOutcome.refreshed => l10n.sessionTokenRefreshed,
+      AddOutcome.invalid => l10n.couldNotParseLink,
     };
     messenger.showSnackBar(SnackBar(content: Text(text)));
   }
@@ -121,47 +131,55 @@ class SessionsScreen extends StatelessWidget {
     final controller = TextEditingController(text: session.label ?? '');
     final label = await showDialog<String?>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Session name'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(
-            hintText: session.deviceName,
+      builder: (context) {
+        final dialogL10n = AppLocalizations.of(context);
+        return AlertDialog(
+          title: Text(dialogL10n.sessionName),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText: session.deviceName,
+            ),
+            onSubmitted: (v) => Navigator.of(context).pop(v),
           ),
-          onSubmitted: (v) => Navigator.of(context).pop(v),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(''),
-            child: const Text('Reset'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(null),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(''),
+              child: Text(dialogL10n.reset),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(null),
+              child: Text(dialogL10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(controller.text),
+              child: Text(dialogL10n.save),
+            ),
+          ],
+        );
+      },
     );
     if (label == null) return;
     await cubit.rename(session.sid, label.trim().isEmpty ? null : label.trim());
   }
 
   Future<void> _copy(BuildContext context, ZcodeSession session) async {
+    final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: session.url));
     messenger.showSnackBar(
-      const SnackBar(content: Text('Link copied')),
+      SnackBar(content: Text(l10n.linkCopied)),
     );
   }
 
-  Future<void> _share(ZcodeSession session) async {
+  Future<void> _share(BuildContext context, ZcodeSession session) async {
+    final l10n = AppLocalizations.of(context);
     await SharePlus.instance.share(
-      ShareParams(text: session.url, subject: 'zcode: ${session.displayName}'),
+      ShareParams(
+        text: session.url,
+        subject: l10n.shareSubject(session.displayName),
+      ),
     );
   }
 
@@ -171,17 +189,15 @@ class SessionsScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) {
+        final l10n = AppLocalizations.of(context);
         final colors = ZaiColors.of(context);
         return AlertDialog(
-          title: const Text('Delete session?'),
-          content: Text(
-            'Session «${session.displayName}» will be removed from the list. '
-            'This does not affect the session on the device.',
-          ),
+          title: Text(l10n.deleteSessionTitle),
+          content: Text(l10n.deleteSessionBody(session.displayName)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -189,7 +205,7 @@ class SessionsScreen extends StatelessWidget {
                 foregroundColor: colors.destructiveForeground,
               ),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Delete'),
+              child: Text(l10n.delete),
             ),
           ],
         );
@@ -205,16 +221,17 @@ class SessionsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) {
+        final l10n = AppLocalizations.of(context);
         final colors = ZaiColors.of(context);
         return AlertDialog(
-          title: const Text('About'),
+          title: Text(l10n.aboutTitle),
           content: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'ZCode Remote',
+                  l10n.appTitle,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
@@ -223,7 +240,7 @@ class SessionsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Version $version',
+                  l10n.versionLabel(version),
                   style: TextStyle(
                     fontSize: 13,
                     color: colors.foregroundSubtle,
@@ -231,9 +248,7 @@ class SessionsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Convenient viewer for zcode sessions streamed from a device. '
-                  'Open a session in the built-in browser with zoom, fullscreen, '
-                  'and refresh — or use the native Live monitor.',
+                  l10n.aboutDescription,
                   style: TextStyle(
                     fontSize: 13,
                     color: colors.foregroundSubtle,
@@ -243,63 +258,41 @@ class SessionsScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 _AboutLink(
                   icon: Icons.system_update_alt_rounded,
-                  label: 'Check for updates',
+                  label: l10n.checkForUpdates,
                   onTap: () => _checkUpdate(context),
                 ),
                 const SizedBox(height: 8),
-                const _ExpandableSection(
+                _ExpandableSection(
                   icon: Icons.description_outlined,
-                  title: 'License',
-                  body: 'MIT License\n'
-                      'Copyright (c) 2026 SerjSivkov\n\n'
-                      'Permission is hereby granted, free of charge, to any person '
-                      'obtaining a copy of this software and associated '
-                      'documentation files (the "Software"), to deal in the Software '
-                      'without restriction, including without limitation the rights '
-                      'to use, copy, modify, merge, publish, distribute, sublicense, '
-                      'and/or sell copies of the Software, and to permit persons to '
-                      'whom the Software is furnished to do so, subject to the '
-                      'following conditions:\n\n'
-                      'The above copyright notice and this permission notice shall be '
-                      'included in all copies or substantial portions of the Software.\n\n'
-                      'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, '
-                      'EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES '
-                      'OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND '
-                      'NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT '
-                      'HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, '
-                      'WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING '
-                      'FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR '
-                      'OTHER DEALINGS IN THE SOFTWARE.',
+                  title: l10n.licenseTitle,
+                  body: l10n.licenseMitBody,
                 ),
                 const SizedBox(height: 8),
-                const _ExpandableSection(
+                _ExpandableSection(
                   icon: Icons.gavel_outlined,
-                  title: 'Terms of use',
-                  body: 'This project is for conveniently viewing your own zcode '
-                      'sessions. The link grants full remote-control access — do not '
-                      'share it with third parties or add someone else\'s links. '
-                      'The author is not responsible for how the app is used.',
+                  title: l10n.termsOfUseTitle,
+                  body: l10n.termsOfUseBody,
                 ),
                 const SizedBox(height: 8),
                 _AboutLink(
                   icon: Icons.library_books_outlined,
-                  label: 'Open-source licenses',
+                  label: l10n.openSourceLicenses,
                   onTap: () => showLicensePage(
                     context: context,
-                    applicationName: 'ZCode Remote',
+                    applicationName: l10n.appTitle,
                     applicationVersion: version,
                   ),
                 ),
                 const SizedBox(height: 8),
-                const _AboutLink(
+                _AboutLink(
                   icon: Icons.code_rounded,
-                  label: 'GitHub project',
+                  label: l10n.githubProject,
                   url: 'https://github.com/SerjSivkov/zcode_remote',
                 ),
                 const SizedBox(height: 8),
-                const _AboutLink(
+                _AboutLink(
                   icon: Icons.favorite_outline_rounded,
-                  label: 'Donate',
+                  label: l10n.donate,
                   url: 'https://pay.cloudtips.ru/p/e57334e4',
                 ),
               ],
@@ -308,7 +301,7 @@ class SessionsScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Close'),
+              child: Text(l10n.close),
             ),
           ],
         );
@@ -322,6 +315,7 @@ class SessionsScreen extends StatelessWidget {
       context: context,
       barrierDismissible: false,
       builder: (context) {
+        final l10n = AppLocalizations.of(context);
         final colors = ZaiColors.of(context);
         return AlertDialog(
           content: Row(
@@ -335,7 +329,7 @@ class SessionsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 16),
-              const Text('Checking for updates…'),
+              Text(l10n.checkingForUpdates),
             ],
           ),
         );
@@ -347,16 +341,17 @@ class SessionsScreen extends StatelessWidget {
     if (!context.mounted) return;
     Navigator.of(context).pop();
 
+    final l10n = AppLocalizations.of(context);
     if (result.hasError) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not check for updates')),
+        SnackBar(content: Text(l10n.couldNotCheckForUpdates)),
       );
       return;
     }
 
     if (result.info == null) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('You have the latest version')),
+        SnackBar(content: Text(l10n.latestVersion)),
       );
       return;
     }
@@ -372,13 +367,16 @@ class _SessionsHeader extends StatelessWidget {
   const _SessionsHeader({
     required this.onAbout,
     required this.themeController,
+    required this.localeController,
   });
 
   final VoidCallback onAbout;
   final ThemeController themeController;
+  final LocaleController localeController;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = ZaiColors.of(context);
     return Container(
       decoration: BoxDecoration(
@@ -396,7 +394,7 @@ class _SessionsHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'ZCode Remote',
+                  l10n.appTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -408,7 +406,7 @@ class _SessionsHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Saved remote sessions',
+                  l10n.savedRemoteSessions,
                   style: TextStyle(
                     fontSize: 13,
                     color: colors.foregroundSubtle,
@@ -424,10 +422,12 @@ class _SessionsHeader extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
+                _LocaleMenuButton(localeController: localeController),
+                const SizedBox(width: 4),
                 _ThemeMenuButton(themeController: themeController),
                 const SizedBox(width: 4),
                 IconButton(
-                  tooltip: 'About',
+                  tooltip: l10n.aboutTooltip,
                   onPressed: onAbout,
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
@@ -448,6 +448,86 @@ class _SessionsHeader extends StatelessWidget {
   }
 }
 
+class _LocaleMenuButton extends StatelessWidget {
+  const _LocaleMenuButton({required this.localeController});
+
+  final LocaleController localeController;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = ZaiColors.of(context);
+    return ListenableBuilder(
+      listenable: localeController,
+      builder: (context, _) {
+        final preference = localeController.preference;
+        return PopupMenuButton<LocalePreference>(
+          tooltip: l10n.chooseLanguageTooltip,
+          offset: const Offset(0, 8),
+          padding: EdgeInsets.zero,
+          splashRadius: 12,
+          constraints: const BoxConstraints(minWidth: 192),
+          position: PopupMenuPosition.under,
+          itemBuilder: (context) => [
+            _localeMenuItem(
+              value: LocalePreference.system,
+              label: l10n.languageSystemDefault,
+              selected: preference == LocalePreference.system,
+              colors: colors,
+            ),
+            _localeMenuItem(
+              value: LocalePreference.en,
+              label: l10n.languageEnglish,
+              selected: preference == LocalePreference.en,
+              colors: colors,
+            ),
+            _localeMenuItem(
+              value: LocalePreference.ru,
+              label: l10n.languageRussian,
+              selected: preference == LocalePreference.ru,
+              colors: colors,
+            ),
+            _localeMenuItem(
+              value: LocalePreference.zh,
+              label: l10n.languageChinese,
+              selected: preference == LocalePreference.zh,
+              colors: colors,
+            ),
+          ],
+          onSelected: localeController.setPreference,
+          child: SizedBox.square(
+            dimension: 24,
+            child: Icon(
+              Icons.language_rounded,
+              size: 16,
+              color: colors.foreground,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  PopupMenuItem<LocalePreference> _localeMenuItem({
+    required LocalePreference value,
+    required String label,
+    required bool selected,
+    required ZaiColors colors,
+  }) {
+    return PopupMenuItem<LocalePreference>(
+      value: value,
+      height: 36,
+      child: Row(
+        children: [
+          Expanded(child: Text(label)),
+          if (selected)
+            Icon(Icons.check, size: 16, color: colors.foregroundSubtle),
+        ],
+      ),
+    );
+  }
+}
+
 class _ThemeMenuButton extends StatelessWidget {
   const _ThemeMenuButton({required this.themeController});
 
@@ -455,13 +535,14 @@ class _ThemeMenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = ZaiColors.of(context);
     return ListenableBuilder(
       listenable: themeController,
       builder: (context, _) {
         final preference = themeController.preference;
-        return PopupMenuButton<String>(
-          tooltip: 'Choose theme',
+        return PopupMenuButton<ThemePreference>(
+          tooltip: l10n.chooseThemeTooltip,
           offset: const Offset(0, 8),
           padding: EdgeInsets.zero,
           splashRadius: 12,
@@ -469,29 +550,25 @@ class _ThemeMenuButton extends StatelessWidget {
           position: PopupMenuPosition.under,
           itemBuilder: (context) => [
             _themeMenuItem(
-              label: 'System default',
+              value: ThemePreference.system,
+              label: l10n.themeSystemDefault,
               selected: preference == ThemePreference.system,
               colors: colors,
             ),
             _themeMenuItem(
-              label: 'Dark theme',
+              value: ThemePreference.dark,
+              label: l10n.themeDark,
               selected: preference == ThemePreference.dark,
               colors: colors,
             ),
             _themeMenuItem(
-              label: 'Light theme',
+              value: ThemePreference.light,
+              label: l10n.themeLight,
               selected: preference == ThemePreference.light,
               colors: colors,
             ),
           ],
-          onSelected: (value) {
-            themeController.setPreference(switch (value) {
-              'system' => ThemePreference.system,
-              'dark' => ThemePreference.dark,
-              'light' => ThemePreference.light,
-              _ => ThemePreference.system,
-            });
-          },
+          onSelected: themeController.setPreference,
           child: SizedBox.square(
             dimension: 24,
             child: Icon(
@@ -505,18 +582,14 @@ class _ThemeMenuButton extends StatelessWidget {
     );
   }
 
-  PopupMenuItem<String> _themeMenuItem({
+  PopupMenuItem<ThemePreference> _themeMenuItem({
+    required ThemePreference value,
     required String label,
     required bool selected,
     required ZaiColors colors,
   }) {
-    return PopupMenuItem<String>(
-      value: switch (label) {
-        'System default' => 'system',
-        'Dark theme' => 'dark',
-        'Light theme' => 'light',
-        _ => 'system',
-      },
+    return PopupMenuItem<ThemePreference>(
+      value: value,
       height: 36,
       child: Row(
         children: [
@@ -534,6 +607,7 @@ class _InfoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = ZaiColors.of(context);
     return Container(
       width: double.infinity,
@@ -544,9 +618,7 @@ class _InfoBanner extends StatelessWidget {
         border: Border.all(color: colors.border),
       ),
       child: Text(
-        'Paste a zcode remote link from your desktop to monitor workspaces '
-        'and tasks. If the QR code or token expires, copy a fresh link and '
-        'add it again.',
+        l10n.sessionsInfoBanner,
         style: TextStyle(
           fontSize: 13,
           height: 1.45,
@@ -564,12 +636,13 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = ZaiColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Sessions on this device',
+          l10n.sessionsOnThisDevice,
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,
@@ -579,7 +652,7 @@ class _SectionHeader extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          '$count sessions',
+          l10n.sessionsCount(count),
           style: TextStyle(
             fontSize: 13,
             color: colors.foregroundSubtle,
@@ -722,6 +795,7 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = ZaiColors.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
@@ -735,7 +809,7 @@ class _EmptyState extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          'No saved sessions',
+          l10n.noSavedSessions,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13,
@@ -745,7 +819,7 @@ class _EmptyState extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Copy a broadcast link from zcode on your desktop and paste it here.',
+          l10n.emptyStateHint,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13,
@@ -765,7 +839,7 @@ class _EmptyState extends StatelessWidget {
               ),
             ),
             icon: const Icon(Icons.add, size: 16),
-            label: const Text('Add session'),
+            label: Text(l10n.addSession),
           ),
         ),
       ],

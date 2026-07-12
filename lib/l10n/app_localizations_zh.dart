@@ -1,0 +1,558 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class AppLocalizationsZh extends AppLocalizations {
+  AppLocalizationsZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String get appTitle => 'ZCode Remote';
+
+  @override
+  String get savedRemoteSessions => '已保存的远程会话';
+
+  @override
+  String get aboutTooltip => '关于';
+
+  @override
+  String get chooseThemeTooltip => '选择主题';
+
+  @override
+  String get chooseLanguageTooltip => '选择语言';
+
+  @override
+  String get addSession => '添加会话';
+
+  @override
+  String get sessionsInfoBanner =>
+      '从桌面粘贴 zcode 远程链接以监控工作区和任务。若二维码或令牌过期，请复制新链接并重新添加。';
+
+  @override
+  String get sessionsOnThisDevice => '此设备上的会话';
+
+  @override
+  String sessionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个会话',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noSavedSessions => '暂无已保存的会话';
+
+  @override
+  String get emptyStateHint => '从桌面版 zcode 复制广播链接并粘贴到此处。';
+
+  @override
+  String get sessionAdded => '会话已添加';
+
+  @override
+  String get sessionTokenRefreshed => '会话令牌已刷新';
+
+  @override
+  String get couldNotParseLink => '无法解析链接';
+
+  @override
+  String get sessionName => '会话名称';
+
+  @override
+  String get reset => '重置';
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get linkCopied => '链接已复制';
+
+  @override
+  String shareSubject(String name) {
+    return 'zcode: $name';
+  }
+
+  @override
+  String get deleteSessionTitle => '删除会话？';
+
+  @override
+  String deleteSessionBody(String name) {
+    return '会话「$name」将从列表中移除。不会影响设备上的会话。';
+  }
+
+  @override
+  String get delete => '删除';
+
+  @override
+  String get aboutTitle => '关于';
+
+  @override
+  String versionLabel(String version) {
+    return '版本 $version';
+  }
+
+  @override
+  String get aboutDescription =>
+      '方便查看从设备广播的 zcode 会话。可在内置浏览器中打开（缩放、全屏、刷新），或使用原生 Live 监视器。';
+
+  @override
+  String get checkForUpdates => '检查更新';
+
+  @override
+  String get licenseTitle => '许可证';
+
+  @override
+  String get licenseMitBody =>
+      'MIT License\nCopyright (c) 2026 SerjSivkov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.';
+
+  @override
+  String get termsOfUseTitle => '使用条款';
+
+  @override
+  String get termsOfUseBody =>
+      '本项目用于方便地查看你自己的 zcode 会话。该链接授予完整远程控制权限 — 请勿与他人分享，也不要添加他人的链接。作者对本应用的使用方式不承担责任。';
+
+  @override
+  String get openSourceLicenses => '开源许可证';
+
+  @override
+  String get githubProject => 'GitHub 项目';
+
+  @override
+  String get donate => '捐赠';
+
+  @override
+  String get close => '关闭';
+
+  @override
+  String get checkingForUpdates => '正在检查更新…';
+
+  @override
+  String get couldNotCheckForUpdates => '无法检查更新';
+
+  @override
+  String get latestVersion => '已是最新版本';
+
+  @override
+  String get themeSystemDefault => '跟随系统';
+
+  @override
+  String get themeDark => '深色主题';
+
+  @override
+  String get themeLight => '浅色主题';
+
+  @override
+  String get languageSystemDefault => '跟随系统';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageRussian => 'Русский';
+
+  @override
+  String get languageChinese => '中文';
+
+  @override
+  String get backTooltip => '返回';
+
+  @override
+  String get remoteControlTitle => 'ZCode remote control';
+
+  @override
+  String get relayWaiting => '等待中…';
+
+  @override
+  String get relayConnecting => '正在连接…';
+
+  @override
+  String get relayAuthenticating => '正在认证…';
+
+  @override
+  String get relayDesktopOffline => '桌面端离线';
+
+  @override
+  String get relayConnected => '已连接到此桌面窗口';
+
+  @override
+  String get relayConnectionLost => '连接已断开';
+
+  @override
+  String get noConnectionToRelay => '无法连接到中继服务器。';
+
+  @override
+  String get reconnect => '重新连接';
+
+  @override
+  String get desktopOfflineDataHint => '设备已在中继上，但桌面端离线。当设备上的 zcode 上线后将显示数据。';
+
+  @override
+  String get noWorkspacesOrTasks => '此设备上没有工作区或任务。';
+
+  @override
+  String get liveInfoBanner => '此连接可查看当前在此设备上打开的项目、任务和会话。若二维码过期，请返回桌面重新连接。';
+
+  @override
+  String get workspacesAndTasksTitle => '此设备上的工作区与任务';
+
+  @override
+  String workspaceTaskSummary(int workspaceCount, int taskCount) {
+    return '$workspaceCount 个工作区 · $taskCount 个任务';
+  }
+
+  @override
+  String get collapseAllWorkspacesTooltip => '折叠全部工作区';
+
+  @override
+  String get refreshWorkspacesTasksTooltip => '刷新工作区与任务';
+
+  @override
+  String get organizeTasks => '组织任务';
+
+  @override
+  String get byWorkspace => '按工作区';
+
+  @override
+  String get timeline => '时间线';
+
+  @override
+  String get sortBy => '排序方式';
+
+  @override
+  String get sortCreatedTime => '创建时间';
+
+  @override
+  String get sortUpdatedTime => '更新时间';
+
+  @override
+  String get workspaceKindLocal => '本地';
+
+  @override
+  String tasksCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个任务',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noTasksInWorkspace => '此工作区没有任务。';
+
+  @override
+  String get newChatComingSoon => '新建聊天即将推出。';
+
+  @override
+  String get untitledTask => '（无标题）';
+
+  @override
+  String get taskStatusDone => '完成';
+
+  @override
+  String get taskStatusError => '错误';
+
+  @override
+  String get taskStatusRunning => '运行中';
+
+  @override
+  String get taskStatusIdle => '空闲';
+
+  @override
+  String get timelineToday => '今天';
+
+  @override
+  String get timelineYesterday => '昨天';
+
+  @override
+  String get timelineLastWeek => '上周';
+
+  @override
+  String get timelineEarlierThisMonth => '本月早些时候';
+
+  @override
+  String get timelineOlder => '更早';
+
+  @override
+  String get updatedUnknown => '已更新 —';
+
+  @override
+  String get updatedJustNow => '刚刚更新';
+
+  @override
+  String updatedAge(String age) {
+    return '已更新 $age';
+  }
+
+  @override
+  String get ageUnknown => '—';
+
+  @override
+  String get ageJustNow => '刚刚';
+
+  @override
+  String ageMinutes(int count) {
+    return '$count分';
+  }
+
+  @override
+  String ageHours(int count) {
+    return '$count时';
+  }
+
+  @override
+  String ageDays(int count) {
+    return '$count天';
+  }
+
+  @override
+  String ageMonths(int count) {
+    return '$count月';
+  }
+
+  @override
+  String ageYears(int count) {
+    return '$count年';
+  }
+
+  @override
+  String openedLabel(String age) {
+    return '打开于 $age';
+  }
+
+  @override
+  String tokenLabel(String age) {
+    return '令牌 $age';
+  }
+
+  @override
+  String get tokenMayBeExpired => '令牌可能已过期';
+
+  @override
+  String get sessionActionsTooltip => '会话操作';
+
+  @override
+  String get openWebInterface => '打开网页界面';
+
+  @override
+  String get rename => '重命名';
+
+  @override
+  String get copyLink => '复制链接';
+
+  @override
+  String get share => '分享';
+
+  @override
+  String sessionSidLabel(String shortSid) {
+    return 'sid $shortSid';
+  }
+
+  @override
+  String get addSessionTitle => '添加会话';
+
+  @override
+  String get addSessionDescription =>
+      '粘贴形如 zcode.z.ai/remote/… 的链接。若已存在相同 sid 的会话，将刷新其令牌。';
+
+  @override
+  String get pasteFromClipboardTooltip => '从剪贴板粘贴';
+
+  @override
+  String get clearTooltip => '清除';
+
+  @override
+  String get scanQrCode => '扫描二维码';
+
+  @override
+  String get saveSession => '保存会话';
+
+  @override
+  String get invalidZcodeLink => '这不像是 zcode 链接（缺少 sid）。';
+
+  @override
+  String get scanQrTitle => '扫描二维码';
+
+  @override
+  String get flashlightTooltip => '闪光灯';
+
+  @override
+  String get switchCameraTooltip => '切换摄像头';
+
+  @override
+  String get scanQrHint => '将相机对准设备屏幕上的 zcode 广播二维码。';
+
+  @override
+  String get cameraPermissionDenied => '无相机权限。请在设置中允许访问以扫描二维码。';
+
+  @override
+  String get cameraUnsupported => '此设备不支持相机。';
+
+  @override
+  String cameraStartFailed(String errorCode) {
+    return '无法启动相机：$errorCode。';
+  }
+
+  @override
+  String get refreshTooltip => '刷新';
+
+  @override
+  String get backInSession => '会话内后退';
+
+  @override
+  String get forward => '前进';
+
+  @override
+  String get openInBrowser => '在浏览器中打开';
+
+  @override
+  String get zoomOutTooltip => '缩小';
+
+  @override
+  String get zoomInTooltip => '放大';
+
+  @override
+  String get rotateScreenTooltip => '旋转屏幕';
+
+  @override
+  String get fullscreenTooltip => '全屏';
+
+  @override
+  String get failedToLoadSession => '无法加载会话';
+
+  @override
+  String get tokenLikelyExpired => '令牌可能已过期。请从桌面复制新链接并重新添加会话。';
+
+  @override
+  String get retry => '重试';
+
+  @override
+  String get openInBrowserShort => '浏览器';
+
+  @override
+  String updateAvailableTitle(String version) {
+    return '有可用版本 $version';
+  }
+
+  @override
+  String get whatsNew => '更新内容：';
+
+  @override
+  String get later => '稍后';
+
+  @override
+  String get openRelease => '打开发布页';
+
+  @override
+  String get connectingToSession => '正在连接会话…';
+
+  @override
+  String get chatLoadError => '加载聊天失败。';
+
+  @override
+  String get noMessagesYet => '暂无消息。';
+
+  @override
+  String get jumpToLastMessageTooltip => '跳到最新消息';
+
+  @override
+  String get roleYou => '你';
+
+  @override
+  String get roleAgent => '代理';
+
+  @override
+  String get roleSystem => '系统';
+
+  @override
+  String get reasoningTitle => '思考';
+
+  @override
+  String get outputTruncated => '…（已截断）';
+
+  @override
+  String get agentWorking => '代理工作中…';
+
+  @override
+  String changedFilesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个文件已更改',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get timeAgoNever => '从未';
+
+  @override
+  String get timeAgoJustNow => '刚刚';
+
+  @override
+  String timeAgoMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分钟前',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 小时前',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天前',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 周前',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个月前',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 年前',
+    );
+    return '$_temp0';
+  }
+}

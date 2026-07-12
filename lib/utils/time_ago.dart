@@ -1,20 +1,22 @@
-/// Short human-readable "time ago" in Russian for compact list rows.
-String timeAgoRu(DateTime? time) {
-  if (time == null) return 'никогда';
+import '../l10n/app_localizations.dart';
+
+/// Short human-readable relative time for compact list rows.
+String timeAgo(AppLocalizations l10n, DateTime? time) {
+  if (time == null) return l10n.timeAgoNever;
   final diff = DateTime.now().difference(time);
 
-  if (diff.isNegative) return 'только что';
-  if (diff.inSeconds < 60) return 'только что';
-  if (diff.inMinutes < 60) return '${diff.inMinutes} мин назад';
-  if (diff.inHours < 24) return '${diff.inHours} ч назад';
-  if (diff.inDays < 7) return '${diff.inDays} дн назад';
+  if (diff.isNegative) return l10n.timeAgoJustNow;
+  if (diff.inSeconds < 60) return l10n.timeAgoJustNow;
+  if (diff.inMinutes < 60) return l10n.timeAgoMinutes(diff.inMinutes);
+  if (diff.inHours < 24) return l10n.timeAgoHours(diff.inHours);
+  if (diff.inDays < 7) return l10n.timeAgoDays(diff.inDays);
 
   final weeks = diff.inDays ~/ 7;
-  if (weeks < 5) return '$weeks нед назад';
+  if (weeks < 5) return l10n.timeAgoWeeks(weeks);
 
   final months = diff.inDays ~/ 30;
-  if (months < 12) return '$months мес назад';
+  if (months < 12) return l10n.timeAgoMonths(months);
 
   final years = diff.inDays ~/ 365;
-  return '$years г назад';
+  return l10n.timeAgoYears(years);
 }

@@ -31,6 +31,8 @@
   полноэкранный режим, поворот, pull-to-refresh, открытие во внешнем браузере.
 - **Тема zai** — светлая / тёмная / системная (как на сайте), переключатель на
   экране сессий; палитра `theme-zai-*` через `ZaiColors`.
+- **Локализация** — русский, английский, китайский (+ «как в системе»);
+  переключатель языка на экране сессий (`lib/l10n/`, `flutter gen-l10n`).
 - **О приложении** — версия, лицензия MIT, условия, GitHub, donate, проверка
   обновлений через GitHub Releases.
 
@@ -56,7 +58,8 @@
 - `flutter_bloc` — управление состоянием (Cubit)
 - `webview_flutter` — встроенный браузер
 - `web_socket_channel` + `crypto` — нативный relay-клиент и HMAC-аутентификация
-- `shared_preferences` — локальное хранилище сессий и предпочтения темы
+- `shared_preferences` — локальное хранилище сессий, темы и языка
+- `flutter_localizations` + `intl` — i18n (en / ru / zh)
 - `mobile_scanner` — сканирование QR трансляции
 - `package_info_plus` / `url_launcher` / `share_plus` — версия, ссылки, шеринг
 
@@ -84,8 +87,9 @@ flutter run
 
 ```
 lib/
-├── main.dart                 # ThemeController, DI, точка входа
+├── main.dart                 # ThemeController, LocaleController, DI
 ├── theme/                    # ZaiColors (ThemeExtension), ThemeController
+├── l10n/                     # ARB (en/ru/zh), AppLocalizations, LocaleController
 ├── models/                   # ZcodeSession (парсинг ссылки)
 ├── data/                     # SessionRepository (shared_preferences)
 ├── cubit/                    # SessionsCubit — список сессий

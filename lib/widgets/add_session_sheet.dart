@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/zcode_session.dart';
 import '../screens/scan_qr_screen.dart';
 
@@ -62,6 +63,7 @@ class _AddSessionSheetState extends State<AddSessionSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final canConfirm = _preview != null;
@@ -72,11 +74,10 @@ class _AddSessionSheetState extends State<AddSessionSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Добавить сессию', style: theme.textTheme.titleLarge),
+          Text(l10n.addSessionTitle, style: theme.textTheme.titleLarge),
           const SizedBox(height: 4),
           Text(
-            'Вставьте ссылку вида zcode.z.ai/remote/… Если сессия с таким '
-            'sid уже есть — токен обновится.',
+            l10n.addSessionDescription,
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 16),
@@ -92,7 +93,7 @@ class _AddSessionSheetState extends State<AddSessionSheet> {
               border: const OutlineInputBorder(),
               suffixIcon: _controller.text.isEmpty
                   ? IconButton(
-                      tooltip: 'Вставить из буфера',
+                      tooltip: l10n.pasteFromClipboardTooltip,
                       icon: const Icon(Icons.paste_rounded),
                       onPressed: () async {
                         final data =
@@ -102,7 +103,7 @@ class _AddSessionSheetState extends State<AddSessionSheet> {
                       },
                     )
                   : IconButton(
-                      tooltip: 'Очистить',
+                      tooltip: l10n.clearTooltip,
                       icon: const Icon(Icons.close_rounded),
                       onPressed: _controller.clear,
                     ),
@@ -112,7 +113,7 @@ class _AddSessionSheetState extends State<AddSessionSheet> {
           OutlinedButton.icon(
             onPressed: _scanQr,
             icon: const Icon(Icons.qr_code_scanner_rounded),
-            label: const Text('Сканировать QR-код'),
+            label: Text(l10n.scanQrCode),
           ),
           const SizedBox(height: 12),
           _PreviewCard(session: _preview, hasInput: _controller.text.isNotEmpty),
@@ -122,7 +123,7 @@ class _AddSessionSheetState extends State<AddSessionSheet> {
                 ? () => Navigator.of(context).pop(_controller.text.trim())
                 : null,
             icon: const Icon(Icons.check_rounded),
-            label: const Text('Сохранить сессию'),
+            label: Text(l10n.saveSession),
           ),
         ],
       ),
@@ -138,6 +139,7 @@ class _PreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final s = session;
 
@@ -150,7 +152,7 @@ class _PreviewCard extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Не похоже на ссылку zcode (нет параметра sid).',
+              l10n.invalidZcodeLink,
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),

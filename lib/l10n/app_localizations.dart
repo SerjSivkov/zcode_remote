@@ -1,0 +1,1038 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_ru.dart';
+import 'app_localizations_zh.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('ru'),
+    Locale('zh'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ZCode Remote'**
+  String get appTitle;
+
+  /// No description provided for @savedRemoteSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved remote sessions'**
+  String get savedRemoteSessions;
+
+  /// No description provided for @aboutTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutTooltip;
+
+  /// No description provided for @chooseThemeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose theme'**
+  String get chooseThemeTooltip;
+
+  /// No description provided for @chooseLanguageTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose language'**
+  String get chooseLanguageTooltip;
+
+  /// No description provided for @addSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Add session'**
+  String get addSession;
+
+  /// No description provided for @sessionsInfoBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a zcode remote link from your desktop to monitor workspaces and tasks. If the QR code or token expires, copy a fresh link and add it again.'**
+  String get sessionsInfoBanner;
+
+  /// No description provided for @sessionsOnThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions on this device'**
+  String get sessionsOnThisDevice;
+
+  /// No description provided for @sessionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 session} other{{count} sessions}}'**
+  String sessionsCount(int count);
+
+  /// No description provided for @noSavedSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved sessions'**
+  String get noSavedSessions;
+
+  /// No description provided for @emptyStateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy a broadcast link from zcode on your desktop and paste it here.'**
+  String get emptyStateHint;
+
+  /// No description provided for @sessionAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Session added'**
+  String get sessionAdded;
+
+  /// No description provided for @sessionTokenRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Session token refreshed'**
+  String get sessionTokenRefreshed;
+
+  /// No description provided for @couldNotParseLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not parse the link'**
+  String get couldNotParseLink;
+
+  /// No description provided for @sessionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Session name'**
+  String get sessionName;
+
+  /// No description provided for @reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get reset;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @linkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get linkCopied;
+
+  /// No description provided for @shareSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'zcode: {name}'**
+  String shareSubject(String name);
+
+  /// No description provided for @deleteSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete session?'**
+  String get deleteSessionTitle;
+
+  /// No description provided for @deleteSessionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Session «{name}» will be removed from the list. This does not affect the session on the device.'**
+  String deleteSessionBody(String name);
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @aboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutTitle;
+
+  /// No description provided for @versionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String versionLabel(String version);
+
+  /// No description provided for @aboutDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Convenient viewer for zcode sessions streamed from a device. Open a session in the built-in browser with zoom, fullscreen, and refresh — or use the native Live monitor.'**
+  String get aboutDescription;
+
+  /// No description provided for @checkForUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get checkForUpdates;
+
+  /// No description provided for @licenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'License'**
+  String get licenseTitle;
+
+  /// No description provided for @licenseMitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'MIT License\nCopyright (c) 2026 SerjSivkov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.'**
+  String get licenseMitBody;
+
+  /// No description provided for @termsOfUseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get termsOfUseTitle;
+
+  /// No description provided for @termsOfUseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This project is for conveniently viewing your own zcode sessions. The link grants full remote-control access — do not share it with third parties or add someone else\'s links. The author is not responsible for how the app is used.'**
+  String get termsOfUseBody;
+
+  /// No description provided for @openSourceLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licenses'**
+  String get openSourceLicenses;
+
+  /// No description provided for @githubProject.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub project'**
+  String get githubProject;
+
+  /// No description provided for @donate.
+  ///
+  /// In en, this message translates to:
+  /// **'Donate'**
+  String get donate;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @checkingForUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get checkingForUpdates;
+
+  /// No description provided for @couldNotCheckForUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates'**
+  String get couldNotCheckForUpdates;
+
+  /// No description provided for @latestVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the latest version'**
+  String get latestVersion;
+
+  /// No description provided for @themeSystemDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get themeSystemDefault;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark theme'**
+  String get themeDark;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light theme'**
+  String get themeLight;
+
+  /// No description provided for @languageSystemDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get languageSystemDefault;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @languageRussian.
+  ///
+  /// In en, this message translates to:
+  /// **'Русский'**
+  String get languageRussian;
+
+  /// No description provided for @languageChinese.
+  ///
+  /// In en, this message translates to:
+  /// **'中文'**
+  String get languageChinese;
+
+  /// No description provided for @backTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get backTooltip;
+
+  /// No description provided for @remoteControlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ZCode remote control'**
+  String get remoteControlTitle;
+
+  /// No description provided for @relayWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting…'**
+  String get relayWaiting;
+
+  /// No description provided for @relayConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get relayConnecting;
+
+  /// No description provided for @relayAuthenticating.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticating…'**
+  String get relayAuthenticating;
+
+  /// No description provided for @relayDesktopOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop offline'**
+  String get relayDesktopOffline;
+
+  /// No description provided for @relayConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to this desktop window'**
+  String get relayConnected;
+
+  /// No description provided for @relayConnectionLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost'**
+  String get relayConnectionLost;
+
+  /// No description provided for @noConnectionToRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to the relay.'**
+  String get noConnectionToRelay;
+
+  /// No description provided for @reconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get reconnect;
+
+  /// No description provided for @desktopOfflineDataHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Device is on the relay, but the desktop is offline. Data will appear when zcode on the device is online.'**
+  String get desktopOfflineDataHint;
+
+  /// No description provided for @noWorkspacesOrTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No workspaces or tasks on this device.'**
+  String get noWorkspacesOrTasks;
+
+  /// No description provided for @liveInfoBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'This connection can view the projects, tasks, and sessions currently open on this device. If the QR code expires, return to desktop and connect again.'**
+  String get liveInfoBanner;
+
+  /// No description provided for @workspacesAndTasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspaces and tasks on this device'**
+  String get workspacesAndTasksTitle;
+
+  /// No description provided for @workspaceTaskSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{workspaceCount} workspaces · {taskCount} tasks'**
+  String workspaceTaskSummary(int workspaceCount, int taskCount);
+
+  /// No description provided for @collapseAllWorkspacesTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse all workspaces'**
+  String get collapseAllWorkspacesTooltip;
+
+  /// No description provided for @refreshWorkspacesTasksTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh workspaces and tasks'**
+  String get refreshWorkspacesTasksTooltip;
+
+  /// No description provided for @organizeTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Organize tasks'**
+  String get organizeTasks;
+
+  /// No description provided for @byWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'By workspace'**
+  String get byWorkspace;
+
+  /// No description provided for @timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get timeline;
+
+  /// No description provided for @sortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get sortBy;
+
+  /// No description provided for @sortCreatedTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Created time'**
+  String get sortCreatedTime;
+
+  /// No description provided for @sortUpdatedTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated time'**
+  String get sortUpdatedTime;
+
+  /// No description provided for @workspaceKindLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local'**
+  String get workspaceKindLocal;
+
+  /// No description provided for @tasksCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 task} other{{count} tasks}}'**
+  String tasksCount(int count);
+
+  /// No description provided for @noTasksInWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks in this workspace.'**
+  String get noTasksInWorkspace;
+
+  /// No description provided for @newChatComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating a new chat is coming soon.'**
+  String get newChatComingSoon;
+
+  /// No description provided for @untitledTask.
+  ///
+  /// In en, this message translates to:
+  /// **'(untitled)'**
+  String get untitledTask;
+
+  /// No description provided for @taskStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get taskStatusDone;
+
+  /// No description provided for @taskStatusError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get taskStatusError;
+
+  /// No description provided for @taskStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get taskStatusRunning;
+
+  /// No description provided for @taskStatusIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Idle'**
+  String get taskStatusIdle;
+
+  /// No description provided for @timelineToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get timelineToday;
+
+  /// No description provided for @timelineYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get timelineYesterday;
+
+  /// No description provided for @timelineLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week'**
+  String get timelineLastWeek;
+
+  /// No description provided for @timelineEarlierThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier this month'**
+  String get timelineEarlierThisMonth;
+
+  /// No description provided for @timelineOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Older'**
+  String get timelineOlder;
+
+  /// No description provided for @updatedUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated —'**
+  String get updatedUnknown;
+
+  /// No description provided for @updatedJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated just now'**
+  String get updatedJustNow;
+
+  /// No description provided for @updatedAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {age}'**
+  String updatedAge(String age);
+
+  /// No description provided for @ageUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'—'**
+  String get ageUnknown;
+
+  /// No description provided for @ageJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get ageJustNow;
+
+  /// No description provided for @ageMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m'**
+  String ageMinutes(int count);
+
+  /// No description provided for @ageHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h'**
+  String ageHours(int count);
+
+  /// No description provided for @ageDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d'**
+  String ageDays(int count);
+
+  /// No description provided for @ageMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}mo'**
+  String ageMonths(int count);
+
+  /// No description provided for @ageYears.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}y'**
+  String ageYears(int count);
+
+  /// No description provided for @openedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened {age}'**
+  String openedLabel(String age);
+
+  /// No description provided for @tokenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Token {age}'**
+  String tokenLabel(String age);
+
+  /// No description provided for @tokenMayBeExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Token may be expired'**
+  String get tokenMayBeExpired;
+
+  /// No description provided for @sessionActionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Session actions'**
+  String get sessionActionsTooltip;
+
+  /// No description provided for @openWebInterface.
+  ///
+  /// In en, this message translates to:
+  /// **'Open web interface'**
+  String get openWebInterface;
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @copyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get copyLink;
+
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// No description provided for @sessionSidLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'sid {shortSid}'**
+  String sessionSidLabel(String shortSid);
+
+  /// No description provided for @addSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add session'**
+  String get addSessionTitle;
+
+  /// No description provided for @addSessionDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a link like zcode.z.ai/remote/…. If a session with the same sid already exists, its token will be refreshed.'**
+  String get addSessionDescription;
+
+  /// No description provided for @pasteFromClipboardTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste from clipboard'**
+  String get pasteFromClipboardTooltip;
+
+  /// No description provided for @clearTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearTooltip;
+
+  /// No description provided for @scanQrCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get scanQrCode;
+
+  /// No description provided for @saveSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Save session'**
+  String get saveSession;
+
+  /// No description provided for @invalidZcodeLink.
+  ///
+  /// In en, this message translates to:
+  /// **'This does not look like a zcode link (missing sid).'**
+  String get invalidZcodeLink;
+
+  /// No description provided for @scanQrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR'**
+  String get scanQrTitle;
+
+  /// No description provided for @flashlightTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashlight'**
+  String get flashlightTooltip;
+
+  /// No description provided for @switchCameraTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch camera'**
+  String get switchCameraTooltip;
+
+  /// No description provided for @scanQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the zcode broadcast QR code on the device screen.'**
+  String get scanQrHint;
+
+  /// No description provided for @cameraPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'No camera access. Allow access in Settings to scan QR codes.'**
+  String get cameraPermissionDenied;
+
+  /// No description provided for @cameraUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera is not supported on this device.'**
+  String get cameraUnsupported;
+
+  /// No description provided for @cameraStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the camera: {errorCode}.'**
+  String cameraStartFailed(String errorCode);
+
+  /// No description provided for @refreshTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refreshTooltip;
+
+  /// No description provided for @backInSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Back in session'**
+  String get backInSession;
+
+  /// No description provided for @forward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get forward;
+
+  /// No description provided for @openInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get openInBrowser;
+
+  /// No description provided for @zoomOutTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get zoomOutTooltip;
+
+  /// No description provided for @zoomInTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get zoomInTooltip;
+
+  /// No description provided for @rotateScreenTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate screen'**
+  String get rotateScreenTooltip;
+
+  /// No description provided for @fullscreenTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Fullscreen'**
+  String get fullscreenTooltip;
+
+  /// No description provided for @failedToLoadSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load the session'**
+  String get failedToLoadSession;
+
+  /// No description provided for @tokenLikelyExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The token has likely expired. Copy a fresh link from the desktop and add the session again.'**
+  String get tokenLikelyExpired;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @openInBrowserShort.
+  ///
+  /// In en, this message translates to:
+  /// **'In browser'**
+  String get openInBrowserShort;
+
+  /// No description provided for @updateAvailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is available'**
+  String updateAvailableTitle(String version);
+
+  /// No description provided for @whatsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new:'**
+  String get whatsNew;
+
+  /// No description provided for @later.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get later;
+
+  /// No description provided for @openRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Open release'**
+  String get openRelease;
+
+  /// No description provided for @connectingToSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to session…'**
+  String get connectingToSession;
+
+  /// No description provided for @chatLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load chat.'**
+  String get chatLoadError;
+
+  /// No description provided for @noMessagesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet.'**
+  String get noMessagesYet;
+
+  /// No description provided for @jumpToLastMessageTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to latest message'**
+  String get jumpToLastMessageTooltip;
+
+  /// No description provided for @roleYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get roleYou;
+
+  /// No description provided for @roleAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent'**
+  String get roleAgent;
+
+  /// No description provided for @roleSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get roleSystem;
+
+  /// No description provided for @reasoningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reasoning'**
+  String get reasoningTitle;
+
+  /// No description provided for @outputTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'… (truncated)'**
+  String get outputTruncated;
+
+  /// No description provided for @agentWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent is working…'**
+  String get agentWorking;
+
+  /// No description provided for @changedFilesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 file changed} other{{count} files changed}}'**
+  String changedFilesCount(int count);
+
+  /// No description provided for @timeAgoNever.
+  ///
+  /// In en, this message translates to:
+  /// **'never'**
+  String get timeAgoNever;
+
+  /// No description provided for @timeAgoJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get timeAgoJustNow;
+
+  /// No description provided for @timeAgoMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 min ago} other{{count} min ago}}'**
+  String timeAgoMinutes(int count);
+
+  /// No description provided for @timeAgoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 h ago} other{{count} h ago}}'**
+  String timeAgoHours(int count);
+
+  /// No description provided for @timeAgoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 d ago} other{{count} d ago}}'**
+  String timeAgoDays(int count);
+
+  /// No description provided for @timeAgoWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 wk ago} other{{count} wk ago}}'**
+  String timeAgoWeeks(int count);
+
+  /// No description provided for @timeAgoMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 mo ago} other{{count} mo ago}}'**
+  String timeAgoMonths(int count);
+
+  /// No description provided for @timeAgoYears.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 y ago} other{{count} y ago}}'**
+  String timeAgoYears(int count);
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'ru', 'zh'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'ru':
+      return AppLocalizationsRu();
+    case 'zh':
+      return AppLocalizationsZh();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

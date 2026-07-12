@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/zcode_session.dart';
 import '../relay/live_monitor_cubit.dart';
 import '../relay/models/remote_task.dart';
@@ -117,6 +118,7 @@ class _RemoteHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
+    final l10n = AppLocalizations.of(context);
     return Container(
       decoration: BoxDecoration(
         color: colors.header,
@@ -129,7 +131,7 @@ class _RemoteHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           IconButton(
-            tooltip: 'Back',
+            tooltip: l10n.backTooltip,
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 32, height: 32),
@@ -154,7 +156,7 @@ class _RemoteHeader extends StatelessWidget {
                       height: 1.3,
                     ),
                     children: [
-                      const TextSpan(text: 'ZCode remote control'),
+                      TextSpan(text: l10n.remoteControlTitle),
                       if (deviceName.trim().isNotEmpty) ...[
                         TextSpan(
                           text: ' · ',
@@ -190,16 +192,17 @@ class _ConnectionSubtitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
+    final l10n = AppLocalizations.of(context);
     return BlocBuilder<LiveMonitorCubit, LiveMonitorState>(
       buildWhen: (a, b) => a.relayState != b.relayState,
       builder: (context, state) {
         final label = switch (state.relayState) {
-          RelayState.idle => 'Waiting…',
-          RelayState.connecting => 'Connecting…',
-          RelayState.authenticating => 'Authenticating…',
-          RelayState.waiting => 'Desktop offline',
-          RelayState.paired => 'Connected to this desktop window',
-          RelayState.failed => 'Connection lost',
+          RelayState.idle => l10n.relayWaiting,
+          RelayState.connecting => l10n.relayConnecting,
+          RelayState.authenticating => l10n.relayAuthenticating,
+          RelayState.waiting => l10n.relayDesktopOffline,
+          RelayState.paired => l10n.relayConnected,
+          RelayState.failed => l10n.relayConnectionLost,
         };
         return Text(
           label,
@@ -239,22 +242,21 @@ class _RemoteBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
+    final l10n = AppLocalizations.of(context);
     if (state.relayState == RelayState.failed && !state.hasData) {
       return _StatusMessage(
         icon: Icons.cloud_off_rounded,
-        text: state.error ?? 'No connection to the relay.',
-        actionLabel: 'Reconnect',
+        text: state.error ?? l10n.noConnectionToRelay,
+        actionLabel: l10n.reconnect,
         onAction: () => context.read<LiveMonitorCubit>().reconnect(),
       );
     }
 
     if (!state.hasData) {
       if (state.relayState == RelayState.waiting) {
-        return const _StatusMessage(
+        return _StatusMessage(
           icon: Icons.desktop_access_disabled_rounded,
-          text:
-              'Device is on the relay, but the desktop is offline. Data will '
-              'appear when zcode on the device is online.',
+          text: l10n.desktopOfflineDataHint,
         );
       }
       return Center(
@@ -298,27 +300,34 @@ class _RemoteBody extends StatelessWidget {
           const SizedBox(height: 12),
           if (byWorkspace)
             ..._workspaceChildren(
+              context: context,
               groups: groups,
               activeId: activeId,
             )
           else
-            ..._timelineChildren(tasks: tasks, activeId: activeId),
+            ..._timelineChildren(
+              context: context,
+              tasks: tasks,
+              activeId: activeId,
+            ),
         ],
       ),
     );
   }
 
   List<Widget> _workspaceChildren({
+    required BuildContext context,
     required List<WorkspaceGroup> groups,
     required String? activeId,
   }) {
+    final l10n = AppLocalizations.of(context);
     if (groups.isEmpty) {
-      return const [
+      return [
         Padding(
-          padding: EdgeInsets.symmetric(vertical: 48),
+          padding: const EdgeInsets.symmetric(vertical: 48),
           child: _StatusMessage(
             icon: Icons.inbox_rounded,
-            text: 'No workspaces or tasks on this device.',
+            text: l10n.noWorkspacesOrTasks,
           ),
         ),
       ];
@@ -338,16 +347,18 @@ class _RemoteBody extends StatelessWidget {
   }
 
   List<Widget> _timelineChildren({
+    required BuildContext context,
     required List<RemoteTask> tasks,
     required String? activeId,
   }) {
+    final l10n = AppLocalizations.of(context);
     if (tasks.isEmpty) {
-      return const [
+      return [
         Padding(
-          padding: EdgeInsets.symmetric(vertical: 48),
+          padding: const EdgeInsets.symmetric(vertical: 48),
           child: _StatusMessage(
             icon: Icons.inbox_rounded,
-            text: 'No workspaces or tasks on this device.',
+            text: l10n.noWorkspacesOrTasks,
           ),
         ),
       ];
@@ -372,6 +383,7 @@ class _InfoBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
+    final l10n = AppLocalizations.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
@@ -381,9 +393,7 @@ class _InfoBanner extends StatelessWidget {
         border: Border.all(color: colors.border),
       ),
       child: Text(
-        'This connection can view the projects, tasks, and sessions currently '
-        'open on this device. If the QR code expires, return to desktop and '
-        'connect again.',
+        l10n.liveInfoBanner,
         style: TextStyle(
           fontSize: 13,
           height: 1.45,
@@ -420,6 +430,7 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
+    final l10n = AppLocalizations.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -428,7 +439,7 @@ class _SectionHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Workspaces and tasks on this device',
+                l10n.workspacesAndTasksTitle,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -438,7 +449,7 @@ class _SectionHeader extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '$workspaceCount workspaces · $taskCount tasks',
+                l10n.workspaceTaskSummary(workspaceCount, taskCount),
                 style: TextStyle(
                   fontSize: 13,
                   color: colors.foregroundSubtle,
@@ -454,7 +465,7 @@ class _SectionHeader extends StatelessWidget {
           children: [
             if (showCollapseAll)
               _GhostIconButton(
-                tooltip: 'Collapse all workspaces',
+                tooltip: l10n.collapseAllWorkspacesTooltip,
                 icon: Icons.keyboard_double_arrow_up_rounded,
                 onPressed: onCollapseAll,
               ),
@@ -465,7 +476,7 @@ class _SectionHeader extends StatelessWidget {
               onSortByChanged: onSortByChanged,
             ),
             _GhostIconButton(
-              tooltip: 'Refresh workspaces and tasks',
+              tooltip: l10n.refreshWorkspacesTasksTooltip,
               icon: Icons.refresh_rounded,
               onPressed: onRefresh,
             ),
@@ -499,11 +510,12 @@ class _OrganizeMenuButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
+    final l10n = AppLocalizations.of(context);
     return SizedBox(
       width: 24,
       height: 24,
       child: PopupMenuButton<_OrganizeMenuAction>(
-        tooltip: 'Organize tasks',
+        tooltip: l10n.organizeTasks,
         offset: const Offset(0, 28),
         position: PopupMenuPosition.under,
         color: colors.menu,
@@ -527,36 +539,36 @@ class _OrganizeMenuButton extends StatelessWidget {
           }
         },
         itemBuilder: (context) => [
-          _menuLabel(context, 'Organize tasks'),
+          _menuLabel(context, l10n.organizeTasks),
           _radioItem(
             context,
             value: _OrganizeMenuAction.byWorkspace,
             checked: organizeMode == TaskOrganizeMode.byWorkspace,
             icon: Icons.folder_open_outlined,
-            label: 'By workspace',
+            label: l10n.byWorkspace,
           ),
           _radioItem(
             context,
             value: _OrganizeMenuAction.timeline,
             checked: organizeMode == TaskOrganizeMode.timeline,
             icon: Icons.schedule_rounded,
-            label: 'Timeline',
+            label: l10n.timeline,
           ),
           const PopupMenuDivider(height: 8),
-          _menuLabel(context, 'Sort by'),
+          _menuLabel(context, l10n.sortBy),
           _radioItem(
             context,
             value: _OrganizeMenuAction.sortCreated,
             checked: sortBy == TaskSortBy.created,
             icon: Icons.add_comment_outlined,
-            label: 'Created time',
+            label: l10n.sortCreatedTime,
           ),
           _radioItem(
             context,
             value: _OrganizeMenuAction.sortUpdated,
             checked: sortBy == TaskSortBy.updated,
             icon: Icons.mark_chat_read_outlined,
-            label: 'Updated time',
+            label: l10n.sortUpdatedTime,
           ),
         ],
         child: Icon(
@@ -677,9 +689,10 @@ class _WorkspaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
+    final l10n = AppLocalizations.of(context);
     final kind = group.kind.trim();
-    final kindLabel = kind.isEmpty
-        ? 'Local'
+    final kindLabel = kind.isEmpty || kind.toLowerCase() == 'local'
+        ? l10n.workspaceKindLocal
         : '${kind[0].toUpperCase()}${kind.substring(1).toLowerCase()}';
 
     return Container(
@@ -740,7 +753,7 @@ class _WorkspaceCard extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                updatedLabel(group.updatedAt),
+                                updatedLabel(l10n, group.updatedAt),
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: colors.foregroundSubtle,
@@ -755,7 +768,7 @@ class _WorkspaceCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              '${group.taskCount} tasks',
+                              l10n.tasksCount(group.taskCount),
                               style: TextStyle(
                                 fontSize: 13,
                                 color: colors.foregroundSubtle,
@@ -787,7 +800,7 @@ class _WorkspaceCard extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'No tasks in this workspace.',
+                    l10n.noTasksInWorkspace,
                     style: TextStyle(
                       fontSize: 13,
                       color: colors.foregroundSubtle,
@@ -878,6 +891,7 @@ class _NewChatButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
+    final l10n = AppLocalizations.of(context);
     return SizedBox(
       width: 24,
       height: 24,
@@ -886,9 +900,9 @@ class _NewChatButton extends StatelessWidget {
         child: InkWell(
           onTap: () {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Creating a new chat is coming soon.'),
-                duration: Duration(seconds: 2),
+              SnackBar(
+                content: Text(l10n.newChatComingSoon),
+                duration: const Duration(seconds: 2),
               ),
             );
           },
@@ -929,8 +943,9 @@ class _TaskRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
-    final title = task.title.isEmpty ? '(untitled)' : task.title;
-    final age = compactAgeLabel(taskSortTime(task, sortBy));
+    final l10n = AppLocalizations.of(context);
+    final title = task.title.isEmpty ? l10n.untitledTask : task.title;
+    final age = compactAgeLabel(l10n, taskSortTime(task, sortBy));
     final workspace = _workspaceDisplayName(task);
 
     return Padding(
@@ -1042,13 +1057,14 @@ class _TimelineBucketSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           child: Text(
-            bucket.label,
+            _timelineBucketLabel(l10n, bucket.kind),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
@@ -1079,6 +1095,19 @@ String _workspaceDisplayName(RemoteTask task) {
   return base.isEmpty ? task.workspacePath : base;
 }
 
+String _timelineBucketLabel(
+  AppLocalizations l10n,
+  TimelineBucketKind kind,
+) {
+  return switch (kind) {
+    TimelineBucketKind.today => l10n.timelineToday,
+    TimelineBucketKind.yesterday => l10n.timelineYesterday,
+    TimelineBucketKind.lastWeek => l10n.timelineLastWeek,
+    TimelineBucketKind.earlierThisMonth => l10n.timelineEarlierThisMonth,
+    TimelineBucketKind.older => l10n.timelineOlder,
+  };
+}
+
 class _TaskStatusBadge extends StatelessWidget {
   const _TaskStatusBadge({required this.status});
 
@@ -1087,6 +1116,7 @@ class _TaskStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
+    final l10n = AppLocalizations.of(context);
     final (Color bg, Color fg, Color border, IconData icon, String label) =
         switch (status) {
       TaskStatus.completed => (
@@ -1094,28 +1124,28 @@ class _TaskStatusBadge extends StatelessWidget {
           colors.successForeground,
           colors.successBorder,
           Icons.check_circle_outline,
-          'Done',
+          l10n.taskStatusDone,
         ),
       TaskStatus.error => (
           colors.destructive,
           colors.destructiveForeground,
           colors.destructiveBorder,
           Icons.error_outline,
-          'Error',
+          l10n.taskStatusError,
         ),
       TaskStatus.running => (
           colors.running,
           colors.runningForeground,
           colors.runningBorder,
           Icons.autorenew_rounded,
-          'Running',
+          l10n.taskStatusRunning,
         ),
       TaskStatus.unknown => (
           colors.surface,
           colors.foregroundSubtle,
           colors.border,
           Icons.circle_outlined,
-          'Idle',
+          l10n.taskStatusIdle,
         ),
     };
 

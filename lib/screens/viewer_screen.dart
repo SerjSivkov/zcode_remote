@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/zcode_session.dart';
 
 /// Embedded viewer for a single zcode remote session.
@@ -142,6 +143,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AppBar(
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,7 +161,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
       ),
       actions: [
         IconButton(
-          tooltip: 'Обновить',
+          tooltip: l10n.refreshTooltip,
           icon: const Icon(Icons.refresh_rounded),
           onPressed: _reload,
         ),
@@ -174,28 +176,28 @@ class _ViewerScreenState extends State<ViewerScreen> {
                 _controller.goForward();
             }
           },
-          itemBuilder: (context) => const [
+          itemBuilder: (context) => [
             PopupMenuItem(
               value: 'back',
               child: ListTile(
-                leading: Icon(Icons.arrow_back_rounded),
-                title: Text('Назад в сессии'),
+                leading: const Icon(Icons.arrow_back_rounded),
+                title: Text(l10n.backInSession),
                 contentPadding: EdgeInsets.zero,
               ),
             ),
             PopupMenuItem(
               value: 'forward',
               child: ListTile(
-                leading: Icon(Icons.arrow_forward_rounded),
-                title: Text('Вперёд'),
+                leading: const Icon(Icons.arrow_forward_rounded),
+                title: Text(l10n.forward),
                 contentPadding: EdgeInsets.zero,
               ),
             ),
             PopupMenuItem(
               value: 'external',
               child: ListTile(
-                leading: Icon(Icons.open_in_browser_rounded),
-                title: Text('Открыть в браузере'),
+                leading: const Icon(Icons.open_in_browser_rounded),
+                title: Text(l10n.openInBrowser),
                 contentPadding: EdgeInsets.zero,
               ),
             ),
@@ -260,6 +262,7 @@ class _ViewerToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return BottomAppBar(
       height: 60,
       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -267,7 +270,7 @@ class _ViewerToolbar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           IconButton(
-            tooltip: 'Уменьшить',
+            tooltip: l10n.zoomOutTooltip,
             icon: const Icon(Icons.zoom_out_rounded),
             onPressed: onZoomOut,
           ),
@@ -283,17 +286,17 @@ class _ViewerToolbar extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Увеличить',
+            tooltip: l10n.zoomInTooltip,
             icon: const Icon(Icons.zoom_in_rounded),
             onPressed: onZoomIn,
           ),
           IconButton(
-            tooltip: 'Повернуть экран',
+            tooltip: l10n.rotateScreenTooltip,
             icon: const Icon(Icons.screen_rotation_rounded),
             onPressed: onRotate,
           ),
           IconButton(
-            tooltip: 'Полный экран',
+            tooltip: l10n.fullscreenTooltip,
             icon: const Icon(Icons.fullscreen_rounded),
             onPressed: onFullscreen,
           ),
@@ -319,6 +322,7 @@ class _ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Container(
       color: theme.colorScheme.surface,
       child: Center(
@@ -330,14 +334,13 @@ class _ErrorView extends StatelessWidget {
               Icon(Icons.cloud_off_rounded,
                   size: 64, color: theme.colorScheme.error),
               const SizedBox(height: 16),
-              Text('Не удалось загрузить сессию',
+              Text(l10n.failedToLoadSession,
                   style: theme.textTheme.titleLarge,
                   textAlign: TextAlign.center),
               const SizedBox(height: 8),
               if (isLikelyExpired)
                 Text(
-                  'Токен ссылки, скорее всего, истёк. Вернитесь назад и '
-                  'вставьте свежую ссылку с тем же sid — токен обновится.',
+                  l10n.tokenLikelyExpired,
                   style: theme.textTheme.bodyMedium,
                   textAlign: TextAlign.center,
                 ),
@@ -359,12 +362,12 @@ class _ErrorView extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: onReload,
                     icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Повторить'),
+                    label: Text(l10n.retry),
                   ),
                   OutlinedButton.icon(
                     onPressed: onExternal,
                     icon: const Icon(Icons.open_in_browser_rounded),
-                    label: const Text('В браузере'),
+                    label: Text(l10n.openInBrowserShort),
                   ),
                 ],
               ),

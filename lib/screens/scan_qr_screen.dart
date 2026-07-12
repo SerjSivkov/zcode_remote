@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/zcode_session.dart';
 
 /// Full-screen camera scanner for the session QR code shown by the desktop
@@ -50,20 +51,21 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text('Сканировать QR'),
+        title: Text(l10n.scanQrTitle),
         actions: [
           IconButton(
-            tooltip: 'Вспышка',
+            tooltip: l10n.flashlightTooltip,
             icon: const Icon(Icons.flashlight_on_rounded),
             onPressed: () => _controller.toggleTorch(),
           ),
           IconButton(
-            tooltip: 'Сменить камеру',
+            tooltip: l10n.switchCameraTooltip,
             icon: const Icon(Icons.cameraswitch_rounded),
             onPressed: () => _controller.switchCamera(),
           ),
@@ -114,12 +116,13 @@ class _ScannerHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(
         padding: const EdgeInsets.only(bottom: 48, left: 32, right: 32),
         child: Text(
-          'Наведите камеру на QR-код трансляции zcode на экране устройства.',
+          l10n.scanQrHint,
           textAlign: TextAlign.center,
           style: Theme.of(context)
               .textTheme
@@ -138,13 +141,12 @@ class _ScannerError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final message = switch (error.errorCode) {
       MobileScannerErrorCode.permissionDenied =>
-        'Нет доступа к камере. Разрешите доступ в настройках, чтобы '
-            'сканировать QR-код.',
-      MobileScannerErrorCode.unsupported =>
-        'Камера не поддерживается на этом устройстве.',
-      _ => 'Не удалось запустить камеру: ${error.errorCode.name}.',
+        l10n.cameraPermissionDenied,
+      MobileScannerErrorCode.unsupported => l10n.cameraUnsupported,
+      _ => l10n.cameraStartFailed(error.errorCode.name),
     };
     return Center(
       child: Padding(

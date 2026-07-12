@@ -1,0 +1,595 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Russian (`ru`).
+class AppLocalizationsRu extends AppLocalizations {
+  AppLocalizationsRu([String locale = 'ru']) : super(locale);
+
+  @override
+  String get appTitle => 'ZCode Remote';
+
+  @override
+  String get savedRemoteSessions => 'Сохранённые удалённые сессии';
+
+  @override
+  String get aboutTooltip => 'О приложении';
+
+  @override
+  String get chooseThemeTooltip => 'Выбрать тему';
+
+  @override
+  String get chooseLanguageTooltip => 'Выбрать язык';
+
+  @override
+  String get addSession => 'Добавить сессию';
+
+  @override
+  String get sessionsInfoBanner =>
+      'Вставьте ссылку remote zcode с рабочего стола, чтобы отслеживать воркспейсы и задачи. Если QR-код или токен истекли — скопируйте свежую ссылку и добавьте снова.';
+
+  @override
+  String get sessionsOnThisDevice => 'Сессии на этом устройстве';
+
+  @override
+  String sessionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count сессии',
+      many: '$count сессий',
+      few: '$count сессии',
+      one: '1 сессия',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noSavedSessions => 'Нет сохранённых сессий';
+
+  @override
+  String get emptyStateHint =>
+      'Скопируйте ссылку трансляции из zcode на компьютере и вставьте её здесь.';
+
+  @override
+  String get sessionAdded => 'Сессия добавлена';
+
+  @override
+  String get sessionTokenRefreshed => 'Токен сессии обновлён';
+
+  @override
+  String get couldNotParseLink => 'Не удалось разобрать ссылку';
+
+  @override
+  String get sessionName => 'Имя сессии';
+
+  @override
+  String get reset => 'Сбросить';
+
+  @override
+  String get cancel => 'Отмена';
+
+  @override
+  String get save => 'Сохранить';
+
+  @override
+  String get linkCopied => 'Ссылка скопирована';
+
+  @override
+  String shareSubject(String name) {
+    return 'zcode: $name';
+  }
+
+  @override
+  String get deleteSessionTitle => 'Удалить сессию?';
+
+  @override
+  String deleteSessionBody(String name) {
+    return 'Сессия «$name» будет удалена из списка. Это не влияет на сессию на устройстве.';
+  }
+
+  @override
+  String get delete => 'Удалить';
+
+  @override
+  String get aboutTitle => 'О приложении';
+
+  @override
+  String versionLabel(String version) {
+    return 'Версия $version';
+  }
+
+  @override
+  String get aboutDescription =>
+      'Удобный просмотрщик сессий zcode, транслируемых с устройства. Открывайте сессию во встроенном браузере с масштабом, полноэкранным режимом и обновлением — или используйте нативный Live-монитор.';
+
+  @override
+  String get checkForUpdates => 'Проверить обновления';
+
+  @override
+  String get licenseTitle => 'Лицензия';
+
+  @override
+  String get licenseMitBody =>
+      'MIT License\nCopyright (c) 2026 SerjSivkov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.';
+
+  @override
+  String get termsOfUseTitle => 'Условия использования';
+
+  @override
+  String get termsOfUseBody =>
+      'Проект предназначен для удобного просмотра ваших собственных сессий zcode. Ссылка даёт полный доступ к удалённому управлению — не передавайте её третьим лицам и не добавляйте чужие ссылки. Автор не несёт ответственности за использование приложения.';
+
+  @override
+  String get openSourceLicenses => 'Лицензии открытого ПО';
+
+  @override
+  String get githubProject => 'Проект на GitHub';
+
+  @override
+  String get donate => 'Пожертвовать';
+
+  @override
+  String get close => 'Закрыть';
+
+  @override
+  String get checkingForUpdates => 'Проверка обновлений…';
+
+  @override
+  String get couldNotCheckForUpdates => 'Не удалось проверить обновления';
+
+  @override
+  String get latestVersion => 'У вас актуальная версия';
+
+  @override
+  String get themeSystemDefault => 'Как в системе';
+
+  @override
+  String get themeDark => 'Тёмная тема';
+
+  @override
+  String get themeLight => 'Светлая тема';
+
+  @override
+  String get languageSystemDefault => 'Как в системе';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageRussian => 'Русский';
+
+  @override
+  String get languageChinese => '中文';
+
+  @override
+  String get backTooltip => 'Назад';
+
+  @override
+  String get remoteControlTitle => 'ZCode remote control';
+
+  @override
+  String get relayWaiting => 'Ожидание…';
+
+  @override
+  String get relayConnecting => 'Подключение…';
+
+  @override
+  String get relayAuthenticating => 'Аутентификация…';
+
+  @override
+  String get relayDesktopOffline => 'Десктоп офлайн';
+
+  @override
+  String get relayConnected => 'Подключено к этому окну на десктопе';
+
+  @override
+  String get relayConnectionLost => 'Соединение потеряно';
+
+  @override
+  String get noConnectionToRelay => 'Нет соединения с relay.';
+
+  @override
+  String get reconnect => 'Переподключить';
+
+  @override
+  String get desktopOfflineDataHint =>
+      'Устройство на relay, но десктоп офлайн. Данные появятся, когда zcode на устройстве будет онлайн.';
+
+  @override
+  String get noWorkspacesOrTasks =>
+      'Нет воркспейсов или задач на этом устройстве.';
+
+  @override
+  String get liveInfoBanner =>
+      'Это подключение может просматривать проекты, задачи и сессии, открытые на устройстве. Если QR-код истечёт, вернитесь на десктоп и подключитесь снова.';
+
+  @override
+  String get workspacesAndTasksTitle =>
+      'Воркспейсы и задачи на этом устройстве';
+
+  @override
+  String workspaceTaskSummary(int workspaceCount, int taskCount) {
+    return '$workspaceCount воркспейсов · $taskCount задач';
+  }
+
+  @override
+  String get collapseAllWorkspacesTooltip => 'Свернуть все воркспейсы';
+
+  @override
+  String get refreshWorkspacesTasksTooltip => 'Обновить воркспейсы и задачи';
+
+  @override
+  String get organizeTasks => 'Организация задач';
+
+  @override
+  String get byWorkspace => 'По воркспейсу';
+
+  @override
+  String get timeline => 'Таймлайн';
+
+  @override
+  String get sortBy => 'Сортировка';
+
+  @override
+  String get sortCreatedTime => 'Время создания';
+
+  @override
+  String get sortUpdatedTime => 'Время обновления';
+
+  @override
+  String get workspaceKindLocal => 'Local';
+
+  @override
+  String tasksCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count задачи',
+      many: '$count задач',
+      few: '$count задачи',
+      one: '1 задача',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noTasksInWorkspace => 'В этом воркспейсе нет задач.';
+
+  @override
+  String get newChatComingSoon => 'Создание нового чата скоро будет доступно.';
+
+  @override
+  String get untitledTask => '(без названия)';
+
+  @override
+  String get taskStatusDone => 'Готово';
+
+  @override
+  String get taskStatusError => 'Ошибка';
+
+  @override
+  String get taskStatusRunning => 'Работает';
+
+  @override
+  String get taskStatusIdle => 'Ожидание';
+
+  @override
+  String get timelineToday => 'Сегодня';
+
+  @override
+  String get timelineYesterday => 'Вчера';
+
+  @override
+  String get timelineLastWeek => 'На прошлой неделе';
+
+  @override
+  String get timelineEarlierThisMonth => 'Ранее в этом месяце';
+
+  @override
+  String get timelineOlder => 'Ранее';
+
+  @override
+  String get updatedUnknown => 'Обновлено —';
+
+  @override
+  String get updatedJustNow => 'Обновлено только что';
+
+  @override
+  String updatedAge(String age) {
+    return 'Обновлено $age';
+  }
+
+  @override
+  String get ageUnknown => '—';
+
+  @override
+  String get ageJustNow => 'только что';
+
+  @override
+  String ageMinutes(int count) {
+    return '$countм';
+  }
+
+  @override
+  String ageHours(int count) {
+    return '$countч';
+  }
+
+  @override
+  String ageDays(int count) {
+    return '$countд';
+  }
+
+  @override
+  String ageMonths(int count) {
+    return '$countмес';
+  }
+
+  @override
+  String ageYears(int count) {
+    return '$countг';
+  }
+
+  @override
+  String openedLabel(String age) {
+    return 'Открыто $age';
+  }
+
+  @override
+  String tokenLabel(String age) {
+    return 'Токен $age';
+  }
+
+  @override
+  String get tokenMayBeExpired => 'Токен мог истечь';
+
+  @override
+  String get sessionActionsTooltip => 'Действия с сессией';
+
+  @override
+  String get openWebInterface => 'Открыть веб-интерфейс';
+
+  @override
+  String get rename => 'Переименовать';
+
+  @override
+  String get copyLink => 'Копировать ссылку';
+
+  @override
+  String get share => 'Поделиться';
+
+  @override
+  String sessionSidLabel(String shortSid) {
+    return 'sid $shortSid';
+  }
+
+  @override
+  String get addSessionTitle => 'Добавить сессию';
+
+  @override
+  String get addSessionDescription =>
+      'Вставьте ссылку вида zcode.z.ai/remote/…. Если сессия с таким sid уже есть — токен обновится.';
+
+  @override
+  String get pasteFromClipboardTooltip => 'Вставить из буфера';
+
+  @override
+  String get clearTooltip => 'Очистить';
+
+  @override
+  String get scanQrCode => 'Сканировать QR-код';
+
+  @override
+  String get saveSession => 'Сохранить сессию';
+
+  @override
+  String get invalidZcodeLink =>
+      'Не похоже на ссылку zcode (нет параметра sid).';
+
+  @override
+  String get scanQrTitle => 'Сканировать QR';
+
+  @override
+  String get flashlightTooltip => 'Вспышка';
+
+  @override
+  String get switchCameraTooltip => 'Сменить камеру';
+
+  @override
+  String get scanQrHint =>
+      'Наведите камеру на QR-код трансляции zcode на экране устройства.';
+
+  @override
+  String get cameraPermissionDenied =>
+      'Нет доступа к камере. Разрешите доступ в настройках, чтобы сканировать QR-код.';
+
+  @override
+  String get cameraUnsupported =>
+      'Камера не поддерживается на этом устройстве.';
+
+  @override
+  String cameraStartFailed(String errorCode) {
+    return 'Не удалось запустить камеру: $errorCode.';
+  }
+
+  @override
+  String get refreshTooltip => 'Обновить';
+
+  @override
+  String get backInSession => 'Назад в сессии';
+
+  @override
+  String get forward => 'Вперёд';
+
+  @override
+  String get openInBrowser => 'Открыть в браузере';
+
+  @override
+  String get zoomOutTooltip => 'Уменьшить';
+
+  @override
+  String get zoomInTooltip => 'Увеличить';
+
+  @override
+  String get rotateScreenTooltip => 'Повернуть экран';
+
+  @override
+  String get fullscreenTooltip => 'Полный экран';
+
+  @override
+  String get failedToLoadSession => 'Не удалось загрузить сессию';
+
+  @override
+  String get tokenLikelyExpired =>
+      'Токен, скорее всего, истёк. Скопируйте свежую ссылку с десктопа и добавьте сессию снова.';
+
+  @override
+  String get retry => 'Повторить';
+
+  @override
+  String get openInBrowserShort => 'В браузере';
+
+  @override
+  String updateAvailableTitle(String version) {
+    return 'Доступна версия $version';
+  }
+
+  @override
+  String get whatsNew => 'Что нового:';
+
+  @override
+  String get later => 'Позже';
+
+  @override
+  String get openRelease => 'Открыть релиз';
+
+  @override
+  String get connectingToSession => 'Подключение к сессии…';
+
+  @override
+  String get chatLoadError => 'Ошибка загрузки чата.';
+
+  @override
+  String get noMessagesYet => 'Сообщений пока нет.';
+
+  @override
+  String get jumpToLastMessageTooltip => 'К последнему сообщению';
+
+  @override
+  String get roleYou => 'Вы';
+
+  @override
+  String get roleAgent => 'Агент';
+
+  @override
+  String get roleSystem => 'Система';
+
+  @override
+  String get reasoningTitle => 'Размышления';
+
+  @override
+  String get outputTruncated => '… (обрезано)';
+
+  @override
+  String get agentWorking => 'Агент работает…';
+
+  @override
+  String changedFilesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count файла изменено',
+      many: '$count файлов изменено',
+      few: '$count файла изменено',
+      one: '1 файл изменён',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get timeAgoNever => 'никогда';
+
+  @override
+  String get timeAgoJustNow => 'только что';
+
+  @override
+  String timeAgoMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count мин назад',
+      many: '$count мин назад',
+      few: '$count мин назад',
+      one: '1 мин назад',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ч назад',
+      many: '$count ч назад',
+      few: '$count ч назад',
+      one: '1 ч назад',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count дн назад',
+      many: '$count дн назад',
+      few: '$count дн назад',
+      one: '1 дн назад',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count нед назад',
+      many: '$count нед назад',
+      few: '$count нед назад',
+      one: '1 нед назад',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count мес назад',
+      many: '$count мес назад',
+      few: '$count мес назад',
+      one: '1 мес назад',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count г назад',
+      many: '$count г назад',
+      few: '$count г назад',
+      one: '1 г назад',
+    );
+    return '$_temp0';
+  }
+}

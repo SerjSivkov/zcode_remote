@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cubit/sessions_cubit.dart';
 import 'data/session_repository.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/locale_controller.dart';
 import 'screens/sessions_screen.dart';
 import 'theme/theme_controller.dart';
 import 'theme/zai_colors.dart';
@@ -15,11 +18,13 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final repository = SessionRepository(prefs);
   final themeController = ThemeController.create(prefs);
+  final localeController = LocaleController.create(prefs);
   runApp(
     ZcodeRemoteApp(
       repository: repository,
       prefs: prefs,
       themeController: themeController,
+      localeController: localeController,
     ),
   );
 }
@@ -30,17 +35,21 @@ class ZcodeRemoteApp extends StatefulWidget {
     required this.repository,
     required this.prefs,
     required this.themeController,
+    required this.localeController,
   });
 
   final SessionRepository repository;
   final SharedPreferences prefs;
   final ThemeController themeController;
+  final LocaleController localeController;
 
   @override
   State<ZcodeRemoteApp> createState() => _ZcodeRemoteAppState();
 }
 
 class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   void initState() {
     super.initState();
@@ -49,10 +58,11 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
 
   Future<void> _checkForUpdate() async {
     final result = await checkForUpdateWithCache(widget.prefs);
-    if (!mounted) return;
+    final navContext = _navigatorKey.currentContext;
+    if (navContext == null || !navContext.mounted) return;
     if (result.info != null) {
       showDialog(
-        context: context,
+        context: navContext,
         builder: (_) => UpdateDialog(update: result.info!),
       );
     }
@@ -63,15 +73,31 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
     return BlocProvider(
       create: (_) => SessionsCubit(widget.repository)..loadSessions(),
       child: ListenableBuilder(
-        listenable: widget.themeController,
+        listenable: Listenable.merge([
+          widget.themeController,
+          widget.localeController,
+        ]),
         builder: (context, _) {
           return MaterialApp(
-            title: 'ZCode Remote',
+            navigatorKey: _navigatorKey,
+            onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
             debugShowCheckedModeBanner: false,
             theme: ZaiColors.lightTheme(),
             darkTheme: ZaiColors.darkTheme(),
             themeMode: widget.themeController.themeMode,
-            home: SessionsScreen(themeController: widget.themeController),
+            locale: widget.localeController.locale,
+            supportedLocales: LocaleController.supportedLocales,
+            localeResolutionCallback: LocaleController.resolve,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: SessionsScreen(
+              themeController: widget.themeController,
+              localeController: widget.localeController,
+            ),
           );
         },
       ),

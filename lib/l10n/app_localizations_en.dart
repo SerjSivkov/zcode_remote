@@ -1,0 +1,574 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'ZCode Remote';
+
+  @override
+  String get savedRemoteSessions => 'Saved remote sessions';
+
+  @override
+  String get aboutTooltip => 'About';
+
+  @override
+  String get chooseThemeTooltip => 'Choose theme';
+
+  @override
+  String get chooseLanguageTooltip => 'Choose language';
+
+  @override
+  String get addSession => 'Add session';
+
+  @override
+  String get sessionsInfoBanner =>
+      'Paste a zcode remote link from your desktop to monitor workspaces and tasks. If the QR code or token expires, copy a fresh link and add it again.';
+
+  @override
+  String get sessionsOnThisDevice => 'Sessions on this device';
+
+  @override
+  String sessionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions',
+      one: '1 session',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noSavedSessions => 'No saved sessions';
+
+  @override
+  String get emptyStateHint =>
+      'Copy a broadcast link from zcode on your desktop and paste it here.';
+
+  @override
+  String get sessionAdded => 'Session added';
+
+  @override
+  String get sessionTokenRefreshed => 'Session token refreshed';
+
+  @override
+  String get couldNotParseLink => 'Could not parse the link';
+
+  @override
+  String get sessionName => 'Session name';
+
+  @override
+  String get reset => 'Reset';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get linkCopied => 'Link copied';
+
+  @override
+  String shareSubject(String name) {
+    return 'zcode: $name';
+  }
+
+  @override
+  String get deleteSessionTitle => 'Delete session?';
+
+  @override
+  String deleteSessionBody(String name) {
+    return 'Session «$name» will be removed from the list. This does not affect the session on the device.';
+  }
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get aboutTitle => 'About';
+
+  @override
+  String versionLabel(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get aboutDescription =>
+      'Convenient viewer for zcode sessions streamed from a device. Open a session in the built-in browser with zoom, fullscreen, and refresh — or use the native Live monitor.';
+
+  @override
+  String get checkForUpdates => 'Check for updates';
+
+  @override
+  String get licenseTitle => 'License';
+
+  @override
+  String get licenseMitBody =>
+      'MIT License\nCopyright (c) 2026 SerjSivkov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.';
+
+  @override
+  String get termsOfUseTitle => 'Terms of use';
+
+  @override
+  String get termsOfUseBody =>
+      'This project is for conveniently viewing your own zcode sessions. The link grants full remote-control access — do not share it with third parties or add someone else\'s links. The author is not responsible for how the app is used.';
+
+  @override
+  String get openSourceLicenses => 'Open-source licenses';
+
+  @override
+  String get githubProject => 'GitHub project';
+
+  @override
+  String get donate => 'Donate';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get checkingForUpdates => 'Checking for updates…';
+
+  @override
+  String get couldNotCheckForUpdates => 'Could not check for updates';
+
+  @override
+  String get latestVersion => 'You have the latest version';
+
+  @override
+  String get themeSystemDefault => 'System default';
+
+  @override
+  String get themeDark => 'Dark theme';
+
+  @override
+  String get themeLight => 'Light theme';
+
+  @override
+  String get languageSystemDefault => 'System default';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageRussian => 'Русский';
+
+  @override
+  String get languageChinese => '中文';
+
+  @override
+  String get backTooltip => 'Back';
+
+  @override
+  String get remoteControlTitle => 'ZCode remote control';
+
+  @override
+  String get relayWaiting => 'Waiting…';
+
+  @override
+  String get relayConnecting => 'Connecting…';
+
+  @override
+  String get relayAuthenticating => 'Authenticating…';
+
+  @override
+  String get relayDesktopOffline => 'Desktop offline';
+
+  @override
+  String get relayConnected => 'Connected to this desktop window';
+
+  @override
+  String get relayConnectionLost => 'Connection lost';
+
+  @override
+  String get noConnectionToRelay => 'No connection to the relay.';
+
+  @override
+  String get reconnect => 'Reconnect';
+
+  @override
+  String get desktopOfflineDataHint =>
+      'Device is on the relay, but the desktop is offline. Data will appear when zcode on the device is online.';
+
+  @override
+  String get noWorkspacesOrTasks => 'No workspaces or tasks on this device.';
+
+  @override
+  String get liveInfoBanner =>
+      'This connection can view the projects, tasks, and sessions currently open on this device. If the QR code expires, return to desktop and connect again.';
+
+  @override
+  String get workspacesAndTasksTitle => 'Workspaces and tasks on this device';
+
+  @override
+  String workspaceTaskSummary(int workspaceCount, int taskCount) {
+    return '$workspaceCount workspaces · $taskCount tasks';
+  }
+
+  @override
+  String get collapseAllWorkspacesTooltip => 'Collapse all workspaces';
+
+  @override
+  String get refreshWorkspacesTasksTooltip => 'Refresh workspaces and tasks';
+
+  @override
+  String get organizeTasks => 'Organize tasks';
+
+  @override
+  String get byWorkspace => 'By workspace';
+
+  @override
+  String get timeline => 'Timeline';
+
+  @override
+  String get sortBy => 'Sort by';
+
+  @override
+  String get sortCreatedTime => 'Created time';
+
+  @override
+  String get sortUpdatedTime => 'Updated time';
+
+  @override
+  String get workspaceKindLocal => 'Local';
+
+  @override
+  String tasksCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks',
+      one: '1 task',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noTasksInWorkspace => 'No tasks in this workspace.';
+
+  @override
+  String get newChatComingSoon => 'Creating a new chat is coming soon.';
+
+  @override
+  String get untitledTask => '(untitled)';
+
+  @override
+  String get taskStatusDone => 'Done';
+
+  @override
+  String get taskStatusError => 'Error';
+
+  @override
+  String get taskStatusRunning => 'Running';
+
+  @override
+  String get taskStatusIdle => 'Idle';
+
+  @override
+  String get timelineToday => 'Today';
+
+  @override
+  String get timelineYesterday => 'Yesterday';
+
+  @override
+  String get timelineLastWeek => 'Last week';
+
+  @override
+  String get timelineEarlierThisMonth => 'Earlier this month';
+
+  @override
+  String get timelineOlder => 'Older';
+
+  @override
+  String get updatedUnknown => 'Updated —';
+
+  @override
+  String get updatedJustNow => 'Updated just now';
+
+  @override
+  String updatedAge(String age) {
+    return 'Updated $age';
+  }
+
+  @override
+  String get ageUnknown => '—';
+
+  @override
+  String get ageJustNow => 'just now';
+
+  @override
+  String ageMinutes(int count) {
+    return '${count}m';
+  }
+
+  @override
+  String ageHours(int count) {
+    return '${count}h';
+  }
+
+  @override
+  String ageDays(int count) {
+    return '${count}d';
+  }
+
+  @override
+  String ageMonths(int count) {
+    return '${count}mo';
+  }
+
+  @override
+  String ageYears(int count) {
+    return '${count}y';
+  }
+
+  @override
+  String openedLabel(String age) {
+    return 'Opened $age';
+  }
+
+  @override
+  String tokenLabel(String age) {
+    return 'Token $age';
+  }
+
+  @override
+  String get tokenMayBeExpired => 'Token may be expired';
+
+  @override
+  String get sessionActionsTooltip => 'Session actions';
+
+  @override
+  String get openWebInterface => 'Open web interface';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get copyLink => 'Copy link';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String sessionSidLabel(String shortSid) {
+    return 'sid $shortSid';
+  }
+
+  @override
+  String get addSessionTitle => 'Add session';
+
+  @override
+  String get addSessionDescription =>
+      'Paste a link like zcode.z.ai/remote/…. If a session with the same sid already exists, its token will be refreshed.';
+
+  @override
+  String get pasteFromClipboardTooltip => 'Paste from clipboard';
+
+  @override
+  String get clearTooltip => 'Clear';
+
+  @override
+  String get scanQrCode => 'Scan QR code';
+
+  @override
+  String get saveSession => 'Save session';
+
+  @override
+  String get invalidZcodeLink =>
+      'This does not look like a zcode link (missing sid).';
+
+  @override
+  String get scanQrTitle => 'Scan QR';
+
+  @override
+  String get flashlightTooltip => 'Flashlight';
+
+  @override
+  String get switchCameraTooltip => 'Switch camera';
+
+  @override
+  String get scanQrHint =>
+      'Point the camera at the zcode broadcast QR code on the device screen.';
+
+  @override
+  String get cameraPermissionDenied =>
+      'No camera access. Allow access in Settings to scan QR codes.';
+
+  @override
+  String get cameraUnsupported => 'Camera is not supported on this device.';
+
+  @override
+  String cameraStartFailed(String errorCode) {
+    return 'Could not start the camera: $errorCode.';
+  }
+
+  @override
+  String get refreshTooltip => 'Refresh';
+
+  @override
+  String get backInSession => 'Back in session';
+
+  @override
+  String get forward => 'Forward';
+
+  @override
+  String get openInBrowser => 'Open in browser';
+
+  @override
+  String get zoomOutTooltip => 'Zoom out';
+
+  @override
+  String get zoomInTooltip => 'Zoom in';
+
+  @override
+  String get rotateScreenTooltip => 'Rotate screen';
+
+  @override
+  String get fullscreenTooltip => 'Fullscreen';
+
+  @override
+  String get failedToLoadSession => 'Failed to load the session';
+
+  @override
+  String get tokenLikelyExpired =>
+      'The token has likely expired. Copy a fresh link from the desktop and add the session again.';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get openInBrowserShort => 'In browser';
+
+  @override
+  String updateAvailableTitle(String version) {
+    return 'Version $version is available';
+  }
+
+  @override
+  String get whatsNew => 'What\'s new:';
+
+  @override
+  String get later => 'Later';
+
+  @override
+  String get openRelease => 'Open release';
+
+  @override
+  String get connectingToSession => 'Connecting to session…';
+
+  @override
+  String get chatLoadError => 'Failed to load chat.';
+
+  @override
+  String get noMessagesYet => 'No messages yet.';
+
+  @override
+  String get jumpToLastMessageTooltip => 'Jump to latest message';
+
+  @override
+  String get roleYou => 'You';
+
+  @override
+  String get roleAgent => 'Agent';
+
+  @override
+  String get roleSystem => 'System';
+
+  @override
+  String get reasoningTitle => 'Reasoning';
+
+  @override
+  String get outputTruncated => '… (truncated)';
+
+  @override
+  String get agentWorking => 'Agent is working…';
+
+  @override
+  String changedFilesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files changed',
+      one: '1 file changed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get timeAgoNever => 'never';
+
+  @override
+  String get timeAgoJustNow => 'just now';
+
+  @override
+  String timeAgoMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count min ago',
+      one: '1 min ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count h ago',
+      one: '1 h ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count d ago',
+      one: '1 d ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wk ago',
+      one: '1 wk ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mo ago',
+      one: '1 mo ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count y ago',
+      one: '1 y ago',
+    );
+    return '$_temp0';
+  }
+}

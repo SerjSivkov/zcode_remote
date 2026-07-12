@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../l10n/app_localizations.dart';
 import '../relay/chat_cubit.dart';
 import '../relay/models/chat_message.dart';
 import '../relay/models/remote_task.dart';
@@ -33,7 +34,8 @@ class _ChatView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final title = task.title.isEmpty ? '(без названия)' : task.title;
+    final l10n = AppLocalizations.of(context);
+    final title = task.title.isEmpty ? l10n.untitledTask : task.title;
 
     return Scaffold(
       appBar: AppBar(
@@ -55,7 +57,7 @@ class _ChatView extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            tooltip: 'Обновить',
+            tooltip: l10n.refreshTooltip,
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => context.read<ChatCubit>().refresh(),
           ),
@@ -75,29 +77,30 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     switch (state.status) {
       case ChatStatus.connecting:
       case ChatStatus.waitingBridge:
-        return const _Centered(
+        return _Centered(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 12),
-              Text('Подключение к сессии…'),
+              const CircularProgressIndicator(),
+              const SizedBox(height: 12),
+              Text(l10n.connectingToSession),
             ],
           ),
         );
       case ChatStatus.error:
         return _Centered(
           child: Text(
-            state.error ?? 'Ошибка загрузки чата.',
+            state.error ?? l10n.chatLoadError,
             textAlign: TextAlign.center,
           ),
         );
       case ChatStatus.live:
         if (state.messages.isEmpty) {
-          return const _Centered(child: Text('Сообщений пока нет.'));
+          return _Centered(child: Text(l10n.noMessagesYet));
         }
         return _MessageList(
           messages: state.messages,
@@ -177,6 +180,7 @@ class _MessageListState extends State<_MessageList> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final messages = widget.messages;
     final isRunning = widget.isRunning;
 
@@ -200,7 +204,7 @@ class _MessageListState extends State<_MessageList> {
             bottom: 16,
             child: FloatingActionButton.small(
               heroTag: 'chat-jump-bottom',
-              tooltip: 'К последнему сообщению',
+              tooltip: l10n.jumpToLastMessageTooltip,
               onPressed: () {
                 setState(() => _stuckToBottom = true);
                 _jumpToBottom(animated: true);
@@ -251,10 +255,11 @@ class _RoleLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final label = switch (role) {
-      ChatRole.user => 'Вы',
-      ChatRole.assistant => model?.isNotEmpty == true ? model! : 'Агент',
-      ChatRole.system => 'Система',
+      ChatRole.user => l10n.roleYou,
+      ChatRole.assistant => model?.isNotEmpty == true ? model! : l10n.roleAgent,
+      ChatRole.system => l10n.roleSystem,
       ChatRole.unknown => '',
     };
     if (label.isEmpty) return const SizedBox.shrink();
@@ -340,6 +345,7 @@ class _ReasoningBubbleState extends State<_ReasoningBubble> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final preview = widget.text.replaceAll('\n', ' ');
     return Container(
       margin: const EdgeInsets.only(top: 2, bottom: 2),
@@ -360,7 +366,7 @@ class _ReasoningBubbleState extends State<_ReasoningBubble> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    _expanded ? 'Размышления' : preview,
+                    _expanded ? l10n.reasoningTitle : preview,
                     maxLines: _expanded ? null : 1,
                     overflow: _expanded ? null : TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -409,6 +415,7 @@ class _ToolBubbleState extends State<_ToolBubble> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final tool = widget.tool;
     final diff = tool.diff;
     final hasDiff = diff != null && !diff.isEmpty;
@@ -487,7 +494,7 @@ class _ToolBubbleState extends State<_ToolBubble> {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: SelectableText(
-                _truncate(tool.output!),
+                _truncate(l10n, tool.output!),
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontFamily: 'monospace',
                 ),
@@ -499,8 +506,8 @@ class _ToolBubbleState extends State<_ToolBubble> {
     );
   }
 
-  static String _truncate(String s) =>
-      s.length > 4000 ? '${s.substring(0, 4000)}\n… (обрезано)' : s;
+  static String _truncate(AppLocalizations l10n, String s) =>
+      s.length > 4000 ? '${s.substring(0, 4000)}\n${l10n.outputTruncated}' : s;
 }
 
 /// Compact `+N −M` add/remove counter shown in the tool header.
@@ -633,6 +640,7 @@ class _ChangedFilesSummaryState extends State<_ChangedFilesSummary> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final files = widget.files;
     final totalAdded = files.fold(0, (s, f) => s + f.added);
     final totalRemoved = files.fold(0, (s, f) => s + f.removed);
@@ -663,7 +671,7 @@ class _ChangedFilesSummaryState extends State<_ChangedFilesSummary> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    _filesLabel(files.length),
+                    l10n.changedFilesCount(files.length),
                     style: theme.textTheme.labelLarge,
                   ),
                   const SizedBox(width: 8),
@@ -794,23 +802,6 @@ class _ChangedFileRow extends StatelessWidget {
   }
 }
 
-/// Russian pluralisation for the changed-files count.
-String _filesLabel(int n) {
-  final mod100 = n % 100;
-  final mod10 = n % 10;
-  final String word;
-  if (mod100 >= 11 && mod100 <= 14) {
-    word = 'файлов изменено';
-  } else if (mod10 == 1) {
-    word = 'файл изменён';
-  } else if (mod10 >= 2 && mod10 <= 4) {
-    word = 'файла изменено';
-  } else {
-    word = 'файлов изменено';
-  }
-  return '$n $word';
-}
-
 // Diff palette: theme-aware washes that read on both light and dark surfaces.
 Color _diffAddBg(BuildContext c) => Theme.of(c).brightness == Brightness.dark
     ? const Color(0x3327D17F)
@@ -857,6 +848,7 @@ class _RunningIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
@@ -867,7 +859,7 @@ class _RunningIndicator extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
           const SizedBox(width: 10),
-          Text('Агент работает…',
+          Text(l10n.agentWorking,
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.outline)),
         ],

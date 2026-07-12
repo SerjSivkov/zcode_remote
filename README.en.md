@@ -31,6 +31,8 @@ A native mobile client (Flutter) for monitoring and managing
   rotation, pull-to-refresh, open in external browser.
 - **zai theme** — light / dark / system (matching the site), switcher on the
   sessions screen; `theme-zai-*` palette via `ZaiColors`.
+- **Localization** — English, Russian, Chinese (+ follow system); language
+  switcher on the sessions screen (`lib/l10n/`, `flutter gen-l10n`).
 - **About** — version, MIT license, terms, GitHub, donate, update check via
   GitHub Releases.
 
@@ -56,7 +58,8 @@ parameters are access credentials — treat the link as a secret.
 - `flutter_bloc` — state management (Cubit)
 - `webview_flutter` — embedded browser
 - `web_socket_channel` + `crypto` — native relay client and HMAC auth
-- `shared_preferences` — local session storage and theme preference
+- `shared_preferences` — local session storage, theme and language preference
+- `flutter_localizations` + `intl` — i18n (en / ru / zh)
 - `mobile_scanner` — QR scan for broadcast links
 - `package_info_plus` / `url_launcher` / `share_plus` — version, links, share
 
@@ -84,8 +87,9 @@ with the same `sid` — the app refreshes the token while keeping the history.
 
 ```
 lib/
-├── main.dart                 # ThemeController, DI, entry point
+├── main.dart                 # ThemeController, LocaleController, DI
 ├── theme/                    # ZaiColors (ThemeExtension), ThemeController
+├── l10n/                     # ARB (en/ru/zh), AppLocalizations, LocaleController
 ├── models/                   # ZcodeSession (link parsing)
 ├── data/                     # SessionRepository (shared_preferences)
 ├── cubit/                    # SessionsCubit — session list

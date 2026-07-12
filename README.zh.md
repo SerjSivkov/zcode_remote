@@ -28,6 +28,8 @@
   下拉刷新、在外部浏览器中打开。
 - **zai 主题** — 浅色 / 深色 / 跟随系统（与网站一致），在会话页切换；
   通过 `ZaiColors` 使用 `theme-zai-*` 色板。
+- **本地化** — 英语、俄语、中文（及跟随系统）；在会话页切换语言
+  （`lib/l10n/`，`flutter gen-l10n`）。
 - **关于** — 版本、MIT 许可、条款、GitHub、捐赠，以及通过 GitHub Releases
   检查更新。
 
@@ -54,7 +56,8 @@
 - `flutter_bloc` —— 状态管理（Cubit）
 - `webview_flutter` —— 内置浏览器
 - `web_socket_channel` + `crypto` —— 原生中继客户端与 HMAC 认证
-- `shared_preferences` —— 本地会话存储与主题偏好
+- `shared_preferences` —— 本地会话存储、主题与语言偏好
+- `flutter_localizations` + `intl` —— 国际化（en / ru / zh）
 - `mobile_scanner` —— 扫描广播二维码
 - `package_info_plus` / `url_launcher` / `share_plus` —— 版本、链接、分享
 
@@ -80,8 +83,9 @@ flutter run
 
 ```
 lib/
-├── main.dart                 # ThemeController、依赖注入、入口
+├── main.dart                 # ThemeController、LocaleController、依赖注入
 ├── theme/                    # ZaiColors（ThemeExtension）、ThemeController
+├── l10n/                     # ARB（en/ru/zh）、AppLocalizations、LocaleController
 ├── models/                   # ZcodeSession（链接解析）
 ├── data/                     # SessionRepository（shared_preferences）
 ├── cubit/                    # SessionsCubit —— 会话列表

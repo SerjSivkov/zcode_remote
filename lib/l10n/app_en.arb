@@ -1,0 +1,274 @@
+{
+  "@@locale": "en",
+  "appTitle": "ZCode Remote",
+  "savedRemoteSessions": "Saved remote sessions",
+  "aboutTooltip": "About",
+  "chooseThemeTooltip": "Choose theme",
+  "chooseLanguageTooltip": "Choose language",
+  "addSession": "Add session",
+  "sessionsInfoBanner": "Paste a zcode remote link from your desktop to monitor workspaces and tasks. If the QR code or token expires, copy a fresh link and add it again.",
+  "sessionsOnThisDevice": "Sessions on this device",
+  "sessionsCount": "{count, plural, one{1 session} other{{count} sessions}}",
+  "@sessionsCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "noSavedSessions": "No saved sessions",
+  "emptyStateHint": "Copy a broadcast link from zcode on your desktop and paste it here.",
+  "sessionAdded": "Session added",
+  "sessionTokenRefreshed": "Session token refreshed",
+  "couldNotParseLink": "Could not parse the link",
+  "sessionName": "Session name",
+  "reset": "Reset",
+  "cancel": "Cancel",
+  "save": "Save",
+  "linkCopied": "Link copied",
+  "shareSubject": "zcode: {name}",
+  "@shareSubject": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "deleteSessionTitle": "Delete session?",
+  "deleteSessionBody": "Session «{name}» will be removed from the list. This does not affect the session on the device.",
+  "@deleteSessionBody": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "delete": "Delete",
+  "aboutTitle": "About",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {"type": "String"}
+    }
+  },
+  "aboutDescription": "Convenient viewer for zcode sessions streamed from a device. Open a session in the built-in browser with zoom, fullscreen, and refresh — or use the native Live monitor.",
+  "checkForUpdates": "Check for updates",
+  "licenseTitle": "License",
+  "licenseMitBody": "MIT License\nCopyright (c) 2026 SerjSivkov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
+  "termsOfUseTitle": "Terms of use",
+  "termsOfUseBody": "This project is for conveniently viewing your own zcode sessions. The link grants full remote-control access — do not share it with third parties or add someone else's links. The author is not responsible for how the app is used.",
+  "openSourceLicenses": "Open-source licenses",
+  "githubProject": "GitHub project",
+  "donate": "Donate",
+  "close": "Close",
+  "checkingForUpdates": "Checking for updates…",
+  "couldNotCheckForUpdates": "Could not check for updates",
+  "latestVersion": "You have the latest version",
+  "themeSystemDefault": "System default",
+  "themeDark": "Dark theme",
+  "themeLight": "Light theme",
+  "languageSystemDefault": "System default",
+  "languageEnglish": "English",
+  "languageRussian": "Русский",
+  "languageChinese": "中文",
+  "backTooltip": "Back",
+  "remoteControlTitle": "ZCode remote control",
+  "relayWaiting": "Waiting…",
+  "relayConnecting": "Connecting…",
+  "relayAuthenticating": "Authenticating…",
+  "relayDesktopOffline": "Desktop offline",
+  "relayConnected": "Connected to this desktop window",
+  "relayConnectionLost": "Connection lost",
+  "noConnectionToRelay": "No connection to the relay.",
+  "reconnect": "Reconnect",
+  "desktopOfflineDataHint": "Device is on the relay, but the desktop is offline. Data will appear when zcode on the device is online.",
+  "noWorkspacesOrTasks": "No workspaces or tasks on this device.",
+  "liveInfoBanner": "This connection can view the projects, tasks, and sessions currently open on this device. If the QR code expires, return to desktop and connect again.",
+  "workspacesAndTasksTitle": "Workspaces and tasks on this device",
+  "workspaceTaskSummary": "{workspaceCount} workspaces · {taskCount} tasks",
+  "@workspaceTaskSummary": {
+    "placeholders": {
+      "workspaceCount": {"type": "int"},
+      "taskCount": {"type": "int"}
+    }
+  },
+  "collapseAllWorkspacesTooltip": "Collapse all workspaces",
+  "refreshWorkspacesTasksTooltip": "Refresh workspaces and tasks",
+  "organizeTasks": "Organize tasks",
+  "byWorkspace": "By workspace",
+  "timeline": "Timeline",
+  "sortBy": "Sort by",
+  "sortCreatedTime": "Created time",
+  "sortUpdatedTime": "Updated time",
+  "workspaceKindLocal": "Local",
+  "tasksCount": "{count, plural, one{1 task} other{{count} tasks}}",
+  "@tasksCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "noTasksInWorkspace": "No tasks in this workspace.",
+  "newChatComingSoon": "Creating a new chat is coming soon.",
+  "untitledTask": "(untitled)",
+  "taskStatusDone": "Done",
+  "taskStatusError": "Error",
+  "taskStatusRunning": "Running",
+  "taskStatusIdle": "Idle",
+  "timelineToday": "Today",
+  "timelineYesterday": "Yesterday",
+  "timelineLastWeek": "Last week",
+  "timelineEarlierThisMonth": "Earlier this month",
+  "timelineOlder": "Older",
+  "updatedUnknown": "Updated —",
+  "updatedJustNow": "Updated just now",
+  "updatedAge": "Updated {age}",
+  "@updatedAge": {
+    "placeholders": {
+      "age": {"type": "String"}
+    }
+  },
+  "ageUnknown": "—",
+  "ageJustNow": "just now",
+  "ageMinutes": "{count}m",
+  "@ageMinutes": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "ageHours": "{count}h",
+  "@ageHours": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "ageDays": "{count}d",
+  "@ageDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "ageMonths": "{count}mo",
+  "@ageMonths": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "ageYears": "{count}y",
+  "@ageYears": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "openedLabel": "Opened {age}",
+  "@openedLabel": {
+    "placeholders": {
+      "age": {"type": "String"}
+    }
+  },
+  "tokenLabel": "Token {age}",
+  "@tokenLabel": {
+    "placeholders": {
+      "age": {"type": "String"}
+    }
+  },
+  "tokenMayBeExpired": "Token may be expired",
+  "sessionActionsTooltip": "Session actions",
+  "openWebInterface": "Open web interface",
+  "rename": "Rename",
+  "copyLink": "Copy link",
+  "share": "Share",
+  "sessionSidLabel": "sid {shortSid}",
+  "@sessionSidLabel": {
+    "placeholders": {
+      "shortSid": {"type": "String"}
+    }
+  },
+  "addSessionTitle": "Add session",
+  "addSessionDescription": "Paste a link like zcode.z.ai/remote/…. If a session with the same sid already exists, its token will be refreshed.",
+  "pasteFromClipboardTooltip": "Paste from clipboard",
+  "clearTooltip": "Clear",
+  "scanQrCode": "Scan QR code",
+  "saveSession": "Save session",
+  "invalidZcodeLink": "This does not look like a zcode link (missing sid).",
+  "scanQrTitle": "Scan QR",
+  "flashlightTooltip": "Flashlight",
+  "switchCameraTooltip": "Switch camera",
+  "scanQrHint": "Point the camera at the zcode broadcast QR code on the device screen.",
+  "cameraPermissionDenied": "No camera access. Allow access in Settings to scan QR codes.",
+  "cameraUnsupported": "Camera is not supported on this device.",
+  "cameraStartFailed": "Could not start the camera: {errorCode}.",
+  "@cameraStartFailed": {
+    "placeholders": {
+      "errorCode": {"type": "String"}
+    }
+  },
+  "refreshTooltip": "Refresh",
+  "backInSession": "Back in session",
+  "forward": "Forward",
+  "openInBrowser": "Open in browser",
+  "zoomOutTooltip": "Zoom out",
+  "zoomInTooltip": "Zoom in",
+  "rotateScreenTooltip": "Rotate screen",
+  "fullscreenTooltip": "Fullscreen",
+  "failedToLoadSession": "Failed to load the session",
+  "tokenLikelyExpired": "The token has likely expired. Copy a fresh link from the desktop and add the session again.",
+  "retry": "Retry",
+  "openInBrowserShort": "In browser",
+  "updateAvailableTitle": "Version {version} is available",
+  "@updateAvailableTitle": {
+    "placeholders": {
+      "version": {"type": "String"}
+    }
+  },
+  "whatsNew": "What's new:",
+  "later": "Later",
+  "openRelease": "Open release",
+  "connectingToSession": "Connecting to session…",
+  "chatLoadError": "Failed to load chat.",
+  "noMessagesYet": "No messages yet.",
+  "jumpToLastMessageTooltip": "Jump to latest message",
+  "roleYou": "You",
+  "roleAgent": "Agent",
+  "roleSystem": "System",
+  "reasoningTitle": "Reasoning",
+  "outputTruncated": "… (truncated)",
+  "agentWorking": "Agent is working…",
+  "changedFilesCount": "{count, plural, one{1 file changed} other{{count} files changed}}",
+  "@changedFilesCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "timeAgoNever": "never",
+  "timeAgoJustNow": "just now",
+  "timeAgoMinutes": "{count, plural, one{1 min ago} other{{count} min ago}}",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "timeAgoHours": "{count, plural, one{1 h ago} other{{count} h ago}}",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "timeAgoDays": "{count, plural, one{1 d ago} other{{count} d ago}}",
+  "@timeAgoDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "timeAgoWeeks": "{count, plural, one{1 wk ago} other{{count} wk ago}}",
+  "@timeAgoWeeks": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "timeAgoMonths": "{count, plural, one{1 mo ago} other{{count} mo ago}}",
+  "@timeAgoMonths": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "timeAgoYears": "{count, plural, one{1 y ago} other{{count} y ago}}",
+  "@timeAgoYears": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  }
+}

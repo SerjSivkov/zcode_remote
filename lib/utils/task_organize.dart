@@ -21,10 +21,18 @@ int compareTasksBySort(RemoteTask a, RemoteTask b, TaskSortBy sortBy) {
 }
 
 /// A labeled time bucket for Timeline organize mode.
-class TimelineBucket {
-  const TimelineBucket({required this.label, required this.tasks});
+enum TimelineBucketKind {
+  today,
+  yesterday,
+  lastWeek,
+  earlierThisMonth,
+  older,
+}
 
-  final String label;
+class TimelineBucket {
+  const TimelineBucket({required this.kind, required this.tasks});
+
+  final TimelineBucketKind kind;
   final List<RemoteTask> tasks;
 }
 
@@ -42,46 +50,46 @@ List<TimelineBucket> groupTasksByTimeline(
   final weekAgo = today.subtract(const Duration(days: 7));
   final monthAgo = today.subtract(const Duration(days: 30));
 
-  final buckets = <String, List<RemoteTask>>{
-    'Today': [],
-    'Yesterday': [],
-    'Last week': [],
-    'Earlier this month': [],
-    'Older': [],
+  final buckets = <TimelineBucketKind, List<RemoteTask>>{
+    TimelineBucketKind.today: [],
+    TimelineBucketKind.yesterday: [],
+    TimelineBucketKind.lastWeek: [],
+    TimelineBucketKind.earlierThisMonth: [],
+    TimelineBucketKind.older: [],
   };
 
   for (final task in sorted) {
     final raw = taskSortTime(task, sortBy);
-    final label = _bucketLabel(
+    final kind = _bucketKind(
       raw == null ? null : DateTime(raw.year, raw.month, raw.day),
       today: today,
       yesterday: yesterday,
       weekAgo: weekAgo,
       monthAgo: monthAgo,
     );
-    buckets[label]!.add(task);
+    buckets[kind]!.add(task);
   }
 
   return [
     for (final entry in buckets.entries)
       if (entry.value.isNotEmpty)
-        TimelineBucket(label: entry.key, tasks: entry.value),
+        TimelineBucket(kind: entry.key, tasks: entry.value),
   ];
 }
 
-String _bucketLabel(
+TimelineBucketKind _bucketKind(
   DateTime? day, {
   required DateTime today,
   required DateTime yesterday,
   required DateTime weekAgo,
   required DateTime monthAgo,
 }) {
-  if (day == null) return 'Older';
-  if (!day.isBefore(today)) return 'Today';
-  if (!day.isBefore(yesterday)) return 'Yesterday';
-  if (!day.isBefore(weekAgo)) return 'Last week';
-  if (!day.isBefore(monthAgo)) return 'Earlier this month';
-  return 'Older';
+  if (day == null) return TimelineBucketKind.older;
+  if (!day.isBefore(today)) return TimelineBucketKind.today;
+  if (!day.isBefore(yesterday)) return TimelineBucketKind.yesterday;
+  if (!day.isBefore(weekAgo)) return TimelineBucketKind.lastWeek;
+  if (!day.isBefore(monthAgo)) return TimelineBucketKind.earlierThisMonth;
+  return TimelineBucketKind.older;
 }
 
 /// Sorts workspace groups and their tasks by [sortBy].

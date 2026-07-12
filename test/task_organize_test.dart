@@ -44,8 +44,13 @@ void main() {
       );
 
       expect(
-        buckets.map((b) => b.label).toList(),
-        ['Today', 'Yesterday', 'Last week', 'Older'],
+        buckets.map((b) => b.kind).toList(),
+        [
+          TimelineBucketKind.today,
+          TimelineBucketKind.yesterday,
+          TimelineBucketKind.lastWeek,
+          TimelineBucketKind.older,
+        ],
       );
       expect(buckets[0].tasks.single.taskId, 't');
       expect(buckets[1].tasks.single.taskId, 'y');
@@ -77,7 +82,7 @@ void main() {
         TaskSortBy.created,
       );
 
-      expect(buckets.single.label, 'Today');
+      expect(buckets.single.kind, TimelineBucketKind.today);
       expect(buckets.single.tasks.map((t) => t.taskId).toList(), [
         'new-created',
         'old-created',

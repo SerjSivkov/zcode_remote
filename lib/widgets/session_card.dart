@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/zcode_session.dart';
 import '../theme/zai_colors.dart';
 import '../utils/updated_label.dart';
@@ -27,8 +28,10 @@ class SessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = ZaiColors.of(context);
     final expired = session.isLikelyExpired;
+    final openedAge = compactAgeLabel(l10n, session.lastOpenedAt);
 
     return Container(
       decoration: BoxDecoration(
@@ -75,7 +78,7 @@ class SessionCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'sid ${session.shortSid}',
+                        l10n.sessionSidLabel(session.shortSid),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -87,7 +90,7 @@ class SessionCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Opened ${compactAgeLabel(session.lastOpenedAt)}',
+                        l10n.openedLabel(openedAge),
                         style: TextStyle(
                           fontSize: 13,
                           color: colors.foregroundSubtle,
@@ -96,11 +99,13 @@ class SessionCard extends StatelessWidget {
                       ),
                       if (expired) ...[
                         const SizedBox(height: 6),
-                        const _ExpiredBadge(),
+                        _ExpiredBadge(label: l10n.tokenMayBeExpired),
                       ] else if (session.issuedAt != null) ...[
                         const SizedBox(height: 4),
                         Text(
-                          'Token ${compactAgeLabel(session.issuedAt)}',
+                          l10n.tokenLabel(
+                            compactAgeLabel(l10n, session.issuedAt),
+                          ),
                           style: TextStyle(
                             fontSize: 13,
                             color: colors.foregroundSubtle,
@@ -197,7 +202,9 @@ class _PillBadge extends StatelessWidget {
 }
 
 class _ExpiredBadge extends StatelessWidget {
-  const _ExpiredBadge();
+  const _ExpiredBadge({required this.label});
+
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -219,7 +226,7 @@ class _ExpiredBadge extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Text(
-            'Token may be expired',
+            label,
             style: TextStyle(
               fontSize: 11,
               height: 1.0,
@@ -252,9 +259,10 @@ class _SessionMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = ZaiColors.of(context);
     return PopupMenuButton<_SessionAction>(
-      tooltip: 'Session actions',
+      tooltip: l10n.sessionActionsTooltip,
       padding: EdgeInsets.zero,
       iconSize: 18,
       icon: Icon(
@@ -277,33 +285,33 @@ class _SessionMenu extends StatelessWidget {
         }
       },
       itemBuilder: (context) => [
-        const PopupMenuItem(
+        PopupMenuItem(
           value: _SessionAction.openWeb,
           height: 36,
-          child: Text('Open web interface'),
+          child: Text(l10n.openWebInterface),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: _SessionAction.rename,
           height: 36,
-          child: Text('Rename'),
+          child: Text(l10n.rename),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: _SessionAction.copy,
           height: 36,
-          child: Text('Copy link'),
+          child: Text(l10n.copyLink),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: _SessionAction.share,
           height: 36,
-          child: Text('Share'),
+          child: Text(l10n.share),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: _SessionAction.delete,
           height: 36,
           child: Text(
-            'Delete',
+            l10n.delete,
             style: TextStyle(color: colors.destructive),
           ),
         ),

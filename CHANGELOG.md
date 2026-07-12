@@ -4,6 +4,8 @@
 
 - Feat: тема zai (светлая / тёмная / системная) — `ThemeController` +
   `ZaiColors` ThemeExtension; переключатель на экране сессий.
+- Feat: локализация en / ru / zh (+ «как в системе») — ARB + `LocaleController`,
+  переключатель языка рядом с темой на экране сессий.
 - Feat: Live UI как веб remote-control — Organize (By workspace / Timeline),
   Sort by (Created / Updated), collapse-all, refresh; карточки задач со
   статусами Done/Error/Running.
