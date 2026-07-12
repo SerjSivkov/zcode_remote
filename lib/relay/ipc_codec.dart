@@ -136,6 +136,15 @@ class IpcWriter {
   Uint8List takeBytes() => _out.toBytes();
 }
 
+/// VS Code IPC encodes channel call/listen arguments as an array of parameters.
+///
+/// Web client: `getLocalBranches({workspacePath})` → wire args `[{workspacePath}]`.
+/// Passing a bare object makes the desktop read `args[0]` as `undefined`.
+List<Object?> ipcEncodeArgs(Object? arg) {
+  if (arg == null) return const [];
+  return [arg];
+}
+
 /// A decoded IPC channel response.
 class IpcMessage {
   const IpcMessage({required this.type, this.id, this.data});

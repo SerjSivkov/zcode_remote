@@ -10,6 +10,7 @@ import '../theme/zai_colors.dart';
 import '../utils/task_organize.dart';
 import '../utils/updated_label.dart';
 import 'chat_screen.dart';
+import 'new_chat_screen.dart';
 
 /// Native live monitor for a session — layout and styles mirror the zcode
 /// web remote-control workspaces page.
@@ -788,7 +789,7 @@ class _WorkspaceCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                const _NewChatButton(),
+                _NewChatButton(group: group),
               ],
             ),
           ),
@@ -886,7 +887,9 @@ class _KindBadge extends StatelessWidget {
 }
 
 class _NewChatButton extends StatelessWidget {
-  const _NewChatButton();
+  const _NewChatButton({required this.group});
+
+  final WorkspaceGroup group;
 
   @override
   Widget build(BuildContext context) {
@@ -899,10 +902,28 @@ class _NewChatButton extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(l10n.newChatComingSoon),
-                duration: const Duration(seconds: 2),
+            final relay = context.read<LiveMonitorCubit>().relay;
+            if (relay == null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(l10n.noConnectionToRelay),
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+              return;
+            }
+            final cubit = context.read<LiveMonitorCubit>();
+            final workspaces = cubit.state.snapshot?.workspaces ?? const [];
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => NewChatScreen(
+                  relay: relay,
+                  workspacePath: group.workspacePath,
+                  workspaceLabel: group.displayLabel,
+                  workspaceKind: group.kind,
+                  workspaces: workspaces,
+                  onCreated: cubit.refresh,
+                ),
               ),
             );
           },

@@ -256,6 +256,113 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newChatComingSoon => 'Creating a new chat is coming soon.';
 
   @override
+  String get taskChatTitle => 'Task chat';
+
+  @override
+  String get newChatGreeting => 'It\'s late, take it easy';
+
+  @override
+  String get chatPlaceholderNewTask =>
+      'Ask ZCode anything, @ for files, folders, or whiteboards, / for commands or agents, \$ for skills, # for related conversations';
+
+  @override
+  String get addContextTooltip => 'Add context';
+
+  @override
+  String get insertAtMention => 'Insert @ mention';
+
+  @override
+  String get insertHashSession => 'Insert # session';
+
+  @override
+  String get insertSlashCommand => 'Insert / command';
+
+  @override
+  String get switchModeTooltip => 'Switch mode';
+
+  @override
+  String get modeAskBeforeChanges => 'Ask before changes';
+
+  @override
+  String get modeAskBeforeChangesDesc => 'Ask before file changes.';
+
+  @override
+  String get modeEditAutomatically => 'Edit automatically';
+
+  @override
+  String get modeEditAutomaticallyDesc => 'Edit files automatically.';
+
+  @override
+  String get modePlan => 'Plan mode';
+
+  @override
+  String get modePlanDesc => 'Plan before editing.';
+
+  @override
+  String get modeFullAccess => 'Full access';
+
+  @override
+  String get modeFullAccessDesc => 'Run with fewer confirmations.';
+
+  @override
+  String get chooseModelTooltip => 'Choose model';
+
+  @override
+  String get noModelsAvailable => 'No models available from desktop.';
+
+  @override
+  String get thoughtLevelTooltip => 'Thought level';
+
+  @override
+  String get thoughtLevelLow => 'Low';
+
+  @override
+  String get thoughtLevelMedium => 'Medium';
+
+  @override
+  String get thoughtLevelHigh => 'High';
+
+  @override
+  String get thoughtLevelExtraHigh => 'Extra high';
+
+  @override
+  String get chooseWorkspaceTooltip => 'Choose workspace';
+
+  @override
+  String get searchWorkspacesHint => 'Search workspaces';
+
+  @override
+  String get switchGitBranchTooltip => 'Switch Git branch';
+
+  @override
+  String get searchBranchesHint => 'Search branches';
+
+  @override
+  String get branchesSectionTitle => 'Branches';
+
+  @override
+  String get noBranchesAvailable => 'No branches available.';
+
+  @override
+  String get createAndSwitchBranch => 'Create and switch to new branch...';
+
+  @override
+  String get newBranchNameHint => 'Branch name';
+
+  @override
+  String get createAction => 'Create';
+
+  @override
+  String get gitGraph => 'Git Graph';
+
+  @override
+  String get gitGraphComingSoon =>
+      'Git Graph is not available in the mobile client yet.';
+
+  @override
+  String get sendMessage => 'Send';
+
+  @override
   String get untitledTask => '(untitled)';
 
   @override

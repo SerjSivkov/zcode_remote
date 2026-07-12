@@ -84,22 +84,25 @@ class RemoteWorkspace extends Equatable {
     required this.label,
     required this.workspacePath,
     required this.kind,
+    this.workspaceIdentity,
   });
 
   final String label;
   final String workspacePath;
   final String kind;
+  final String? workspaceIdentity;
 
   static RemoteWorkspace fromJson(Map<String, dynamic> json) {
     return RemoteWorkspace(
       label: json['label'] as String? ?? '',
       workspacePath: json['workspacePath'] as String? ?? '',
       kind: json['kind'] as String? ?? '',
+      workspaceIdentity: json['workspaceIdentity'] as String?,
     );
   }
 
   @override
-  List<Object?> get props => [label, workspacePath, kind];
+  List<Object?> get props => [label, workspacePath, kind, workspaceIdentity];
 }
 
 /// Full snapshot from a `workspace-list-response`.

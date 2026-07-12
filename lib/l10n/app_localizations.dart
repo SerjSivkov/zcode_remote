@@ -532,6 +532,216 @@ abstract class AppLocalizations {
   /// **'Creating a new chat is coming soon.'**
   String get newChatComingSoon;
 
+  /// No description provided for @taskChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task chat'**
+  String get taskChatTitle;
+
+  /// No description provided for @newChatGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s late, take it easy'**
+  String get newChatGreeting;
+
+  /// No description provided for @chatPlaceholderNewTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask ZCode anything, @ for files, folders, or whiteboards, / for commands or agents, \$ for skills, # for related conversations'**
+  String get chatPlaceholderNewTask;
+
+  /// No description provided for @addContextTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add context'**
+  String get addContextTooltip;
+
+  /// No description provided for @insertAtMention.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert @ mention'**
+  String get insertAtMention;
+
+  /// No description provided for @insertHashSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert # session'**
+  String get insertHashSession;
+
+  /// No description provided for @insertSlashCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert / command'**
+  String get insertSlashCommand;
+
+  /// No description provided for @switchModeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch mode'**
+  String get switchModeTooltip;
+
+  /// No description provided for @modeAskBeforeChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before changes'**
+  String get modeAskBeforeChanges;
+
+  /// No description provided for @modeAskBeforeChangesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before file changes.'**
+  String get modeAskBeforeChangesDesc;
+
+  /// No description provided for @modeEditAutomatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit automatically'**
+  String get modeEditAutomatically;
+
+  /// No description provided for @modeEditAutomaticallyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit files automatically.'**
+  String get modeEditAutomaticallyDesc;
+
+  /// No description provided for @modePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan mode'**
+  String get modePlan;
+
+  /// No description provided for @modePlanDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan before editing.'**
+  String get modePlanDesc;
+
+  /// No description provided for @modeFullAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Full access'**
+  String get modeFullAccess;
+
+  /// No description provided for @modeFullAccessDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Run with fewer confirmations.'**
+  String get modeFullAccessDesc;
+
+  /// No description provided for @chooseModelTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose model'**
+  String get chooseModelTooltip;
+
+  /// No description provided for @noModelsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No models available from desktop.'**
+  String get noModelsAvailable;
+
+  /// No description provided for @thoughtLevelTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Thought level'**
+  String get thoughtLevelTooltip;
+
+  /// No description provided for @thoughtLevelLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get thoughtLevelLow;
+
+  /// No description provided for @thoughtLevelMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get thoughtLevelMedium;
+
+  /// No description provided for @thoughtLevelHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get thoughtLevelHigh;
+
+  /// No description provided for @thoughtLevelExtraHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra high'**
+  String get thoughtLevelExtraHigh;
+
+  /// No description provided for @chooseWorkspaceTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose workspace'**
+  String get chooseWorkspaceTooltip;
+
+  /// No description provided for @searchWorkspacesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search workspaces'**
+  String get searchWorkspacesHint;
+
+  /// No description provided for @switchGitBranchTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch Git branch'**
+  String get switchGitBranchTooltip;
+
+  /// No description provided for @searchBranchesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search branches'**
+  String get searchBranchesHint;
+
+  /// No description provided for @branchesSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Branches'**
+  String get branchesSectionTitle;
+
+  /// No description provided for @noBranchesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No branches available.'**
+  String get noBranchesAvailable;
+
+  /// No description provided for @createAndSwitchBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Create and switch to new branch...'**
+  String get createAndSwitchBranch;
+
+  /// No description provided for @newBranchNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch name'**
+  String get newBranchNameHint;
+
+  /// No description provided for @createAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get createAction;
+
+  /// No description provided for @gitGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Git Graph'**
+  String get gitGraph;
+
+  /// No description provided for @gitGraphComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Git Graph is not available in the mobile client yet.'**
+  String get gitGraphComingSoon;
+
+  /// No description provided for @sendMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get sendMessage;
+
   /// No description provided for @untitledTask.
   ///
   /// In en, this message translates to:

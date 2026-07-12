@@ -9,7 +9,10 @@
 - Feat: Live UI как веб remote-control — Organize (By workspace / Timeline),
   Sort by (Created / Updated), collapse-all, refresh; карточки задач со
   статусами Done/Error/Running.
-- Feat: экраны сессий и Live используют общую палитру `theme-zai-*`.
+- Feat: новый чат из Live — кнопка «+» открывает Task chat; createTask +
+  sendPrompt по RPC, затем нативный чат. Панель настроек композера: mode,
+  model (из model-provider), thoughtLevel, insert @/#/. Выбор workspace и
+  git-ветки над полем ввода.
 
 ## 1.0.0
 

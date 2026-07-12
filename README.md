@@ -23,7 +23,8 @@
 - **Live-режим (нативный)** — подключается напрямую к relay zcode и показывает
   список задач/воркспейсов в стиле веб remote-control: статусы
   (running / completed / error), группировка **By workspace** или **Timeline**,
-  сортировка по Created/Updated, collapse-all, refresh. Тап по задаче открывает
+  сортировка по Created/Updated, collapse-all, refresh. «+» открывает новый
+  Task chat с панелью mode / model / thoughtLevel. Тап по задаче открывает
   нативный чат. Без WebView.
 - **Нативный чат** — стрим сообщений агента (text / reasoning / tool), markdown,
   подсвеченные диффы и сводка изменённых файлов поверх RPC-моста.

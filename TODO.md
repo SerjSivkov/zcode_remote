@@ -89,9 +89,8 @@
       карточки директорий (`WorkspaceGroup` + `groupTasksByWorkspace`) как в
       веб-версии — иконка папки, бейдж kind, путь, «Обновлено», счётчик задач с
       русской плюрализацией. Раскрытие по тапу показывает чаты внутри; группа с
-      активной задачей раскрыта по умолчанию. Кнопка «+» (новый чат) есть, но
-      задизейблена до реверса исходящего RPC-метода создания задачи. Тесты в
-      `workspace_group_test`.
+      активной задачей раскрыта по умолчанию. Кнопка «+» создаёт новый чат
+      (черновик → RPC createTask/sendPrompt). Тесты в `workspace_group_test`.
 - [x] **Organize / Timeline / Sort**: меню настроек (By workspace | Timeline,
       Created | Updated), collapse-all только в режиме By workspace, refresh
       списка, Timeline — плоский список задач с группировкой Today/Yesterday/….
@@ -100,9 +99,12 @@
       переключателем «Показать архив» (поле уже парсится в `RemoteTask`).
 - [ ] **Pause автообновления workspace-list** когда экран Live не виден
       (`RouteAware` / lifecycle), чтобы не гонять трафик каждые 5 с в фоне.
-- [ ] **Новый чат (кнопка «+»)**: нужен исходящий RPC создания задачи —
-      отреверсить имя метода и форму аргумента из бандла (общий канал с
-      steer/interrupt/permission-response).
+- [x] **Новый чат (кнопка «+»)**: экран черновика Task chat + RPC
+      `zcode-task.createTask` / `sendPrompt` (`TaskFactory`), затем переход в
+      нативный чат. Панель композера: context (+/@/#/), mode, model
+      (`model-provider.getAll`), thoughtLevel — уходят в createTask.
+      Верхняя полоса: выбор workspace + git branch (`git.getLocalBranches` /
+      `switchBranch` / `createBranchAndSwitch`).
 - [ ] Экспоненциальный backoff при reconnect (сейчас ручной reconnect).
 - [ ] Пуш-уведомления при смене статуса задачи (running → completed/error).
 - [ ] Открытие задачи из Live сразу в нужный воркспейс WebView.

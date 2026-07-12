@@ -144,7 +144,7 @@ class RpcBridge {
     final id = _requestId++;
     final writer = IpcWriter()
       ..writeValue([IpcRequest.promise, id, channel, method])
-      ..writeValue(arg);
+      ..writeValue(ipcEncodeArgs(arg));
 
     final completer = Completer<Object?>();
     _pending[id] = (msg) {
@@ -170,7 +170,7 @@ class RpcBridge {
     _eventHandlers[id] = onEvent;
     final writer = IpcWriter()
       ..writeValue([IpcRequest.eventListen, id, channel, event])
-      ..writeValue(arg);
+      ..writeValue(ipcEncodeArgs(arg));
     _sendBody(writer.takeBytes());
     return id;
   }

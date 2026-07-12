@@ -30,7 +30,8 @@ void main() {
       final writer = IpcWriter()
         ..writeValue([IpcRequest.eventListen, 42, 'zcode-session',
             'onDynamicSessionEvent'])
-        ..writeValue({'sessionId': 'sess_x', 'includeSnapshot': true});
+        ..writeValue(ipcEncodeArgs(
+            {'sessionId': 'sess_x', 'includeSnapshot': true}));
       final bytes = writer.takeBytes();
 
       final reader = IpcReader(bytes);
@@ -41,7 +42,19 @@ void main() {
       expect(header[1], 42);
       expect(header[2], 'zcode-session');
       expect(header[3], 'onDynamicSessionEvent');
-      expect(data, {'sessionId': 'sess_x', 'includeSnapshot': true});
+      expect(data, [
+        {'sessionId': 'sess_x', 'includeSnapshot': true},
+      ]);
+    });
+
+    test('ipcEncodeArgs wraps object params for channel calls', () {
+      expect(ipcEncodeArgs(null), isEmpty);
+      expect(
+        ipcEncodeArgs({'workspacePath': '/proj'}),
+        [
+          {'workspacePath': '/proj'},
+        ],
+      );
     });
 
     test('encodes strings with the correct tag and length', () {

@@ -262,6 +262,113 @@ class AppLocalizationsRu extends AppLocalizations {
   String get newChatComingSoon => 'Создание нового чата скоро будет доступно.';
 
   @override
+  String get taskChatTitle => 'Чат задачи';
+
+  @override
+  String get newChatGreeting => 'Уже поздно — не торопись';
+
+  @override
+  String get chatPlaceholderNewTask =>
+      'Спросите ZCode о чём угодно: @ — файлы и папки, / — команды и агенты, \$ — skills, # — связанные чаты';
+
+  @override
+  String get addContextTooltip => 'Добавить контекст';
+
+  @override
+  String get insertAtMention => 'Вставить @ mention';
+
+  @override
+  String get insertHashSession => 'Вставить # session';
+
+  @override
+  String get insertSlashCommand => 'Вставить / command';
+
+  @override
+  String get switchModeTooltip => 'Сменить режим';
+
+  @override
+  String get modeAskBeforeChanges => 'Спрашивать перед изменениями';
+
+  @override
+  String get modeAskBeforeChangesDesc => 'Спрашивать перед правками файлов.';
+
+  @override
+  String get modeEditAutomatically => 'Редактировать автоматически';
+
+  @override
+  String get modeEditAutomaticallyDesc => 'Править файлы без подтверждения.';
+
+  @override
+  String get modePlan => 'Режим плана';
+
+  @override
+  String get modePlanDesc => 'Сначала план, потом правки.';
+
+  @override
+  String get modeFullAccess => 'Полный доступ';
+
+  @override
+  String get modeFullAccessDesc => 'Меньше подтверждений.';
+
+  @override
+  String get chooseModelTooltip => 'Выбрать модель';
+
+  @override
+  String get noModelsAvailable => 'Нет моделей с десктопа.';
+
+  @override
+  String get thoughtLevelTooltip => 'Уровень рассуждений';
+
+  @override
+  String get thoughtLevelLow => 'Low';
+
+  @override
+  String get thoughtLevelMedium => 'Medium';
+
+  @override
+  String get thoughtLevelHigh => 'High';
+
+  @override
+  String get thoughtLevelExtraHigh => 'Extra high';
+
+  @override
+  String get chooseWorkspaceTooltip => 'Выбрать воркспейс';
+
+  @override
+  String get searchWorkspacesHint => 'Поиск воркспейсов';
+
+  @override
+  String get switchGitBranchTooltip => 'Сменить ветку Git';
+
+  @override
+  String get searchBranchesHint => 'Поиск веток';
+
+  @override
+  String get branchesSectionTitle => 'Branches';
+
+  @override
+  String get noBranchesAvailable => 'Нет доступных веток.';
+
+  @override
+  String get createAndSwitchBranch => 'Создать и переключиться на новую ветку…';
+
+  @override
+  String get newBranchNameHint => 'Имя ветки';
+
+  @override
+  String get createAction => 'Создать';
+
+  @override
+  String get gitGraph => 'Git Graph';
+
+  @override
+  String get gitGraphComingSoon =>
+      'Git Graph пока недоступен в мобильном клиенте.';
+
+  @override
+  String get sendMessage => 'Отправить';
+
+  @override
   String get untitledTask => '(без названия)';
 
   @override

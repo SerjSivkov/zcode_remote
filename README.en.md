@@ -23,7 +23,8 @@ A native mobile client (Flutter) for monitoring and managing
 - **Live mode (native)** — connects directly to the zcode relay and shows
   tasks/workspaces in the web remote-control style: statuses
   (running / completed / error), **By workspace** or **Timeline** organize,
-  Created/Updated sort, collapse-all, refresh. Tap a task to open native chat.
+  Created/Updated sort, collapse-all, refresh. «+» opens a new Task chat with
+  mode / model / thoughtLevel controls. Tap a task to open native chat.
   No WebView.
 - **Native chat** — streams agent messages (text / reasoning / tool), markdown,
   highlighted diffs, and a changed-files summary over the RPC bridge.

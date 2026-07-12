@@ -251,6 +251,112 @@ class AppLocalizationsZh extends AppLocalizations {
   String get newChatComingSoon => '新建聊天即将推出。';
 
   @override
+  String get taskChatTitle => '任务聊天';
+
+  @override
+  String get newChatGreeting => '夜深了，慢慢来';
+
+  @override
+  String get chatPlaceholderNewTask =>
+      '向 ZCode 提问任意内容，@ 引用文件/文件夹，/ 命令或子代理，\$ 技能，# 相关对话';
+
+  @override
+  String get addContextTooltip => '添加上下文';
+
+  @override
+  String get insertAtMention => '插入 @ 提及';
+
+  @override
+  String get insertHashSession => '插入 # 会话';
+
+  @override
+  String get insertSlashCommand => '插入 / 命令';
+
+  @override
+  String get switchModeTooltip => '切换模式';
+
+  @override
+  String get modeAskBeforeChanges => '更改前询问';
+
+  @override
+  String get modeAskBeforeChangesDesc => '修改文件前先确认。';
+
+  @override
+  String get modeEditAutomatically => '自动编辑';
+
+  @override
+  String get modeEditAutomaticallyDesc => '自动修改文件。';
+
+  @override
+  String get modePlan => '计划模式';
+
+  @override
+  String get modePlanDesc => '先规划再编辑。';
+
+  @override
+  String get modeFullAccess => '完全访问';
+
+  @override
+  String get modeFullAccessDesc => '减少确认步骤。';
+
+  @override
+  String get chooseModelTooltip => '选择模型';
+
+  @override
+  String get noModelsAvailable => '桌面端暂无可用模型。';
+
+  @override
+  String get thoughtLevelTooltip => '思考强度';
+
+  @override
+  String get thoughtLevelLow => 'Low';
+
+  @override
+  String get thoughtLevelMedium => 'Medium';
+
+  @override
+  String get thoughtLevelHigh => 'High';
+
+  @override
+  String get thoughtLevelExtraHigh => 'Extra high';
+
+  @override
+  String get chooseWorkspaceTooltip => '选择工作区';
+
+  @override
+  String get searchWorkspacesHint => '搜索工作区';
+
+  @override
+  String get switchGitBranchTooltip => '切换 Git 分支';
+
+  @override
+  String get searchBranchesHint => '搜索分支';
+
+  @override
+  String get branchesSectionTitle => 'Branches';
+
+  @override
+  String get noBranchesAvailable => '暂无可用分支。';
+
+  @override
+  String get createAndSwitchBranch => '创建并切换到新分支…';
+
+  @override
+  String get newBranchNameHint => '分支名称';
+
+  @override
+  String get createAction => '创建';
+
+  @override
+  String get gitGraph => 'Git Graph';
+
+  @override
+  String get gitGraphComingSoon => '移动端暂不支持 Git Graph。';
+
+  @override
+  String get sendMessage => '发送';
+
+  @override
   String get untitledTask => '（无标题）';
 
   @override
