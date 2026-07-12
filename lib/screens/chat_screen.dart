@@ -6,6 +6,7 @@ import '../relay/models/chat_message.dart';
 import '../relay/models/remote_task.dart';
 import '../relay/models/tool_diff.dart';
 import '../relay/relay_client.dart';
+import '../utils/markdown.dart';
 
 /// Native chat view for a single task: renders the message history (text,
 /// reasoning, tool calls) streamed over the RPC bridge, and refreshes live.
@@ -136,6 +137,7 @@ class _MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isUser = message.role == ChatRole.user;
+    final changed = message.changedFiles;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Column(
@@ -144,7 +146,12 @@ class _MessageBubble extends StatelessWidget {
         children: [
           _RoleLabel(role: message.role, model: message.model),
           const SizedBox(height: 4),
-          for (final part in message.parts) _PartView(part: part, isUser: isUser),
+          for (final part in message.parts)
+            _PartView(part: part, isUser: isUser),
+          if (changed.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            _ChangedFilesSummary(files: changed),
+          ],
         ],
       ),
     );
@@ -218,10 +225,17 @@ class _TextBubble extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: SelectableText(
-        text,
-        style: theme.textTheme.bodyMedium?.copyWith(color: fg),
-      ),
+      // User text is plain; the agent emits Markdown, so render it formatted.
+      child: isUser
+          ? SelectableText(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(color: fg),
+            )
+          : MarkdownText(
+              text,
+              baseStyle: theme.textTheme.bodyMedium,
+              color: fg,
+            ),
     );
   }
 }
@@ -520,6 +534,202 @@ class _DiffLineRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Collapsible "N files changed +X −Y" summary listing each touched file with
+/// its add/remove counts; tapping a file expands its highlighted diff.
+class _ChangedFilesSummary extends StatefulWidget {
+  const _ChangedFilesSummary({required this.files});
+
+  final List<ChangedFile> files;
+
+  @override
+  State<_ChangedFilesSummary> createState() => _ChangedFilesSummaryState();
+}
+
+class _ChangedFilesSummaryState extends State<_ChangedFilesSummary> {
+  bool _open = true;
+  final _expandedFiles = <String>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final files = widget.files;
+    final totalAdded = files.fold(0, (s, f) => s + f.added);
+    final totalRemoved = files.fold(0, (s, f) => s + f.removed);
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 2, bottom: 2),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    _open
+                        ? Icons.expand_more_rounded
+                        : Icons.chevron_right_rounded,
+                    size: 18,
+                    color: theme.colorScheme.outline,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    _filesLabel(files.length),
+                    style: theme.textTheme.labelLarge,
+                  ),
+                  const SizedBox(width: 8),
+                  if (totalAdded > 0)
+                    Text('+$totalAdded',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontFamily: 'monospace',
+                          fontWeight: FontWeight.w600,
+                          color: _diffAddFg(context),
+                        )),
+                  if (totalAdded > 0 && totalRemoved > 0)
+                    const SizedBox(width: 6),
+                  if (totalRemoved > 0)
+                    Text('−$totalRemoved',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontFamily: 'monospace',
+                          fontWeight: FontWeight.w600,
+                          color: _diffRemoveFg(context),
+                        )),
+                ],
+              ),
+            ),
+          ),
+          if (_open)
+            for (final file in files)
+              _ChangedFileRow(
+                file: file,
+                expanded: _expandedFiles.contains(file.path),
+                onToggle: () => setState(() {
+                  if (!_expandedFiles.remove(file.path)) {
+                    _expandedFiles.add(file.path);
+                  }
+                }),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChangedFileRow extends StatelessWidget {
+  const _ChangedFileRow({
+    required this.file,
+    required this.expanded,
+    required this.onToggle,
+  });
+
+  final ChangedFile file;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Divider(height: 1, color: theme.colorScheme.outlineVariant),
+        InkWell(
+          onTap: onToggle,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              children: [
+                Icon(Icons.insert_drive_file_outlined,
+                    size: 16, color: theme.colorScheme.outline),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: RichText(
+                    overflow: TextOverflow.ellipsis,
+                    text: TextSpan(
+                      style: theme.textTheme.bodyMedium,
+                      children: [
+                        TextSpan(text: file.fileName),
+                        if (file.directory.isNotEmpty)
+                          TextSpan(
+                            text: '  ${file.directory}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.outline,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (file.added > 0)
+                  Text('+${file.added}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontFamily: 'monospace',
+                        color: _diffAddFg(context),
+                      )),
+                if (file.added > 0 && file.removed > 0)
+                  const SizedBox(width: 4),
+                if (file.removed > 0)
+                  Text('−${file.removed}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontFamily: 'monospace',
+                        color: _diffRemoveFg(context),
+                      )),
+                const SizedBox(width: 4),
+                Icon(
+                  expanded
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 18,
+                  color: theme.colorScheme.outline,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (expanded)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+            child: Column(
+              children: [
+                for (final diff in file.diffs)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: _DiffView(diff: diff),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Russian pluralisation for the changed-files count.
+String _filesLabel(int n) {
+  final mod100 = n % 100;
+  final mod10 = n % 10;
+  final String word;
+  if (mod100 >= 11 && mod100 <= 14) {
+    word = 'файлов изменено';
+  } else if (mod10 == 1) {
+    word = 'файл изменён';
+  } else if (mod10 >= 2 && mod10 <= 4) {
+    word = 'файла изменено';
+  } else {
+    word = 'файлов изменено';
+  }
+  return '$n $word';
 }
 
 // Diff palette: theme-aware washes that read on both light and dark surfaces.

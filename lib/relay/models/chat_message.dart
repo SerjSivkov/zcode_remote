@@ -172,6 +172,27 @@ class ChatMessage extends Equatable {
 
   bool get isEmpty => parts.isEmpty;
 
+  /// Files touched by this message's tool calls, aggregated from tool diffs.
+  /// One entry per file path, with summed add/remove counts and the diffs.
+  List<ChangedFile> get changedFiles {
+    final byPath = <String, ChangedFile>{};
+    final order = <String>[];
+    for (final p in parts) {
+      if (p is! ToolPart) continue;
+      final diff = p.diff;
+      if (diff == null || diff.isEmpty) continue;
+      final path = diff.filePath ?? p.inputSummary ?? p.toolName;
+      final existing = byPath[path];
+      if (existing == null) {
+        order.add(path);
+        byPath[path] = ChangedFile(path: path, diffs: [diff]);
+      } else {
+        existing.diffs.add(diff);
+      }
+    }
+    return [for (final path in order) byPath[path]!];
+  }
+
   static ChatMessage fromJson(Map<String, dynamic> json) {
     final info = json['info'];
     final infoMap = info is Map<String, dynamic> ? info : const {};
@@ -208,6 +229,32 @@ class ChatMessage extends Equatable {
   @override
   List<Object?> get props =>
       [messageId, role, parts, createdAt, completedAt, model];
+}
+
+/// One file changed by a message, aggregating all diffs that touch its path.
+class ChangedFile {
+  ChangedFile({required this.path, required this.diffs});
+
+  final String path;
+  final List<ToolDiff> diffs;
+
+  int get added => diffs.fold(0, (sum, d) => sum + d.added);
+  int get removed => diffs.fold(0, (sum, d) => sum + d.removed);
+
+  /// Filename component of [path] for the primary label.
+  String get fileName {
+    final trimmed = path.replaceAll(RegExp(r'/+$'), '');
+    final slash = trimmed.lastIndexOf('/');
+    return slash >= 0 ? trimmed.substring(slash + 1) : trimmed;
+  }
+
+  /// Directory prefix ("lib/relay/") for the dimmed secondary label.
+  String get directory {
+    final trimmed = path.replaceAll(RegExp(r'/+$'), '');
+    final slash = trimmed.lastIndexOf('/');
+    if (slash < 0) return '';
+    return trimmed.substring(0, slash + 1);
+  }
 }
 
 /// Parsed `snapshot.messages` list from a session snapshot event.
