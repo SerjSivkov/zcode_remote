@@ -2,59 +2,61 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zcode_remote/relay/ipc_codec.dart';
-import 'package:zcode_remote/relay/rpc_bridge.dart';
 
 void main() {
   group('IPC codec', () {
     test('decodes the live Initialize frame body', () {
-      // Captured from the live desktop: base64 "BAEGyAEA" = [4,1,6,200,1,0].
-      // That is Array(len 1) -> Int(200) => header [200] (Initialize).
+      // Captured from the live relay: base64 "BAEGyAEA" = [4,1,6,200,1,0].
+      // Over the relay bridge, rpc-frame.dataBase64 is the raw IPC body:
+      // Array(len 1) -> Int(200) => header [200] (Initialize).
       final body = Uint8List.fromList([4, 1, 6, 200, 1, 0]);
       final msg = parseIpcBody(body);
       expect(msg, isNotNull);
       expect(msg!.type, IpcResponse.initialize);
     });
 
+    test('decodes a live PromiseSuccess header', () {
+      // From live "BAIGyQEG…": Array(len 2) -> Int(201), Int(53).
+      // 201 is a two-byte varint [0xC9, 0x01]; 53 is one byte.
+      // => header [201, 53] (PromiseSuccess for request id 53).
+      final body = Uint8List.fromList([4, 2, 6, 0xC9, 0x01, 6, 53]);
+      final msg = parseIpcBody(body);
+      expect(msg, isNotNull);
+      expect(msg!.type, IpcResponse.promiseSuccess);
+      expect(msg.id, 53);
+    });
+
     test('varint round-trips through writer and reader', () {
       final writer = IpcWriter()
-        ..writeValue([IpcRequest.promise, 42, 'someChannel', 'someMethod'])
-        ..writeValue({'hello': 'world'});
+        ..writeValue([IpcRequest.eventListen, 42, 'zcode-session',
+            'onDynamicSessionEvent'])
+        ..writeValue({'sessionId': 'sess_x', 'includeSnapshot': true});
       final bytes = writer.takeBytes();
 
       final reader = IpcReader(bytes);
       final header = reader.readValue() as List;
       final data = reader.readValue();
 
-      expect(header[0], IpcRequest.promise);
+      expect(header[0], IpcRequest.eventListen);
       expect(header[1], 42);
-      expect(header[2], 'someChannel');
-      expect(header[3], 'someMethod');
-      expect(data, {'hello': 'world'});
+      expect(header[2], 'zcode-session');
+      expect(header[3], 'onDynamicSessionEvent');
+      expect(data, {'sessionId': 'sess_x', 'includeSnapshot': true});
     });
 
-    test('encodes strings, ints, arrays and objects with correct tags', () {
-      final writer = IpcWriter()..writeValue('abc');
-      final bytes = writer.takeBytes();
-      // tag 1 (String), varint len 3, then bytes.
+    test('encodes strings with the correct tag and length', () {
+      final bytes = (IpcWriter()..writeValue('abc')).takeBytes();
       expect(bytes[0], IpcTag.string);
       expect(bytes[1], 3);
     });
-  });
 
-  group('IPC frame stream', () {
-    test('reassembles a socket frame from a 13-byte header + body', () {
-      final body = Uint8List.fromList([4, 1, 6, 200, 1, 0]);
-      final frame = IpcFrameStream.buildFrame(body);
-      expect(frame.length, 13 + body.length);
-
-      IpcMessage? received;
-      final stream = IpcFrameStream((m) => received = m);
-      // Feed in two chunks to exercise buffering.
-      stream.addBytes(Uint8List.sublistView(frame, 0, 5));
-      expect(received, isNull);
-      stream.addBytes(Uint8List.sublistView(frame, 5));
-      expect(received, isNotNull);
-      expect(received!.type, IpcResponse.initialize);
+    test('encodes a large varint length across multiple bytes', () {
+      // 200 needs two 7-bit groups: 200 = 0xC8 -> [0xC8, 0x01].
+      final bytes = (IpcWriter()..writeValue(200)).takeBytes();
+      expect(bytes[0], IpcTag.int_);
+      expect(bytes[1], 0xC8);
+      expect(bytes[2], 0x01);
     });
   });
 }
+

@@ -12,37 +12,37 @@
 
 ## RPC-bridge (нативный стрим сообщений/диффов)
 
-Статус: 🟡 транспорт готов и проверен побайтово, но не подключён к UI.
+Статус: 🟡 транспорт + словарь готовы и проверены вживую; осталось UI и модели.
 
 Что уже сделано и **проверено на живой сессии**:
 - Хэндшейк relay (auth_init → HMAC proof → auth_ack). ✅
 - `workspace-list` (живой список задач/воркспейсов). ✅
 - `workspace-bridge-open` → `workspace-bridge-ready`. ✅
-- Приём IPC `Initialize` (первый rpc-frame, декод `BAEGyAEA` → `[200]`). ✅
-- Dart-кодек IPC (13-байтный socket-фрейм + value-теги + varint). ✅ (тесты)
-- `RpcBridge.call()` / `.listen()` — сериализация запросов Promise/EventListen. 🟡
+- Приём IPC `Initialize` (первый rpc-frame). ✅
+- **Формат подтверждён:** `rpc-frame.dataBase64` = сырое IPC-тело
+  (header[] + data), без 13-байтного socket-заголовка. ✅
+- Dart-кодек IPC (value-теги + varint, reader/writer). ✅ (тесты)
+- `RpcBridge.call()` / `.listen()` — сериализация Promise/EventListen. ✅
+- **Словарь каналов** (`rpc_dictionary.dart`): все 30 каналов, события
+  `onDynamicSessionEvent/TaskEvent/WorkspaceEvent`, типы событий. ✅
+- **Живая подписка `onDynamicSessionEvent`** на запущенную задачу: пришёл
+  `snapshot` + непрерывные `session.event` (tool/text/reasoning/turn). ✅
 
-Осталось для полноценного стрима:
-- [ ] **Достать словарь каналов и методов.** Имена каналов (`yr`-enum:
-      ZCodeAgent, ZCodeSession, ZCodeTask, File, Git…) лежат в лениво
-      подгружаемом chunk'е, а не в `index.js`. Нужно:
-      1. Определить строковые значения enum (какой канал = какая строка).
-      2. Найти методы/события для сообщений: подписка на сообщения задачи,
-         thought-чанки, диффы, permission-запросы.
-      Подход: снять сетевой лог реальной web-сессии (DevTools → WS frames)
-      либо распарсить нужный chunk.
-- [ ] Проверить `RpcBridge.call/listen` вживую (Node-пробник шлёт
-      EventListen на найденный канал, проверяем EventFire).
-- [ ] Модели входящих сообщений: `agent_message_chunk`,
-      `agent_thought_chunk`, `diff`, `patch`, `permission_request`,
-      `task_snapshot_updated`, `turn_steer_*`.
+Осталось для полноценного UI:
+- [ ] Модели входящих событий из `session.event` (inner: `turn.started`,
+      `text`, `reasoning`, `tool`, `compaction`) и проекций
+      (`agent_message_chunk`, `thought`, `tool_call_update`,
+      `permission_request`, `task_complete`, …).
+- [ ] Разбор `snapshot` (top-level: session, settings, projection, runtime,
+      **messages**, todos, todoGroups, slashCommands) — история сообщений
+      лежит в `snapshot.messages`.
 - [ ] Обработка `PromiseErrorObj` (203) и вложенных Uint8Array
       (`__zcode_rpc_nested_uint8array_v1` + base64) в object-тегах.
-- [ ] Реассемблинг rpc-frame по `seq` (проверка пропусков, буфер как в
-      web-клиенте: maxBufferedFrames=50, gap → degrade/reconnect).
+- [ ] Реассемблинг по `seq` (проверка пропусков; в web maxBufferedFrames=50).
 - [ ] Нативный экран задачи: лента сообщений, thinking-блоки, диффы с
       подсветкой, инлайн permission-ответы (approve/deny) через `call`.
 - [ ] Отправка команд: steer/interrupt/permission-response через bridge.
+- [ ] LiveMonitorCubit: тап по задаче → openBridge + subscribe + рендер.
 
 ## Live-мониторинг (готовый нативный режим)
 
