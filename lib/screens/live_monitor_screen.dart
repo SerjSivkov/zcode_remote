@@ -158,8 +158,8 @@ class _Body extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final tasks = state.sortedTasks;
-    if (tasks.isEmpty) {
+    final groups = state.groupedWorkspaces;
+    if (groups.isEmpty) {
       return const _CenteredHint(
         icon: Icons.inbox_rounded,
         text: 'На устройстве нет задач.',
@@ -171,18 +171,136 @@ class _Body extends StatelessWidget {
       onRefresh: () async => context.read<LiveMonitorCubit>().refresh(),
       child: ListView.builder(
         padding: const EdgeInsets.only(top: 8, bottom: 24),
-        itemCount: tasks.length,
+        itemCount: groups.length,
         itemBuilder: (context, index) {
-          final task = tasks[index];
-          return _TaskTile(task: task, isActive: task.taskId == activeId);
+          final group = groups[index];
+          return _WorkspaceGroupCard(
+            group: group,
+            activeTaskId: activeId,
+            // Expand the group holding the active task (or the top running
+            // group) by default so current work is visible immediately.
+            initiallyExpanded:
+                group.tasks.any((t) => t.taskId == activeId) ||
+                    (index == 0 && group.hasRunning),
+          );
         },
       ),
     );
   }
 }
 
-class _TaskTile extends StatelessWidget {
-  const _TaskTile({required this.task, required this.isActive});
+/// A collapsible workspace (directory) card: header with folder/label/count
+/// and, when expanded, the list of its tasks. Mirrors the desktop web layout.
+class _WorkspaceGroupCard extends StatefulWidget {
+  const _WorkspaceGroupCard({
+    required this.group,
+    required this.activeTaskId,
+    required this.initiallyExpanded,
+  });
+
+  final WorkspaceGroup group;
+  final String? activeTaskId;
+  final bool initiallyExpanded;
+
+  @override
+  State<_WorkspaceGroupCard> createState() => _WorkspaceGroupCardState();
+}
+
+class _WorkspaceGroupCardState extends State<_WorkspaceGroupCard> {
+  late bool _expanded = widget.initiallyExpanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final group = widget.group;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+              child: Row(
+                children: [
+                  _FolderIcon(hasRunning: group.hasRunning),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                group.displayLabel,
+                                style: theme.textTheme.titleSmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (group.kind.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              _KindBadge(kind: group.kind),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          group.workspacePath,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.outline,
+                            fontFamily: 'monospace',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Обновлено ${timeAgoRu(group.updatedAt)}',
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: theme.colorScheme.outline),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    _tasksLabel(group.taskCount),
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: theme.colorScheme.outline),
+                  ),
+                  Icon(
+                    _expanded
+                        ? Icons.expand_more_rounded
+                        : Icons.chevron_right_rounded,
+                    color: theme.colorScheme.outline,
+                  ),
+                  _NewChatButton(group: group),
+                ],
+              ),
+            ),
+          ),
+          if (_expanded) ...[
+            Divider(height: 1, color: theme.colorScheme.outlineVariant),
+            for (final task in group.tasks)
+              _TaskRow(
+                task: task,
+                isActive: task.taskId == widget.activeTaskId,
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A single task row inside an expanded workspace group.
+class _TaskRow extends StatelessWidget {
+  const _TaskRow({required this.task, required this.isActive});
 
   final RemoteTask task;
   final bool isActive;
@@ -192,75 +310,150 @@ class _TaskTile extends StatelessWidget {
     final theme = Theme.of(context);
     final title = task.title.isEmpty ? '(без названия)' : task.title;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      color: isActive ? theme.colorScheme.primaryContainer : null,
-      child: InkWell(
-        onTap: () => _openChat(context),
-        child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return InkWell(
+      onTap: () => _openChat(context, task),
+      child: Container(
+        color: isActive ? theme.colorScheme.primaryContainer : null,
+        padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+        child: Row(
           children: [
-            Row(
-              children: [
-                _StatusDot(status: task.status),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
+            _StatusDot(status: task.status),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     title,
-                    style: theme.textTheme.titleSmall,
+                    style: theme.textTheme.bodyMedium,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                if (isActive) ...[
-                  const SizedBox(width: 6),
-                  const _ActiveChip(),
-                ],
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(Icons.folder_outlined,
-                    size: 14, color: theme.colorScheme.outline),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    task.workspaceLabel.isEmpty
-                        ? task.workspacePath
-                        : task.workspaceLabel,
+                  const SizedBox(height: 2),
+                  Text(
+                    timeAgoRu(task.updatedAt ?? task.createdAt),
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: theme.colorScheme.outline),
-                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  timeAgoRu(task.updatedAt ?? task.createdAt),
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.outline),
-                ),
-              ],
+                ],
+              ),
             ),
+            if (isActive) ...[
+              const SizedBox(width: 6),
+              const _ActiveChip(),
+            ],
           ],
         ),
-        ),
       ),
     );
   }
+}
 
-  void _openChat(BuildContext context) {
-    final relay = context.read<LiveMonitorCubit>().relay;
-    if (relay == null) return;
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ChatScreen(relay: relay, task: task),
+void _openChat(BuildContext context, RemoteTask task) {
+  final relay = context.read<LiveMonitorCubit>().relay;
+  if (relay == null) return;
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => ChatScreen(relay: relay, task: task),
+    ),
+  );
+}
+
+/// Rounded folder icon; tinted when the workspace has a running task.
+class _FolderIcon extends StatelessWidget {
+  const _FolderIcon({required this.hasRunning});
+
+  final bool hasRunning;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: hasRunning
+            ? scheme.primaryContainer
+            : scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Icon(
+        Icons.folder_open_rounded,
+        size: 18,
+        color: hasRunning ? scheme.primary : scheme.outline,
       ),
     );
   }
+}
+
+/// Small pill showing the workspace kind (e.g. "Local").
+class _KindBadge extends StatelessWidget {
+  const _KindBadge({required this.kind});
+
+  final String kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = kind.isEmpty
+        ? ''
+        : kind[0].toUpperCase() + kind.substring(1).toLowerCase();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelSmall
+            ?.copyWith(color: theme.colorScheme.outline),
+      ),
+    );
+  }
+}
+
+/// "+" new-chat button. Creating a task needs an outbound RPC method not yet
+/// reversed from the desktop bundle, so it's shown with a "coming soon" hint
+/// rather than silently doing nothing.
+class _NewChatButton extends StatelessWidget {
+  const _NewChatButton({required this.group});
+
+  final WorkspaceGroup group;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      visualDensity: VisualDensity.compact,
+      tooltip: 'Новый чат (скоро)',
+      icon: const Icon(Icons.add_rounded, size: 20),
+      onPressed: () {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Создание нового чата появится позже.'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Russian pluralisation for the task count ("1 задача", "2 задачи", …).
+String _tasksLabel(int n) {
+  final mod100 = n % 100;
+  final mod10 = n % 10;
+  final String word;
+  if (mod100 >= 11 && mod100 <= 14) {
+    word = 'задач';
+  } else if (mod10 == 1) {
+    word = 'задача';
+  } else if (mod10 >= 2 && mod10 <= 4) {
+    word = 'задачи';
+  } else {
+    word = 'задач';
+  }
+  return '$n $word';
 }
 
 class _StatusDot extends StatelessWidget {

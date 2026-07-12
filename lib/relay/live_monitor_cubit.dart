@@ -25,13 +25,15 @@ class LiveMonitorState extends Equatable {
   /// Tasks with active/running first, then by most recently updated.
   List<RemoteTask> get sortedTasks {
     final tasks = [...?snapshot?.tasks];
-    tasks.sort((a, b) {
-      if (a.isRunning != b.isRunning) return a.isRunning ? -1 : 1;
-      final au = a.updatedAt ?? a.createdAt ?? DateTime(0);
-      final bu = b.updatedAt ?? b.createdAt ?? DateTime(0);
-      return bu.compareTo(au);
-    });
+    tasks.sort(compareTasksByActivity);
     return tasks;
+  }
+
+  /// Tasks grouped by workspace (directory) for the collapsible Live view.
+  List<WorkspaceGroup> get groupedWorkspaces {
+    final snap = snapshot;
+    if (snap == null) return const [];
+    return groupTasksByWorkspace(snap.tasks, snap.workspaces);
   }
 
   LiveMonitorState copyWith({

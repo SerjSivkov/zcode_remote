@@ -137,3 +137,100 @@ class WorkspaceListSnapshot extends Equatable {
   List<Object?> get props =>
       [activeTaskId, activeWorkspaceKey, tasks, workspaces];
 }
+
+/// A workspace (directory) with its tasks, for the grouped Live view.
+///
+/// Mirrors the desktop web layout: each project root is a collapsible card
+/// listing the chats/tasks that belong to it.
+class WorkspaceGroup extends Equatable {
+  const WorkspaceGroup({
+    required this.workspacePath,
+    required this.label,
+    required this.kind,
+    required this.tasks,
+  });
+
+  final String workspacePath;
+  final String label;
+  final String kind;
+
+  /// Tasks in this workspace, already sorted (running first, then recent).
+  final List<RemoteTask> tasks;
+
+  int get taskCount => tasks.length;
+
+  bool get hasRunning => tasks.any((t) => t.isRunning);
+
+  /// Most recent activity across the group's tasks, for the "Updated" hint.
+  DateTime? get updatedAt {
+    DateTime? latest;
+    for (final t in tasks) {
+      final u = t.updatedAt ?? t.createdAt;
+      if (u == null) continue;
+      if (latest == null || u.isAfter(latest)) latest = u;
+    }
+    return latest;
+  }
+
+  /// A display label, falling back to the path's basename when unlabelled.
+  String get displayLabel {
+    if (label.trim().isNotEmpty) return label.trim();
+    final trimmed = workspacePath.replaceAll(RegExp(r'/+$'), '');
+    final slash = trimmed.lastIndexOf('/');
+    final base = slash >= 0 ? trimmed.substring(slash + 1) : trimmed;
+    return base.isEmpty ? workspacePath : base;
+  }
+
+  @override
+  List<Object?> get props => [workspacePath, label, kind, tasks];
+}
+
+/// Compares two tasks: running first, then most-recently updated.
+int compareTasksByActivity(RemoteTask a, RemoteTask b) {
+  if (a.isRunning != b.isRunning) return a.isRunning ? -1 : 1;
+  final au = a.updatedAt ?? a.createdAt ?? DateTime(0);
+  final bu = b.updatedAt ?? b.createdAt ?? DateTime(0);
+  return bu.compareTo(au);
+}
+
+/// Groups [tasks] by `workspacePath`, enriching each group with metadata from
+/// [workspaces] when available. Tasks within a group and the groups themselves
+/// are sorted: anything running first, then by most recent activity.
+List<WorkspaceGroup> groupTasksByWorkspace(
+  List<RemoteTask> tasks,
+  List<RemoteWorkspace> workspaces,
+) {
+  final wsByPath = {for (final w in workspaces) w.workspacePath: w};
+  final buckets = <String, List<RemoteTask>>{};
+  final order = <String>[]; // first-seen order, before sorting.
+
+  for (final t in tasks) {
+    final key = t.workspacePath;
+    final bucket = buckets.putIfAbsent(key, () {
+      order.add(key);
+      return [];
+    });
+    bucket.add(t);
+  }
+
+  final groups = <WorkspaceGroup>[];
+  for (final key in order) {
+    final ws = wsByPath[key];
+    final groupTasks = [...buckets[key]!]..sort(compareTasksByActivity);
+    final sample = groupTasks.first;
+    groups.add(WorkspaceGroup(
+      workspacePath: key,
+      label: ws?.label.isNotEmpty == true ? ws!.label : sample.workspaceLabel,
+      kind: ws?.kind.isNotEmpty == true ? ws!.kind : sample.workspaceKind,
+      tasks: groupTasks,
+    ));
+  }
+
+  groups.sort((a, b) {
+    if (a.hasRunning != b.hasRunning) return a.hasRunning ? -1 : 1;
+    final au = a.updatedAt ?? DateTime(0);
+    final bu = b.updatedAt ?? DateTime(0);
+    return bu.compareTo(au);
+  });
+  return groups;
+}
