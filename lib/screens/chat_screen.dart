@@ -97,6 +97,7 @@ class _ChatViewState extends State<_ChatView> {
   String? _taskSessionPath;
   String? _taskLogPath;
   bool _taskPathsLoading = false;
+  bool _composerSettingsDirty = false;
 
   late final String _workspacePath = widget.task.workspacePath;
   late final String _workspaceLabel = widget.task.workspaceLabel.isEmpty
@@ -158,11 +159,17 @@ class _ChatViewState extends State<_ChatView> {
         _modelsLoaded = true;
         _modelsLoading = false;
         _modelsError = snapshot.loadError;
-        if (snapshot.mode != null) _mode = snapshot.mode!;
-        if (snapshot.thoughtLevel != null) {
+        if (snapshot.mode != null && !_composerSettingsDirty) {
+          _mode = snapshot.mode!;
+        }
+        if (snapshot.thoughtLevel != null && !_composerSettingsDirty) {
           _thoughtLevel = snapshot.thoughtLevel!;
         }
-        _model = snapshot.selectedModel ?? _model;
+        if (snapshot.selectedModel != null && !_composerSettingsDirty) {
+          _model = snapshot.selectedModel;
+        } else if (snapshot.selectedModel != null && _model == null) {
+          _model = snapshot.selectedModel;
+        }
       });
     } catch (e) {
       if (!mounted) return;
@@ -200,13 +207,17 @@ class _ChatViewState extends State<_ChatView> {
     try {
       await context.read<ChatCubit>().sendFollowUp(
             content: text,
-            mode: _mode.id,
-            thoughtLevel: _thoughtLevel.id,
-            model: _model?.wireValue,
+            mode: _composerSettingsDirty ? _mode.id : null,
+            thoughtLevel:
+                _composerSettingsDirty ? _thoughtLevel.id : null,
+            model: _composerSettingsDirty ? _model?.wireValue : null,
           );
       if (!mounted) return;
       _composerController.clear();
-      setState(() => _sending = false);
+      setState(() {
+        _sending = false;
+        _composerSettingsDirty = false;
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -691,12 +702,18 @@ class _ChatViewState extends State<_ChatView> {
                                   onChanged: (_) => setState(() {}),
                                   onSend: _sendFollowUp,
                                   onInsertToken: _insertToken,
-                                  onModeChanged: (mode) =>
-                                      setState(() => _mode = mode),
-                                  onThoughtLevelChanged: (level) => setState(
-                                      () => _thoughtLevel = level),
-                                  onModelChanged: (model) =>
-                                      setState(() => _model = model),
+                                  onModeChanged: (mode) => setState(() {
+                                    _mode = mode;
+                                    _composerSettingsDirty = true;
+                                  }),
+                                  onThoughtLevelChanged: (level) => setState(() {
+                                    _thoughtLevel = level;
+                                    _composerSettingsDirty = true;
+                                  }),
+                                  onModelChanged: (model) => setState(() {
+                                    _model = model;
+                                    _composerSettingsDirty = true;
+                                  }),
                                   onOpenModelPicker: _ensureModelsLoaded,
                                 ),
                               ],

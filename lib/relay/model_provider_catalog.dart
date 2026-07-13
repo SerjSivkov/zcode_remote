@@ -175,17 +175,20 @@ class ModelProviderCatalog {
     required WorkspaceRpcCall call,
     required String workspacePath,
     String provider = 'glm',
+    bool allowDefaultSelection = true,
   }) =>
       _loadWithCall(
         call: call,
         workspacePath: workspacePath,
         provider: provider,
+        allowDefaultSelection: allowDefaultSelection,
       );
 
   Future<ComposerSettingsSnapshot> _loadWithCall({
     required WorkspaceRpcCall call,
     required String workspacePath,
     required String provider,
+    bool allowDefaultSelection = true,
   }) async {
       final errors = <String>[];
       var providers = <ModelProviderInfo>[];
@@ -252,8 +255,9 @@ class ModelProviderCatalog {
         errors.add('resolveWorkspaceModelSelection: $e');
       }
 
-      selected ??=
-          providers.isEmpty ? null : _defaultSelection(providers);
+      selected ??= allowDefaultSelection && providers.isNotEmpty
+          ? _defaultSelection(providers)
+          : null;
 
       AgentMode? mode;
       ThoughtLevel? thought;

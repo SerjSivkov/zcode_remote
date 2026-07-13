@@ -382,14 +382,19 @@ class ChatCubit extends Cubit<ChatState> {
       call: bridge.call,
       workspacePath: task.workspacePath,
       provider: provider,
+      allowDefaultSelection: false,
     );
   }
 
   /// Sends a follow-up user message in the active task.
+  ///
+  /// Pass [model], [mode], and [thoughtLevel] only when the user explicitly
+  /// changed composer settings on mobile; otherwise the desktop selection is
+  /// preserved (web: `...y?{model:y}:{}`).
   Future<void> sendFollowUp({
     required String content,
-    String mode = 'yolo',
-    String thoughtLevel = 'medium',
+    String? mode,
+    String? thoughtLevel,
     String? model,
   }) async {
     final bridge = _bridge;

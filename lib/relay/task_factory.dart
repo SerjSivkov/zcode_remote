@@ -168,6 +168,9 @@ class TaskFactory {
   }
 
   /// Sends a follow-up message in an existing task (web: resumeTask + sendPrompt).
+  ///
+  /// [model], [mode], and [thoughtLevel] are only sent to the desktop when
+  /// non-null — omit them to keep the desktop composer's current selection.
   static Future<void> sendFollowUpPrompt({
     required Future<Object?> Function(String channel, String method,
             [Object? arg])
@@ -177,8 +180,8 @@ class TaskFactory {
     String? workspaceIdentity,
     String? provider,
     required String content,
-    String mode = 'yolo',
-    String thoughtLevel = 'medium',
+    String? mode,
+    String? thoughtLevel,
     String? model,
     ({String inputId, String queryId, String messageId})? messageIds,
     String clientMode = 'desktop-continuous',
@@ -186,14 +189,17 @@ class TaskFactory {
     final text = content.trim();
     if (text.isEmpty) return;
 
-    try {
-      await call(
-        RpcChannels.task,
-        'setMode',
-        {'taskId': taskId, 'mode': mode},
-      );
-    } catch (_) {
-      // Non-fatal if the desktop already uses this mode.
+    final modeValue = mode?.trim();
+    if (modeValue != null && modeValue.isNotEmpty) {
+      try {
+        await call(
+          RpcChannels.task,
+          'setMode',
+          {'taskId': taskId, 'mode': modeValue},
+        );
+      } catch (_) {
+        // Non-fatal if the desktop already uses this mode.
+      }
     }
 
     try {
@@ -208,7 +214,8 @@ class TaskFactory {
           if (provider != null && provider.trim().isNotEmpty)
             'provider': provider.trim(),
           if (model != null && model.trim().isNotEmpty) 'model': model.trim(),
-          'thoughtLevel': thoughtLevel,
+          if (thoughtLevel != null && thoughtLevel.trim().isNotEmpty)
+            'thoughtLevel': thoughtLevel.trim(),
         },
       );
     } catch (e) {
