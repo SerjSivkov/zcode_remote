@@ -1198,13 +1198,33 @@ class _TaskStatusBadge extends StatelessWidget {
 }
 
 void _openChat(BuildContext context, RemoteTask task) {
-  final relay = context.read<LiveMonitorCubit>().relay;
+  final cubit = context.read<LiveMonitorCubit>();
+  final relay = cubit.relay;
   if (relay == null) return;
+  final identity = _workspaceIdentityFor(task, cubit.state.snapshot);
   Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => ChatScreen(relay: relay, task: task),
+      builder: (_) => ChatScreen(
+        relay: relay,
+        task: task,
+        workspaceIdentity: identity,
+      ),
     ),
   );
+}
+
+String? _workspaceIdentityFor(
+  RemoteTask task,
+  WorkspaceListSnapshot? snapshot,
+) {
+  final workspaces = snapshot?.workspaces ?? const [];
+  for (final ws in workspaces) {
+    if (ws.workspacePath == task.workspacePath) {
+      final identity = ws.workspaceIdentity?.trim();
+      if (identity != null && identity.isNotEmpty) return identity;
+    }
+  }
+  return null;
 }
 
 class _StatusMessage extends StatelessWidget {

@@ -21,6 +21,7 @@ class RpcBridge {
   RpcBridge({
     required this.workspaceKey,
     required this.sendPayload,
+    required this.openBridgeGeneration,
     this.taskId,
   });
 
@@ -33,6 +34,13 @@ class RpcBridge {
   final String bridgeSessionId =
       'br_${DateTime.now().microsecondsSinceEpoch.toRadixString(16)}';
 
+  /// Generation sent on `workspace-bridge-open` (incremented per open).
+  final int openBridgeGeneration;
+
+  int? _bridgeGeneration;
+  String? _recoveryId;
+  String? _initialTaskId;
+  bool _ready = false;
   bool _initialized = false;
   int _seqOut = 0;
   int _requestId = 0;
@@ -43,13 +51,41 @@ class RpcBridge {
 
   final _pending = <int, void Function(IpcMessage)>{};
   final _eventHandlers = <int, void Function(Object? data)>{};
+  final _outboundQueue = <void Function()>[];
+  final _onReadyController = StreamController<void>.broadcast();
   final _onInitializeController = StreamController<void>.broadcast();
   final _onGapController = StreamController<FrameGap>.broadcast();
+  final _onBridgeErrorController = StreamController<String>.broadcast();
+  Completer<void>? _channelReadyCompleter;
+
+  bool get isReady => _ready;
 
   bool get isInitialized => _initialized;
 
+  /// True once both `workspace-bridge-ready` and IPC `Initialize` arrived.
+  bool get isChannelReady => _ready && _initialized;
+
+  /// Fires once when the relay acknowledges `workspace-bridge-ready`.
+  Stream<void> get onReady => _onReadyController.stream;
+
   /// Fires once when the desktop sends IPC `Initialize` (channel is ready).
   Stream<void> get onInitialize => _onInitializeController.stream;
+
+  /// Fires when the relay rejects the bridge open (`workspace-bridge-error`).
+  Stream<String> get onBridgeError => _onBridgeErrorController.stream;
+
+  /// Completes when [isChannelReady] becomes true.
+  Future<void> get channelReady {
+    if (isChannelReady) return Future.value();
+    _channelReadyCompleter ??= Completer<void>();
+    return _channelReadyCompleter!.future;
+  }
+
+  /// Task id echoed by the relay in `workspace-bridge-ready`, if any.
+  String? get initialTaskId => _initialTaskId;
+
+  /// Task id to sync with the desktop view state (`initialTaskId` or open arg).
+  String? get effectiveTaskId => _initialTaskId ?? taskId;
 
   /// Fires when an inbound frame arrives out of order (a gap), meaning one or
   /// more whole IPC messages were missed. The consumer should recover by
@@ -66,10 +102,48 @@ class RpcBridge {
       'zcode_type': 'workspace-bridge-open',
       'requestId': 'wbo_${DateTime.now().millisecondsSinceEpoch}',
       'bridgeSessionId': bridgeSessionId,
-      'bridgeGeneration': 1,
+      'bridgeGeneration': openBridgeGeneration,
       'workspaceKey': workspaceKey,
       if (taskId != null) 'taskId': taskId,
     });
+  }
+
+  /// Handles `workspace-bridge-ready` from the relay (web parity).
+  void acceptBridgeReady(Map<String, dynamic> payload) {
+    if (payload['bridgeSessionId'] != bridgeSessionId) return;
+
+    final bridge = payload['bridge'];
+    if (bridge is Map<String, dynamic>) {
+      _bridgeGeneration = bridge['bridgeGeneration'] as int? ??
+          payload['bridgeGeneration'] as int? ??
+          openBridgeGeneration;
+      final recovery = bridge['recoveryId'] ?? payload['recoveryId'];
+      if (recovery != null) _recoveryId = recovery.toString();
+      final initialTask = bridge['initialTaskId'] ?? payload['initialTaskId'];
+      if (initialTask is String && initialTask.isNotEmpty) {
+        _initialTaskId = initialTask;
+      }
+    } else {
+      _bridgeGeneration =
+          payload['bridgeGeneration'] as int? ?? openBridgeGeneration;
+      final recovery = payload['recoveryId'];
+      if (recovery != null) _recoveryId = recovery.toString();
+    }
+
+    _ready = true;
+    if (!_onReadyController.isClosed) _onReadyController.add(null);
+    _maybeFlushOutbound();
+    _completeChannelReadyIfNeeded();
+  }
+
+  /// Handles `workspace-bridge-error` from the relay.
+  void acceptBridgeError(Map<String, dynamic> payload) {
+    if (payload['bridgeSessionId'] != bridgeSessionId) return;
+    final reason = payload['reason'] ?? payload['error'] ?? 'bridge error';
+    if (!_onBridgeErrorController.isClosed) {
+      _onBridgeErrorController.add(reason.toString());
+    }
+    _failChannelReady(StateError(reason.toString()));
   }
 
   /// Feeds an incoming relay payload; returns true if it belonged to this
@@ -114,6 +188,8 @@ class RpcBridge {
     switch (message.type) {
       case IpcResponse.initialize:
         _initialized = true;
+        _maybeFlushOutbound();
+        _completeChannelReadyIfNeeded();
         if (!_onInitializeController.isClosed) {
           _onInitializeController.add(null);
         }
@@ -128,12 +204,47 @@ class RpcBridge {
     }
   }
 
+  /// Queues outbound IPC until relay ready + desktop Initialize (web parity).
+  void _sendWhenReady(void Function() send) {
+    if (isChannelReady) {
+      send();
+    } else {
+      _outboundQueue.add(send);
+    }
+  }
+
+  void _maybeFlushOutbound() {
+    if (!isChannelReady || _outboundQueue.isEmpty) return;
+    final queue = List<void Function()>.from(_outboundQueue);
+    _outboundQueue.clear();
+    for (final send in queue) {
+      send();
+    }
+  }
+
+  void _completeChannelReadyIfNeeded() {
+    if (!isChannelReady) return;
+    final completer = _channelReadyCompleter;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
+  }
+
+  void _failChannelReady(Object error) {
+    final completer = _channelReadyCompleter;
+    if (completer != null && !completer.isCompleted) {
+      completer.completeError(error);
+    }
+  }
+
   /// Sends one IPC message body as an `rpc-frame` (no socket-frame wrapper).
   void _sendBody(Uint8List ipcBody) {
     _seqOut += 1;
     sendPayload({
       'zcode_type': 'rpc-frame',
       'bridgeSessionId': bridgeSessionId,
+      if (_bridgeGeneration != null) 'bridgeGeneration': _bridgeGeneration,
+      if (_recoveryId != null) 'recoveryId': _recoveryId,
       'seq': _seqOut,
       'dataBase64': base64.encode(ipcBody),
     });
@@ -144,17 +255,17 @@ class RpcBridge {
     final id = _requestId++;
     final writer = IpcWriter()
       ..writeValue([IpcRequest.promise, id, channel, method])
-      ..writeValue(ipcEncodeArgs(arg));
+      ..writeValue(ipcEncodeCallArgs(arg));
 
     final completer = Completer<Object?>();
     _pending[id] = (msg) {
       if (msg.type == IpcResponse.promiseSuccess) {
         completer.complete(msg.data);
       } else {
-        completer.completeError(Exception('IPC error: ${msg.data}'));
+        completer.completeError(Exception(formatIpcError(msg.data)));
       }
     };
-    _sendBody(writer.takeBytes());
+    _sendWhenReady(() => _sendBody(writer.takeBytes()));
     return completer.future;
   }
 
@@ -170,8 +281,8 @@ class RpcBridge {
     _eventHandlers[id] = onEvent;
     final writer = IpcWriter()
       ..writeValue([IpcRequest.eventListen, id, channel, event])
-      ..writeValue(ipcEncodeArgs(arg));
-    _sendBody(writer.takeBytes());
+      ..writeValue(ipcEncodeListenArg(arg));
+    _sendWhenReady(() => _sendBody(writer.takeBytes()));
     return id;
   }
 
@@ -180,14 +291,18 @@ class RpcBridge {
     final writer = IpcWriter()
       ..writeValue([IpcRequest.eventDispose, id])
       ..writeValue(null);
-    _sendBody(writer.takeBytes());
+    _sendWhenReady(() => _sendBody(writer.takeBytes()));
   }
 
   void dispose() {
+    _outboundQueue.clear();
     _pending.clear();
     _eventHandlers.clear();
+    _onReadyController.close();
     _onInitializeController.close();
     _onGapController.close();
+    _onBridgeErrorController.close();
+    _failChannelReady(StateError('RpcBridge disposed'));
   }
 }
 

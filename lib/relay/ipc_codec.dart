@@ -136,14 +136,51 @@ class IpcWriter {
   Uint8List takeBytes() => _out.toBytes();
 }
 
-/// VS Code IPC encodes channel call/listen arguments as an array of parameters.
+/// Returns true for desktop errors like "Session is not active" / "not found".
+bool isSessionInactiveIpcError(Object error) {
+  final message = _ipcErrorMessage(error);
+  return RegExp(r'Session (not found|is not active)', caseSensitive: false)
+      .hasMatch(message);
+}
+
+String _ipcErrorMessage(Object error) {
+  if (error is Exception) return error.toString();
+  return error.toString();
+}
+
+/// Extract a human-readable message from an IPC promise error.
+String formatIpcError(Object? data) {
+  if (data is String) return data;
+  final map = asStringKeyedMap(data);
+  if (map != null) {
+    final message = map['message'];
+    if (message is String && message.isNotEmpty) return message;
+  }
+  return data?.toString() ?? 'IPC error';
+}
+
+Map<String, dynamic>? asStringKeyedMap(Object? value) {
+  if (value is Map<String, dynamic>) return value;
+  if (value is Map) {
+    return value.map((key, val) => MapEntry(key.toString(), val));
+  }
+  return null;
+}
+
+/// VS Code IPC encodes **promise/call** arguments as an array of parameters.
 ///
 /// Web client: `getLocalBranches({workspacePath})` → wire args `[{workspacePath}]`.
 /// Passing a bare object makes the desktop read `args[0]` as `undefined`.
-List<Object?> ipcEncodeArgs(Object? arg) {
+///
+/// Event listens (`onDynamicSessionEvent`) pass the subscription object directly,
+/// not wrapped — see [ipcEncodeListenArg].
+List<Object?> ipcEncodeCallArgs(Object? arg) {
   if (arg == null) return const [];
   return [arg];
 }
+
+/// Event listen payloads are sent as a single value (or undefined when absent).
+Object? ipcEncodeListenArg(Object? arg) => arg;
 
 /// A decoded IPC channel response.
 class IpcMessage {

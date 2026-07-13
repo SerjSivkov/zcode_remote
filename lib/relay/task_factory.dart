@@ -50,7 +50,7 @@ class TaskFactory {
 
     final bridge = _relay.openBridge(workspacePath);
     try {
-      await bridge.onInitialize.first.timeout(initializeTimeout);
+      await bridge.channelReady.timeout(initializeTimeout);
       return _createWithCall(
         call: bridge.call,
         workspacePath: workspacePath,

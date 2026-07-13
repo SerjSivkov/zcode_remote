@@ -12,15 +12,25 @@ import '../utils/markdown.dart';
 /// Native chat view for a single task: renders the message history (text,
 /// reasoning, tool calls) streamed over the RPC bridge, and refreshes live.
 class ChatScreen extends StatelessWidget {
-  const ChatScreen({super.key, required this.relay, required this.task});
+  const ChatScreen({
+    super.key,
+    required this.relay,
+    required this.task,
+    this.workspaceIdentity,
+  });
 
   final RelayClient relay;
   final RemoteTask task;
+  final String? workspaceIdentity;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ChatCubit(relay: relay, task: task)..start(),
+      create: (_) => ChatCubit(
+        relay: relay,
+        task: task,
+        workspaceIdentity: workspaceIdentity,
+      )..start(),
       child: _ChatView(task: task),
     );
   }

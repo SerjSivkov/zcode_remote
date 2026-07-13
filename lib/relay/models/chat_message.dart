@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
 
+import '../ipc_codec.dart';
 import 'tool_diff.dart';
 
 /// Author of a chat message.
@@ -259,13 +260,15 @@ class ChangedFile {
 
 /// Parsed `snapshot.messages` list from a session snapshot event.
 List<ChatMessage> parseSnapshotMessages(Object? snapshot) {
-  if (snapshot is! Map<String, dynamic>) return const [];
-  final messages = snapshot['messages'];
+  final map = asStringKeyedMap(snapshot);
+  if (map == null) return const [];
+  final messages = map['messages'];
   if (messages is! List) return const [];
   final result = <ChatMessage>[];
   for (final m in messages) {
-    if (m is Map<String, dynamic>) {
-      final msg = ChatMessage.fromJson(m);
+    final msgMap = asStringKeyedMap(m);
+    if (msgMap != null) {
+      final msg = ChatMessage.fromJson(msgMap);
       if (!msg.isEmpty) result.add(msg);
     }
   }

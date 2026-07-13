@@ -52,8 +52,8 @@ class WorkspaceComposerSession {
     final bridge = _relay.openBridge(workspacePath);
     _bridge = bridge;
     try {
-      if (!bridge.isInitialized) {
-        await bridge.onInitialize.first.timeout(_initializeTimeout);
+      if (!bridge.isChannelReady) {
+        await bridge.channelReady.timeout(_initializeTimeout);
       }
       await _warmDraftSession(bridge);
     } on TimeoutException {

@@ -1,3 +1,4 @@
+import 'ipc_codec.dart';
 import 'models/chat_message.dart';
 import 'models/tool_diff.dart';
 
@@ -42,8 +43,8 @@ class MessageStore {
 
   /// Applies one `session.event`. Returns true if it mutated any message.
   bool applySessionEvent(Map<String, dynamic> event) {
-    final payload = event['payload'];
-    if (payload is! Map<String, dynamic>) return false;
+    final payload = asStringKeyedMap(event['payload']);
+    if (payload == null) return false;
 
     final kind = payload['kind'];
     final delta = payload['delta'];

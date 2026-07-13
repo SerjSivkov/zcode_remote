@@ -74,16 +74,19 @@ class RelayClient {
 
   /// Active RPC bridges keyed by bridgeSessionId.
   final _bridges = <String, RpcBridge>{};
+  int _bridgeGenerationSeq = 0;
 
   /// Opens an RPC bridge for [workspaceKey] (optionally scoped to [taskId]).
   ///
   /// The bridge tunnels the desktop's VS Code IPC channel over `rpc-frame`
   /// payloads. Returns the bridge so callers can `call`/`listen` once the
-  /// desktop sends `Initialize`.
+  /// relay sends `workspace-bridge-ready` and the desktop sends `Initialize`.
   RpcBridge openBridge(String workspaceKey, {String? taskId}) {
+    _bridgeGenerationSeq += 1;
     final bridge = RpcBridge(
       workspaceKey: workspaceKey,
       taskId: taskId,
+      openBridgeGeneration: _bridgeGenerationSeq,
       sendPayload: _sendData,
     );
     _bridges[bridge.bridgeSessionId] = bridge;
@@ -93,6 +96,24 @@ class RelayClient {
 
   void closeBridge(RpcBridge bridge) {
     _bridges.remove(bridge.bridgeSessionId);
+  }
+
+  /// Tells the desktop which workspace/task the mobile UI is viewing (web parity).
+  void updateMobileViewState(String workspaceKey, {String? activeTaskId}) {
+    _sendData({
+      'zcode_type': 'mobile-view-state-update',
+      'viewState': {
+        'activeWorkspaceKey': workspaceKey,
+        if (activeTaskId != null && activeTaskId.isNotEmpty)
+          'activeTaskId': activeTaskId,
+        'updatedAt': _now(),
+      },
+      'deviceInfo': {
+        'platform': 'mobile',
+        'version': appVersion.isEmpty ? 'mobile' : appVersion,
+        'name': 'zcode-remote-mobile',
+      },
+    });
   }
 
   void _sendData(Map<String, dynamic> payload) {
@@ -215,8 +236,31 @@ class RelayClient {
   void _handleData(Object? payload) {
     if (payload is! Map<String, dynamic>) return;
 
-    // Route bridge traffic (rpc-frame) to the owning bridge first.
-    if (payload['zcode_type'] == 'rpc-frame') {
+    final ztype = payload['zcode_type'];
+
+    // Bridge lifecycle (before / alongside rpc-frame traffic).
+    if (ztype == 'workspace-bridge-ready' ||
+        ztype == 'workspace-bridge-error') {
+      final sid = payload['bridgeSessionId'];
+      if (sid is String) {
+        final bridge = _bridges[sid];
+        if (bridge != null) {
+          if (ztype == 'workspace-bridge-ready') {
+            bridge.acceptBridgeReady(payload);
+            updateMobileViewState(
+              bridge.workspaceKey,
+              activeTaskId: bridge.effectiveTaskId,
+            );
+          } else {
+            bridge.acceptBridgeError(payload);
+          }
+        }
+      }
+      return;
+    }
+
+    // Route bridge traffic (rpc-frame) to the owning bridge.
+    if (ztype == 'rpc-frame') {
       final sid = payload['bridgeSessionId'];
       if (sid is String) {
         _bridges[sid]?.acceptPayload(payload);

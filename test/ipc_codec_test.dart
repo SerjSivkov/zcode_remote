@@ -30,7 +30,7 @@ void main() {
       final writer = IpcWriter()
         ..writeValue([IpcRequest.eventListen, 42, 'zcode-session',
             'onDynamicSessionEvent'])
-        ..writeValue(ipcEncodeArgs(
+        ..writeValue(ipcEncodeListenArg(
             {'sessionId': 'sess_x', 'includeSnapshot': true}));
       final bytes = writer.takeBytes();
 
@@ -42,18 +42,50 @@ void main() {
       expect(header[1], 42);
       expect(header[2], 'zcode-session');
       expect(header[3], 'onDynamicSessionEvent');
-      expect(data, [
-        {'sessionId': 'sess_x', 'includeSnapshot': true},
-      ]);
+      expect(data, {'sessionId': 'sess_x', 'includeSnapshot': true});
     });
 
-    test('ipcEncodeArgs wraps object params for channel calls', () {
-      expect(ipcEncodeArgs(null), isEmpty);
+    test('ipcEncodeCallArgs wraps object params for channel calls', () {
+      expect(ipcEncodeCallArgs(null), isEmpty);
       expect(
-        ipcEncodeArgs({'workspacePath': '/proj'}),
+        ipcEncodeCallArgs({'workspacePath': '/proj'}),
         [
           {'workspacePath': '/proj'},
         ],
+      );
+    });
+
+    test('ipcEncodeListenArg passes subscription objects directly', () {
+      expect(ipcEncodeListenArg(null), isNull);
+      expect(
+        ipcEncodeListenArg({'sessionId': 'sess_x'}),
+        {'sessionId': 'sess_x'},
+      );
+    });
+
+    test('asStringKeyedMap coerces generic maps', () {
+      final map = <dynamic, dynamic>{'type': 'snapshot', 1: 'x'};
+      expect(asStringKeyedMap(map)?['type'], 'snapshot');
+      expect(asStringKeyedMap(map)?['1'], 'x');
+    });
+
+    test('formatIpcError extracts message field from objects', () {
+      expect(
+        formatIpcError({'message': 'Session is not active'}),
+        'Session is not active',
+      );
+    });
+
+    test('isSessionInactiveIpcError detects inactive session failures', () {
+      expect(
+        isSessionInactiveIpcError(
+          Exception('Session is not active: abc'),
+        ),
+        isTrue,
+      );
+      expect(
+        isSessionInactiveIpcError(Exception('network timeout')),
+        isFalse,
       );
     });
 

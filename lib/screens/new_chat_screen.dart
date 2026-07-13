@@ -353,7 +353,11 @@ class _NewChatScreenState extends State<NewChatScreen> {
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => ChatScreen(relay: widget.relay, task: task),
+          builder: (_) => ChatScreen(
+            relay: widget.relay,
+            task: task,
+            workspaceIdentity: _workspaceIdentity,
+          ),
         ),
       );
     } catch (e) {

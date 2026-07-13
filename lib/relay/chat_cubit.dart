@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'ipc_codec.dart';
 import 'message_store.dart';
 import 'models/chat_message.dart';
 import 'models/remote_task.dart';
@@ -55,14 +56,20 @@ const Object _sentinel = Object();
 ///  * A periodic snapshot reconcile (every [_reconcileInterval]) re-requests a
 ///    fresh snapshot to self-heal any drift from the reconstructed delta rules.
 class ChatCubit extends Cubit<ChatState> {
-  ChatCubit({required RelayClient relay, required this.task})
-      : _relay = relay, // ignore: prefer_initializing_formals
+  ChatCubit({
+    required RelayClient relay,
+    required this.task,
+    this.workspaceIdentity,
+  }) : _relay = relay, // ignore: prefer_initializing_formals
         super(const ChatState());
 
   final RelayClient _relay;
   final RemoteTask task;
+  final String? workspaceIdentity;
 
   static const _reconcileInterval = Duration(seconds: 20);
+  static const _bridgeInitTimeout = Duration(seconds: 25);
+  static const _snapshotFallbackDelay = Duration(seconds: 6);
 
   final MessageStore _store = MessageStore();
   RpcBridge? _bridge;
@@ -70,28 +77,90 @@ class ChatCubit extends Cubit<ChatState> {
   StreamSubscription<FrameGap>? _gapSub;
   Timer? _emitDebounce;
   Timer? _reconcileTimer;
+  Timer? _bridgeInitTimer;
+  Timer? _snapshotFallbackTimer;
   int? _listenerId;
   bool _running = false;
   bool _recovering = false;
+  bool _subscribed = false;
+  bool _sessionActivated = false;
 
   void start() {
     emit(state.copyWith(status: ChatStatus.connecting, error: null));
+    unawaited(_boot());
+  }
+
+  Future<void> _boot() async {
     final bridge = _relay.openBridge(task.workspacePath, taskId: task.taskId);
     _bridge = bridge;
     _running = task.isRunning;
     emit(state.copyWith(status: ChatStatus.waitingBridge));
-    _initSub = bridge.onInitialize.listen((_) => _subscribe());
-    // A frame gap means we missed whole messages; recover with a fresh
-    // snapshot instead of applying deltas onto a stale store.
+
     _gapSub = bridge.onGap.listen((_) => _recoverFromGap());
+    _initSub = bridge.onBridgeError.listen((reason) {
+      if (isClosed) return;
+      emit(state.copyWith(status: ChatStatus.error, error: reason));
+    });
+
+    try {
+      await bridge.channelReady.timeout(_bridgeInitTimeout);
+      if (isClosed) return;
+
+      await _ensureSessionActive(bridge);
+      if (isClosed) return;
+
+      _subscribe();
+
+      _bridgeInitTimer = Timer(_bridgeInitTimeout, () {
+        if (isClosed || state.status == ChatStatus.live) return;
+        unawaited(_loadSnapshotViaReadSession(
+          errorIfEmpty: 'Timed out waiting for workspace bridge',
+        ));
+      });
+
+      _snapshotFallbackTimer = Timer(_snapshotFallbackDelay, () {
+        if (isClosed || state.status == ChatStatus.live) return;
+        unawaited(_loadSnapshotViaReadSession());
+      });
+    } catch (e) {
+      if (isClosed) return;
+      emit(state.copyWith(status: ChatStatus.error, error: e.toString()));
+    }
+  }
+
+  Map<String, dynamic> _sessionScope() => {
+        'workspacePath': task.workspacePath,
+        if (workspaceIdentity != null && workspaceIdentity!.trim().isNotEmpty)
+          'workspaceIdentity': workspaceIdentity!.trim(),
+        'sessionId': task.taskId,
+      };
+
+  /// Desktop sessions are inactive until `resumeSession` (web `useTaskRestore`).
+  Future<void> _ensureSessionActive(RpcBridge bridge) async {
+    if (_sessionActivated) return;
+    try {
+      await bridge.call(
+        RpcChannels.session,
+        'resumeSession',
+        _sessionScope(),
+      );
+      _sessionActivated = true;
+    } catch (e) {
+      if (!isSessionInactiveIpcError(e)) rethrow;
+      // Completed/archived tasks may not resume; snapshot loaders handle that.
+    }
   }
 
   void _subscribe() {
+    if (_subscribed) return;
     final bridge = _bridge;
     if (bridge == null) return;
+    _subscribed = true;
+
     final arg = SessionSubscription(
       workspacePath: task.workspacePath,
       sessionId: task.taskId,
+      workspaceIdentity: workspaceIdentity,
       includeSnapshot: true,
     ).toArg();
     _listenerId = bridge.listen(
@@ -104,21 +173,86 @@ class ChatCubit extends Cubit<ChatState> {
   }
 
   void _onSessionEvent(Object? data) {
-    if (data is! Map<String, dynamic>) return;
+    final map = asStringKeyedMap(data);
+    if (map == null) return;
 
-    switch (data['type']) {
+    switch (map['type']) {
       case SessionEventType.snapshot:
-        _store.applySnapshot(data['snapshot']);
+        _store.applySnapshot(map['snapshot']);
         _recovering = false;
         _emitNow();
       case SessionEventType.sessionEvent:
-        final event = data['event'];
-        if (event is Map<String, dynamic>) {
-          _trackRunning(event['type']);
-          final mutated = _store.applySessionEvent(event);
-          if (mutated) _emitDebounced();
-        }
+        final event = asStringKeyedMap(map['event']);
+        if (event == null) return;
+        _trackRunning(event['type']);
+        final mutated = _store.applySessionEvent(event);
+        if (mutated) _emitDebounced();
     }
+  }
+
+  /// Web client fallback: `readSession` / `getTaskSnapshot` when the event
+  /// stream has not delivered a snapshot yet.
+  Future<void> _loadSnapshotViaReadSession({String? errorIfEmpty}) async {
+    final bridge = _bridge;
+    if (bridge == null || isClosed) return;
+    if (state.status == ChatStatus.live && _store.messages.isNotEmpty) return;
+
+    try {
+      if (!bridge.isChannelReady) {
+        await bridge.channelReady.timeout(_bridgeInitTimeout);
+      }
+      await _ensureSessionActive(bridge);
+      if (isClosed) return;
+
+      Object? raw;
+      try {
+        raw = await _readSession(bridge);
+      } catch (e) {
+        if (!isSessionInactiveIpcError(e)) rethrow;
+        raw = await _getTaskSnapshot(bridge);
+      }
+      if (isClosed) return;
+
+      final snapshot = asStringKeyedMap(raw);
+      if (snapshot == null) {
+        if (errorIfEmpty != null) {
+          emit(state.copyWith(status: ChatStatus.error, error: errorIfEmpty));
+        }
+        return;
+      }
+
+      _store.applySnapshot(snapshot);
+      _recovering = false;
+      _emitNow();
+    } catch (e) {
+      if (isClosed) return;
+      emit(state.copyWith(status: ChatStatus.error, error: e.toString()));
+    }
+  }
+
+  Future<Object?> _readSession(RpcBridge bridge) {
+    return bridge.call(
+      RpcChannels.session,
+      'readSession',
+      {
+        ..._sessionScope(),
+        'deliveryKind': 'desktop-continuous',
+      },
+    );
+  }
+
+  Future<Object?> _getTaskSnapshot(RpcBridge bridge) {
+    return bridge.call(
+      RpcChannels.task,
+      'getTaskSnapshot',
+      {
+        'taskId': task.taskId,
+        'workspacePath': task.workspacePath,
+        if (workspaceIdentity != null && workspaceIdentity!.trim().isNotEmpty)
+          'workspaceIdentity': workspaceIdentity!.trim(),
+        'clientMode': 'desktop-continuous',
+      },
+    );
   }
 
   /// A gap was detected: pull a fresh snapshot to backfill missed messages.
@@ -146,6 +280,8 @@ class ChatCubit extends Cubit<ChatState> {
   }
 
   void _emitNow() {
+    _bridgeInitTimer?.cancel();
+    _snapshotFallbackTimer?.cancel();
     emit(state.copyWith(
       status: ChatStatus.live,
       messages: _store.messages,
@@ -167,6 +303,7 @@ class ChatCubit extends Cubit<ChatState> {
     if (bridge == null) return;
     final oldId = _listenerId;
     if (oldId != null) bridge.disposeListener(oldId);
+    _subscribed = false;
     _subscribe();
   }
 
@@ -176,6 +313,8 @@ class ChatCubit extends Cubit<ChatState> {
   void _teardown() {
     _emitDebounce?.cancel();
     _reconcileTimer?.cancel();
+    _bridgeInitTimer?.cancel();
+    _snapshotFallbackTimer?.cancel();
     _initSub?.cancel();
     _gapSub?.cancel();
     final bridge = _bridge;
