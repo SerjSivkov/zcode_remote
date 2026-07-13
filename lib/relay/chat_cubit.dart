@@ -265,6 +265,12 @@ class ChatCubit extends Cubit<ChatState> {
   void _recoverFromGap() {
     if (_recovering) return;
     _recovering = true;
+    if (_running) {
+      unawaited(_reconcileViaReadSession().whenComplete(() {
+        _recovering = false;
+      }));
+      return;
+    }
     _requestSnapshot();
   }
 
@@ -275,6 +281,7 @@ class ChatCubit extends Cubit<ChatState> {
       case 'turn.completed':
       case 'turn.failed':
         _running = false;
+        unawaited(_reconcileViaReadSession());
     }
   }
 
@@ -298,12 +305,49 @@ class ChatCubit extends Cubit<ChatState> {
   void _startReconcile() {
     _reconcileTimer?.cancel();
     _reconcileTimer = Timer.periodic(_reconcileInterval, (_) {
-      if (_running) _requestSnapshot();
+      if (!_running) unawaited(_reconcileViaReadSession());
     });
+  }
+
+  /// Pulls an authoritative snapshot via RPC instead of re-subscribing.
+  /// Re-subscribe during an active turn can replay a partial snapshot and
+  /// duplicate or split turns in the UI.
+  Future<void> _reconcileViaReadSession() async {
+    final bridge = _bridge;
+    if (bridge == null || isClosed) return;
+
+    try {
+      if (!bridge.isChannelReady) {
+        await bridge.channelReady.timeout(_bridgeInitTimeout);
+      }
+      if (isClosed) return;
+
+      Object? raw;
+      try {
+        raw = await _readSession(bridge);
+      } catch (e) {
+        if (!isSessionInactiveIpcError(e)) rethrow;
+        raw = await _getTaskSnapshot(bridge);
+      }
+      if (isClosed) return;
+
+      final snapshot = asStringKeyedMap(raw);
+      if (snapshot == null) return;
+
+      _store.applySnapshot(snapshot);
+      _recovering = false;
+      _emitNow();
+    } catch (_) {
+      // Keep streaming deltas if reconcile fails mid-session.
+    }
   }
 
   /// Re-subscribe with includeSnapshot to pull an authoritative snapshot.
   void _requestSnapshot() {
+    if (_running) {
+      unawaited(_reconcileViaReadSession());
+      return;
+    }
     final bridge = _bridge;
     if (bridge == null) return;
     final oldId = _listenerId;

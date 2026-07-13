@@ -1,4 +1,5 @@
 import 'ipc_codec.dart';
+import 'message_projection.dart';
 import 'models/chat_message.dart';
 import 'models/tool_diff.dart';
 
@@ -25,9 +26,10 @@ class MessageStore {
   final Map<String, _MsgBuilder> _byId = {};
   int _synthCounter = 0;
 
-  /// Immutable snapshot for the UI.
-  List<ChatMessage> get messages =>
-      _messages.map((m) => m.build()).where((m) => !m.isEmpty).toList();
+  /// Immutable snapshot for the UI (projected like the web client).
+  List<ChatMessage> get messages => projectVisibleMessages(
+        _messages.map((m) => m.build()).where((m) => !m.isEmpty).toList(),
+      );
 
   bool get isEmpty => _messages.isEmpty;
 
@@ -46,6 +48,7 @@ class MessageStore {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
     final id = messageId ?? 'local_${DateTime.now().microsecondsSinceEpoch}';
+    if (_byId.containsKey(id)) return;
     final msg = ChatMessage(
       messageId: id,
       role: ChatRole.user,

@@ -162,6 +162,8 @@ class ChatMessage extends Equatable {
     this.createdAt,
     this.completedAt,
     this.model,
+    this.inputVisibility,
+    this.inputSource,
   });
 
   final String messageId;
@@ -170,6 +172,12 @@ class ChatMessage extends Equatable {
   final DateTime? createdAt;
   final DateTime? completedAt;
   final String? model;
+
+  /// When `model-only`, the web UI hides this user message from the thread.
+  final String? inputVisibility;
+
+  /// e.g. `goal-continuation` for auto-injected continuation prompts.
+  final String? inputSource;
 
   bool get isEmpty => parts.isEmpty;
 
@@ -224,12 +232,22 @@ class ChatMessage extends Equatable {
       createdAt: ms(timeMap['created']),
       completedAt: ms(timeMap['completed']),
       model: modelId,
+      inputVisibility: infoMap['inputVisibility'] as String?,
+      inputSource: infoMap['inputSource'] as String?,
     );
   }
 
   @override
-  List<Object?> get props =>
-      [messageId, role, parts, createdAt, completedAt, model];
+  List<Object?> get props => [
+        messageId,
+        role,
+        parts,
+        createdAt,
+        completedAt,
+        model,
+        inputVisibility,
+        inputSource,
+      ];
 }
 
 /// One file changed by a message, aggregating all diffs that touch its path.
