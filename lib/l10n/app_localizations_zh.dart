@@ -261,6 +261,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '向 ZCode 提问任意内容，@ 引用文件/文件夹，/ 命令或子代理，\$ 技能，# 相关对话';
 
   @override
+  String get chatPlaceholderFollowUp => '提出后续修改或补充';
+
+  @override
   String get addContextTooltip => '添加上下文';
 
   @override
@@ -661,4 +664,218 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String workedFor(String duration) {
+    return '工作了 $duration';
+  }
+
+  @override
+  String thoughtFor(String duration) {
+    return '$duration';
+  }
+
+  @override
+  String get thoughtLabel => '思考';
+
+  @override
+  String get expandSidePane => '展开侧栏';
+
+  @override
+  String get collapseSidePane => '收起侧栏';
+
+  @override
+  String get openTab => '打开标签页';
+
+  @override
+  String get chooseTabToOpen => '选择在侧栏中打开的标签页。';
+
+  @override
+  String get sidePaneReview => '审查';
+
+  @override
+  String get sidePaneTerminal => '终端';
+
+  @override
+  String get sidePaneBrowser => '浏览器';
+
+  @override
+  String get gitSourceUnstaged => '未暂存';
+
+  @override
+  String get gitSourceStaged => '已暂存';
+
+  @override
+  String get gitReviewEmpty => '此来源无更改';
+
+  @override
+  String get gitDiffUnavailable => '此文件暂无可用 diff';
+
+  @override
+  String get browserDesktopOnly => '浏览器面板仅在桌面端可用';
+
+  @override
+  String get terminalNativeComingSoon =>
+      '原生应用暂不支持交互式终端，请使用 web remote 获得完整终端体验。';
+
+  @override
+  String get searchTabsTooltip => '搜索标签页';
+
+  @override
+  String get addTabTooltip => '添加标签页';
+
+  @override
+  String get chatBridgeNotReady => '正在等待聊天连接…';
+
+  @override
+  String get pinTask => '置顶任务';
+
+  @override
+  String get unpinTask => '取消置顶';
+
+  @override
+  String get renameTask => '重命名任务';
+
+  @override
+  String get renameTaskHint => '任务标题';
+
+  @override
+  String get archiveTask => '归档任务';
+
+  @override
+  String get archiveTaskConfirmTitle => '归档任务？';
+
+  @override
+  String get archiveTaskConfirmBody => '此任务将在桌面上移至归档。';
+
+  @override
+  String get markAsUnread => '标为未读';
+
+  @override
+  String get copyPath => '复制路径';
+
+  @override
+  String get copyTaskPath => '复制任务路径';
+
+  @override
+  String get copyLogPath => '复制日志路径';
+
+  @override
+  String get copySessionId => '复制会话 ID';
+
+  @override
+  String get viewModelTrajectory => '查看模型轨迹';
+
+  @override
+  String get reportIssue => '报告问题';
+
+  @override
+  String copiedLabel(String label) {
+    return '已复制：$label';
+  }
+
+  @override
+  String get taskPinned => '任务已置顶';
+
+  @override
+  String get taskUnpinned => '已取消置顶';
+
+  @override
+  String get taskPinFailed => '无法置顶任务';
+
+  @override
+  String get taskRenamed => '任务已重命名';
+
+  @override
+  String get taskRenameFailed => '无法重命名任务';
+
+  @override
+  String get taskArchived => '任务已归档';
+
+  @override
+  String get taskArchiveFailed => '无法归档任务';
+
+  @override
+  String get taskMarkedUnread => '已标为未读';
+
+  @override
+  String get taskMarkUnreadFailed => '无法标为未读';
+
+  @override
+  String get feedbackOpened => '已在桌面创建反馈工单';
+
+  @override
+  String get feedbackCopiedToClipboard => '反馈模板已复制到剪贴板';
+
+  @override
+  String feedbackTaskTitle(String title) {
+    return '任务反馈：$title';
+  }
+
+  @override
+  String get feedbackTaskHeading => '## 任务反馈';
+
+  @override
+  String get feedbackTaskInfo => '任务信息：';
+
+  @override
+  String feedbackTaskTitleLine(String title) {
+    return '标题：$title';
+  }
+
+  @override
+  String feedbackTaskIdLine(String id) {
+    return '任务 ID：$id';
+  }
+
+  @override
+  String feedbackTaskWorkspaceLine(String path) {
+    return '工作区：$path';
+  }
+
+  @override
+  String feedbackTaskSessionPathLine(String path) {
+    return '会话文件：$path';
+  }
+
+  @override
+  String feedbackTaskLogPathLine(String path) {
+    return '日志文件：$path';
+  }
+
+  @override
+  String get feedbackProblemSection => '出了什么问题？';
+
+  @override
+  String get feedbackSupplementHint => '（请在此描述）';
+
+  @override
+  String get feedbackExpectedResultSection => '您期望的结果是什么？';
+
+  @override
+  String get modelTrajectoryDesktopOnly => '模型轨迹仅在桌面端可用';
+
+  @override
+  String get copyMessageTooltip => '复制';
+
+  @override
+  String get loadEarlierMessages => '加载更早的消息';
+
+  @override
+  String get scrollToBottom => '滚动到底部';
+
+  @override
+  String get expandChangedFiles => '展开已更改文件';
+
+  @override
+  String get expandToolDetails => '展开工具详情';
+
+  @override
+  String get toolExplore => '探索';
+
+  @override
+  String get toolEdited => '已编辑';
+
+  @override
+  String get durationFewSeconds => '几秒钟';
 }

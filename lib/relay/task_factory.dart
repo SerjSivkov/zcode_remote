@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'ipc_codec.dart';
 import 'models/remote_task.dart';
 import 'relay_client.dart';
 import 'rpc_dictionary.dart';
@@ -106,18 +107,19 @@ class TaskFactory {
 
     final title = (prompt ?? '').trim();
     if (title.isNotEmpty) {
-      final ids = _newIds();
-      await call(
-        RpcChannels.task,
-        'sendPrompt',
-        {
-          'taskId': taskId,
-          'traceId': ids.inputId,
-          'queryId': ids.queryId,
-          'messageId': ids.messageId,
-          'content': title,
-          'clientMode': 'web-remote-replayable',
-        },
+      final ids = newPromptIds();
+      await sendFollowUpPrompt(
+        call: call,
+        taskId: taskId,
+        workspacePath: workspacePath,
+        workspaceIdentity: workspaceIdentity,
+        provider: provider,
+        content: title,
+        mode: mode,
+        thoughtLevel: thoughtLevel,
+        model: model,
+        messageIds: ids,
+        clientMode: 'web-remote-replayable',
       );
     }
 
@@ -154,7 +156,7 @@ class TaskFactory {
     return null;
   }
 
-  static ({String inputId, String queryId, String messageId}) _newIds() {
+  static ({String inputId, String queryId, String messageId}) newPromptIds() {
     final stamp = DateTime.now().microsecondsSinceEpoch.toRadixString(16);
     final noise = _rng.nextInt(0xffffff).toRadixString(16).padLeft(6, '0');
     final base = '${stamp}_$noise';
@@ -163,5 +165,93 @@ class TaskFactory {
       queryId: 'q_$base',
       messageId: 'msg_$base',
     );
+  }
+
+  /// Sends a follow-up message in an existing task (web: resumeTask + sendPrompt).
+  static Future<void> sendFollowUpPrompt({
+    required Future<Object?> Function(String channel, String method,
+            [Object? arg])
+        call,
+    required String taskId,
+    required String workspacePath,
+    String? workspaceIdentity,
+    String? provider,
+    required String content,
+    String mode = 'yolo',
+    String thoughtLevel = 'medium',
+    String? model,
+    ({String inputId, String queryId, String messageId})? messageIds,
+    String clientMode = 'desktop-continuous',
+  }) async {
+    final text = content.trim();
+    if (text.isEmpty) return;
+
+    try {
+      await call(
+        RpcChannels.task,
+        'setMode',
+        {'taskId': taskId, 'mode': mode},
+      );
+    } catch (_) {
+      // Non-fatal if the desktop already uses this mode.
+    }
+
+    try {
+      await call(
+        RpcChannels.task,
+        'resumeTask',
+        {
+          'taskId': taskId,
+          'workspacePath': workspacePath,
+          if (workspaceIdentity != null && workspaceIdentity.trim().isNotEmpty)
+            'workspaceIdentity': workspaceIdentity.trim(),
+          if (provider != null && provider.trim().isNotEmpty)
+            'provider': provider.trim(),
+          if (model != null && model.trim().isNotEmpty) 'model': model.trim(),
+          'thoughtLevel': thoughtLevel,
+        },
+      );
+    } catch (e) {
+      if (!isSessionInactiveIpcError(e)) rethrow;
+    }
+
+    final ids = messageIds ?? newPromptIds();
+
+    try {
+      await call(
+        RpcChannels.task,
+        'sendPrompt',
+        {
+          'taskId': taskId,
+          'traceId': ids.inputId,
+          'queryId': ids.queryId,
+          'messageId': ids.messageId,
+          'content': text,
+          'clientMode': clientMode,
+        },
+      );
+      return;
+    } catch (taskError) {
+      // Fallback: some desktop builds route follow-ups via zcode-session.
+      try {
+        await call(
+          RpcChannels.session,
+          'sendPrompt',
+          {
+            'workspacePath': workspacePath,
+            if (workspaceIdentity != null &&
+                workspaceIdentity.trim().isNotEmpty)
+              'workspaceIdentity': workspaceIdentity.trim(),
+            'sessionId': taskId,
+            'inputId': ids.inputId,
+            'queryId': ids.queryId,
+            'messageId': ids.messageId,
+            'content': text,
+          },
+        );
+      } catch (_) {
+        throw taskError;
+      }
+    }
   }
 }

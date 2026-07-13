@@ -266,6 +266,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Ask ZCode anything, @ for files, folders, or whiteboards, / for commands or agents, \$ for skills, # for related conversations';
 
   @override
+  String get chatPlaceholderFollowUp => 'Ask for follow-up changes';
+
+  @override
   String get addContextTooltip => 'Add context';
 
   @override
@@ -678,4 +681,221 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String workedFor(String duration) {
+    return 'Worked for $duration';
+  }
+
+  @override
+  String thoughtFor(String duration) {
+    return 'for $duration';
+  }
+
+  @override
+  String get thoughtLabel => 'Thought';
+
+  @override
+  String get expandSidePane => 'Expand side pane';
+
+  @override
+  String get collapseSidePane => 'Collapse side pane';
+
+  @override
+  String get openTab => 'Open tab';
+
+  @override
+  String get chooseTabToOpen => 'Choose a tab to open in the side pane.';
+
+  @override
+  String get sidePaneReview => 'Review';
+
+  @override
+  String get sidePaneTerminal => 'Terminal';
+
+  @override
+  String get sidePaneBrowser => 'Browser';
+
+  @override
+  String get gitSourceUnstaged => 'Unstaged';
+
+  @override
+  String get gitSourceStaged => 'Staged';
+
+  @override
+  String get gitReviewEmpty => 'No changes in this source';
+
+  @override
+  String get gitDiffUnavailable => 'Diff unavailable for this file';
+
+  @override
+  String get browserDesktopOnly => 'Browser pane is available on desktop only';
+
+  @override
+  String get terminalNativeComingSoon =>
+      'Interactive terminal is not yet available in the native app. Use web remote for full terminal support.';
+
+  @override
+  String get searchTabsTooltip => 'Search tabs';
+
+  @override
+  String get addTabTooltip => 'Add tab';
+
+  @override
+  String get chatBridgeNotReady => 'Waiting for chat connection…';
+
+  @override
+  String get pinTask => 'Pin task';
+
+  @override
+  String get unpinTask => 'Unpin task';
+
+  @override
+  String get renameTask => 'Rename task';
+
+  @override
+  String get renameTaskHint => 'Task title';
+
+  @override
+  String get archiveTask => 'Archive task';
+
+  @override
+  String get archiveTaskConfirmTitle => 'Archive task?';
+
+  @override
+  String get archiveTaskConfirmBody =>
+      'This task will be moved to the archive on your desktop.';
+
+  @override
+  String get markAsUnread => 'Mark as unread';
+
+  @override
+  String get copyPath => 'Copy path';
+
+  @override
+  String get copyTaskPath => 'Copy task path';
+
+  @override
+  String get copyLogPath => 'Copy log path';
+
+  @override
+  String get copySessionId => 'Copy session ID';
+
+  @override
+  String get viewModelTrajectory => 'View model trajectory';
+
+  @override
+  String get reportIssue => 'Report issue';
+
+  @override
+  String copiedLabel(String label) {
+    return 'Copied $label';
+  }
+
+  @override
+  String get taskPinned => 'Task pinned';
+
+  @override
+  String get taskUnpinned => 'Task unpinned';
+
+  @override
+  String get taskPinFailed => 'Could not pin task';
+
+  @override
+  String get taskRenamed => 'Task renamed';
+
+  @override
+  String get taskRenameFailed => 'Could not rename task';
+
+  @override
+  String get taskArchived => 'Task archived';
+
+  @override
+  String get taskArchiveFailed => 'Could not archive task';
+
+  @override
+  String get taskMarkedUnread => 'Marked as unread';
+
+  @override
+  String get taskMarkUnreadFailed => 'Could not mark as unread';
+
+  @override
+  String get feedbackOpened => 'Feedback ticket created on desktop';
+
+  @override
+  String get feedbackCopiedToClipboard =>
+      'Feedback template copied to clipboard';
+
+  @override
+  String feedbackTaskTitle(String title) {
+    return 'Task feedback: $title';
+  }
+
+  @override
+  String get feedbackTaskHeading => '## Task feedback';
+
+  @override
+  String get feedbackTaskInfo => 'Task info:';
+
+  @override
+  String feedbackTaskTitleLine(String title) {
+    return 'Title: $title';
+  }
+
+  @override
+  String feedbackTaskIdLine(String id) {
+    return 'Task ID: $id';
+  }
+
+  @override
+  String feedbackTaskWorkspaceLine(String path) {
+    return 'Workspace: $path';
+  }
+
+  @override
+  String feedbackTaskSessionPathLine(String path) {
+    return 'Session file: $path';
+  }
+
+  @override
+  String feedbackTaskLogPathLine(String path) {
+    return 'Log file: $path';
+  }
+
+  @override
+  String get feedbackProblemSection => 'What went wrong?';
+
+  @override
+  String get feedbackSupplementHint => '(describe here)';
+
+  @override
+  String get feedbackExpectedResultSection => 'What did you expect?';
+
+  @override
+  String get modelTrajectoryDesktopOnly =>
+      'Model trajectory is available on desktop only';
+
+  @override
+  String get copyMessageTooltip => 'Copy';
+
+  @override
+  String get loadEarlierMessages => 'Load earlier messages';
+
+  @override
+  String get scrollToBottom => 'Scroll to bottom';
+
+  @override
+  String get expandChangedFiles => 'Expand changed files';
+
+  @override
+  String get expandToolDetails => 'Expand tool details';
+
+  @override
+  String get toolExplore => 'Explore';
+
+  @override
+  String get toolEdited => 'Edited';
+
+  @override
+  String get durationFewSeconds => 'a few seconds';
 }

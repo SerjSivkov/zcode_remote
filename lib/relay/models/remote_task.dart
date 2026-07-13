@@ -31,6 +31,8 @@ class RemoteTask extends Equatable {
     required this.createdAt,
     required this.updatedAt,
     required this.archived,
+    this.pinned = false,
+    this.unread = false,
   });
 
   final String taskId;
@@ -43,6 +45,8 @@ class RemoteTask extends Equatable {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final bool archived;
+  final bool pinned;
+  final bool unread;
 
   bool get isRunning => status == TaskStatus.running;
 
@@ -60,6 +64,8 @@ class RemoteTask extends Equatable {
       createdAt: ms(json['createdAt']),
       updatedAt: ms(json['updatedAt']),
       archived: json['archived'] as bool? ?? false,
+      pinned: json['pinned'] as bool? ?? false,
+      unread: json['unread'] as bool? ?? false,
     );
   }
 
@@ -75,6 +81,8 @@ class RemoteTask extends Equatable {
         createdAt,
         updatedAt,
         archived,
+        pinned,
+        unread,
       ];
 }
 

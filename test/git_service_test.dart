@@ -42,4 +42,43 @@ void main() {
       expect(result.branches.map((b) => b.name), ['main', 'dev']);
     });
   });
+
+  group('GitService.parseChanges', () {
+    test('parses a list of change objects', () {
+      final changes = GitService.parseChanges([
+        {
+          'path': 'lib/screens/chat_screen.dart',
+          'workspaceRelativePath': 'lib/screens/chat_screen.dart',
+          'added': 1063,
+          'removed': 320,
+        },
+        {
+          'path': 'lib/l10n/app_en.arb',
+          'workspaceRelativePath': 'lib/l10n/app_en.arb',
+          'additions': 29,
+          'deletions': 1,
+        },
+      ]);
+      expect(changes, hasLength(2));
+      expect(changes.first.fileName, 'chat_screen.dart');
+      expect(changes.first.directory, 'lib/screens/');
+      expect(changes.first.added, 1063);
+      expect(changes.first.removed, 320);
+      expect(changes.last.added, 29);
+      expect(changes.last.removed, 1);
+    });
+
+    test('parses wrapped changes array from refresh payload', () {
+      final result = GitService.parseRefreshResult({
+        'unstagedChanges': [
+          {'path': 'a.dart', 'added': 5, 'removed': 0},
+        ],
+        'stagedChanges': [
+          {'path': 'b.dart', 'added': 1, 'removed': 2},
+        ],
+      });
+      expect(result.unstagedChanges.single.path, 'a.dart');
+      expect(result.stagedChanges.single.path, 'b.dart');
+    });
+  });
 }

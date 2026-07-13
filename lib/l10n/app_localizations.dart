@@ -550,6 +550,12 @@ abstract class AppLocalizations {
   /// **'Ask ZCode anything, @ for files, folders, or whiteboards, / for commands or agents, \$ for skills, # for related conversations'**
   String get chatPlaceholderNewTask;
 
+  /// No description provided for @chatPlaceholderFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for follow-up changes'**
+  String get chatPlaceholderFollowUp;
+
   /// No description provided for @addContextTooltip.
   ///
   /// In en, this message translates to:
@@ -1209,6 +1215,396 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{1 y ago} other{{count} y ago}}'**
   String timeAgoYears(int count);
+
+  /// No description provided for @workedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked for {duration}'**
+  String workedFor(String duration);
+
+  /// No description provided for @thoughtFor.
+  ///
+  /// In en, this message translates to:
+  /// **'for {duration}'**
+  String thoughtFor(String duration);
+
+  /// No description provided for @thoughtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Thought'**
+  String get thoughtLabel;
+
+  /// No description provided for @expandSidePane.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand side pane'**
+  String get expandSidePane;
+
+  /// No description provided for @collapseSidePane.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse side pane'**
+  String get collapseSidePane;
+
+  /// No description provided for @openTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Open tab'**
+  String get openTab;
+
+  /// No description provided for @chooseTabToOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a tab to open in the side pane.'**
+  String get chooseTabToOpen;
+
+  /// No description provided for @sidePaneReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get sidePaneReview;
+
+  /// No description provided for @sidePaneTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal'**
+  String get sidePaneTerminal;
+
+  /// No description provided for @sidePaneBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Browser'**
+  String get sidePaneBrowser;
+
+  /// No description provided for @gitSourceUnstaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Unstaged'**
+  String get gitSourceUnstaged;
+
+  /// No description provided for @gitSourceStaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Staged'**
+  String get gitSourceStaged;
+
+  /// No description provided for @gitReviewEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes in this source'**
+  String get gitReviewEmpty;
+
+  /// No description provided for @gitDiffUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Diff unavailable for this file'**
+  String get gitDiffUnavailable;
+
+  /// No description provided for @browserDesktopOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Browser pane is available on desktop only'**
+  String get browserDesktopOnly;
+
+  /// No description provided for @terminalNativeComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Interactive terminal is not yet available in the native app. Use web remote for full terminal support.'**
+  String get terminalNativeComingSoon;
+
+  /// No description provided for @searchTabsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Search tabs'**
+  String get searchTabsTooltip;
+
+  /// No description provided for @addTabTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tab'**
+  String get addTabTooltip;
+
+  /// No description provided for @chatBridgeNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for chat connection…'**
+  String get chatBridgeNotReady;
+
+  /// No description provided for @pinTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin task'**
+  String get pinTask;
+
+  /// No description provided for @unpinTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin task'**
+  String get unpinTask;
+
+  /// No description provided for @renameTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename task'**
+  String get renameTask;
+
+  /// No description provided for @renameTaskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Task title'**
+  String get renameTaskHint;
+
+  /// No description provided for @archiveTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive task'**
+  String get archiveTask;
+
+  /// No description provided for @archiveTaskConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive task?'**
+  String get archiveTaskConfirmTitle;
+
+  /// No description provided for @archiveTaskConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This task will be moved to the archive on your desktop.'**
+  String get archiveTaskConfirmBody;
+
+  /// No description provided for @markAsUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unread'**
+  String get markAsUnread;
+
+  /// No description provided for @copyPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy path'**
+  String get copyPath;
+
+  /// No description provided for @copyTaskPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy task path'**
+  String get copyTaskPath;
+
+  /// No description provided for @copyLogPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy log path'**
+  String get copyLogPath;
+
+  /// No description provided for @copySessionId.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy session ID'**
+  String get copySessionId;
+
+  /// No description provided for @viewModelTrajectory.
+  ///
+  /// In en, this message translates to:
+  /// **'View model trajectory'**
+  String get viewModelTrajectory;
+
+  /// No description provided for @reportIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Report issue'**
+  String get reportIssue;
+
+  /// No description provided for @copiedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied {label}'**
+  String copiedLabel(String label);
+
+  /// No description provided for @taskPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Task pinned'**
+  String get taskPinned;
+
+  /// No description provided for @taskUnpinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Task unpinned'**
+  String get taskUnpinned;
+
+  /// No description provided for @taskPinFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not pin task'**
+  String get taskPinFailed;
+
+  /// No description provided for @taskRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Task renamed'**
+  String get taskRenamed;
+
+  /// No description provided for @taskRenameFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not rename task'**
+  String get taskRenameFailed;
+
+  /// No description provided for @taskArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Task archived'**
+  String get taskArchived;
+
+  /// No description provided for @taskArchiveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not archive task'**
+  String get taskArchiveFailed;
+
+  /// No description provided for @taskMarkedUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as unread'**
+  String get taskMarkedUnread;
+
+  /// No description provided for @taskMarkUnreadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not mark as unread'**
+  String get taskMarkUnreadFailed;
+
+  /// No description provided for @feedbackOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback ticket created on desktop'**
+  String get feedbackOpened;
+
+  /// No description provided for @feedbackCopiedToClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback template copied to clipboard'**
+  String get feedbackCopiedToClipboard;
+
+  /// No description provided for @feedbackTaskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task feedback: {title}'**
+  String feedbackTaskTitle(String title);
+
+  /// No description provided for @feedbackTaskHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'## Task feedback'**
+  String get feedbackTaskHeading;
+
+  /// No description provided for @feedbackTaskInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Task info:'**
+  String get feedbackTaskInfo;
+
+  /// No description provided for @feedbackTaskTitleLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Title: {title}'**
+  String feedbackTaskTitleLine(String title);
+
+  /// No description provided for @feedbackTaskIdLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Task ID: {id}'**
+  String feedbackTaskIdLine(String id);
+
+  /// No description provided for @feedbackTaskWorkspaceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace: {path}'**
+  String feedbackTaskWorkspaceLine(String path);
+
+  /// No description provided for @feedbackTaskSessionPathLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Session file: {path}'**
+  String feedbackTaskSessionPathLine(String path);
+
+  /// No description provided for @feedbackTaskLogPathLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Log file: {path}'**
+  String feedbackTaskLogPathLine(String path);
+
+  /// No description provided for @feedbackProblemSection.
+  ///
+  /// In en, this message translates to:
+  /// **'What went wrong?'**
+  String get feedbackProblemSection;
+
+  /// No description provided for @feedbackSupplementHint.
+  ///
+  /// In en, this message translates to:
+  /// **'(describe here)'**
+  String get feedbackSupplementHint;
+
+  /// No description provided for @feedbackExpectedResultSection.
+  ///
+  /// In en, this message translates to:
+  /// **'What did you expect?'**
+  String get feedbackExpectedResultSection;
+
+  /// No description provided for @modelTrajectoryDesktopOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Model trajectory is available on desktop only'**
+  String get modelTrajectoryDesktopOnly;
+
+  /// No description provided for @copyMessageTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copyMessageTooltip;
+
+  /// No description provided for @loadEarlierMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Load earlier messages'**
+  String get loadEarlierMessages;
+
+  /// No description provided for @scrollToBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll to bottom'**
+  String get scrollToBottom;
+
+  /// No description provided for @expandChangedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand changed files'**
+  String get expandChangedFiles;
+
+  /// No description provided for @expandToolDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand tool details'**
+  String get expandToolDetails;
+
+  /// No description provided for @toolExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get toolExplore;
+
+  /// No description provided for @toolEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get toolEdited;
+
+  /// No description provided for @durationFewSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'a few seconds'**
+  String get durationFewSeconds;
 }
 
 class _AppLocalizationsDelegate

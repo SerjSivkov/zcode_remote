@@ -272,6 +272,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Спросите ZCode о чём угодно: @ — файлы и папки, / — команды и агенты, \$ — skills, # — связанные чаты';
 
   @override
+  String get chatPlaceholderFollowUp => 'Запросите доработки или уточнения';
+
+  @override
   String get addContextTooltip => 'Добавить контекст';
 
   @override
@@ -699,4 +702,222 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String workedFor(String duration) {
+    return 'Работал $duration';
+  }
+
+  @override
+  String thoughtFor(String duration) {
+    return '$duration';
+  }
+
+  @override
+  String get thoughtLabel => 'Размышление';
+
+  @override
+  String get expandSidePane => 'Открыть боковую панель';
+
+  @override
+  String get collapseSidePane => 'Скрыть боковую панель';
+
+  @override
+  String get openTab => 'Открыть вкладку';
+
+  @override
+  String get chooseTabToOpen => 'Выберите вкладку для боковой панели.';
+
+  @override
+  String get sidePaneReview => 'Обзор';
+
+  @override
+  String get sidePaneTerminal => 'Терминал';
+
+  @override
+  String get sidePaneBrowser => 'Браузер';
+
+  @override
+  String get gitSourceUnstaged => 'Несохранённые';
+
+  @override
+  String get gitSourceStaged => 'В индексе';
+
+  @override
+  String get gitReviewEmpty => 'Нет изменений в этом источнике';
+
+  @override
+  String get gitDiffUnavailable => 'Дифф для этого файла недоступен';
+
+  @override
+  String get browserDesktopOnly =>
+      'Панель браузера доступна только на десктопе';
+
+  @override
+  String get terminalNativeComingSoon =>
+      'Интерактивный терминал в нативном приложении пока недоступен. Используйте web remote для полной поддержки терминала.';
+
+  @override
+  String get searchTabsTooltip => 'Поиск вкладок';
+
+  @override
+  String get addTabTooltip => 'Добавить вкладку';
+
+  @override
+  String get chatBridgeNotReady => 'Ожидание подключения чата…';
+
+  @override
+  String get pinTask => 'Закрепить задачу';
+
+  @override
+  String get unpinTask => 'Открепить задачу';
+
+  @override
+  String get renameTask => 'Переименовать задачу';
+
+  @override
+  String get renameTaskHint => 'Название задачи';
+
+  @override
+  String get archiveTask => 'Архивировать задачу';
+
+  @override
+  String get archiveTaskConfirmTitle => 'Архивировать задачу?';
+
+  @override
+  String get archiveTaskConfirmBody =>
+      'Задача будет перемещена в архив на рабочем столе.';
+
+  @override
+  String get markAsUnread => 'Пометить непрочитанной';
+
+  @override
+  String get copyPath => 'Копировать путь';
+
+  @override
+  String get copyTaskPath => 'Копировать путь задачи';
+
+  @override
+  String get copyLogPath => 'Копировать путь к логу';
+
+  @override
+  String get copySessionId => 'Копировать ID сессии';
+
+  @override
+  String get viewModelTrajectory => 'Траектория модели';
+
+  @override
+  String get reportIssue => 'Сообщить о проблеме';
+
+  @override
+  String copiedLabel(String label) {
+    return 'Скопировано: $label';
+  }
+
+  @override
+  String get taskPinned => 'Задача закреплена';
+
+  @override
+  String get taskUnpinned => 'Задача откреплена';
+
+  @override
+  String get taskPinFailed => 'Не удалось закрепить задачу';
+
+  @override
+  String get taskRenamed => 'Задача переименована';
+
+  @override
+  String get taskRenameFailed => 'Не удалось переименовать задачу';
+
+  @override
+  String get taskArchived => 'Задача архивирована';
+
+  @override
+  String get taskArchiveFailed => 'Не удалось архивировать задачу';
+
+  @override
+  String get taskMarkedUnread => 'Помечено как непрочитанное';
+
+  @override
+  String get taskMarkUnreadFailed => 'Не удалось пометить непрочитанной';
+
+  @override
+  String get feedbackOpened => 'Тикет обратной связи создан на рабочем столе';
+
+  @override
+  String get feedbackCopiedToClipboard =>
+      'Шаблон обратной связи скопирован в буфер';
+
+  @override
+  String feedbackTaskTitle(String title) {
+    return 'Обратная связь по задаче: $title';
+  }
+
+  @override
+  String get feedbackTaskHeading => '## Обратная связь по задаче';
+
+  @override
+  String get feedbackTaskInfo => 'Информация о задаче:';
+
+  @override
+  String feedbackTaskTitleLine(String title) {
+    return 'Название: $title';
+  }
+
+  @override
+  String feedbackTaskIdLine(String id) {
+    return 'ID задачи: $id';
+  }
+
+  @override
+  String feedbackTaskWorkspaceLine(String path) {
+    return 'Workspace: $path';
+  }
+
+  @override
+  String feedbackTaskSessionPathLine(String path) {
+    return 'Файл сессии: $path';
+  }
+
+  @override
+  String feedbackTaskLogPathLine(String path) {
+    return 'Файл лога: $path';
+  }
+
+  @override
+  String get feedbackProblemSection => 'Что пошло не так?';
+
+  @override
+  String get feedbackSupplementHint => '(опишите здесь)';
+
+  @override
+  String get feedbackExpectedResultSection => 'Что вы ожидали?';
+
+  @override
+  String get modelTrajectoryDesktopOnly =>
+      'Траектория модели доступна только на десктопе';
+
+  @override
+  String get copyMessageTooltip => 'Копировать';
+
+  @override
+  String get loadEarlierMessages => 'Загрузить ранние сообщения';
+
+  @override
+  String get scrollToBottom => 'Прокрутить вниз';
+
+  @override
+  String get expandChangedFiles => 'Развернуть изменённые файлы';
+
+  @override
+  String get expandToolDetails => 'Развернуть детали инструмента';
+
+  @override
+  String get toolExplore => 'Поиск';
+
+  @override
+  String get toolEdited => 'Изменено';
+
+  @override
+  String get durationFewSeconds => 'несколько секунд';
 }

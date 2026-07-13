@@ -5,11 +5,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'ipc_codec.dart';
 import 'message_store.dart';
+import 'model_provider_catalog.dart';
 import 'models/chat_message.dart';
 import 'models/remote_task.dart';
 import 'relay_client.dart';
 import 'rpc_bridge.dart';
 import 'rpc_dictionary.dart';
+import 'task_factory.dart';
 
 enum ChatStatus { connecting, waitingBridge, live, error }
 
@@ -138,16 +140,19 @@ class ChatCubit extends Cubit<ChatState> {
   /// Desktop sessions are inactive until `resumeSession` (web `useTaskRestore`).
   Future<void> _ensureSessionActive(RpcBridge bridge) async {
     if (_sessionActivated) return;
+    await _resumeSessionForSend(bridge);
+    _sessionActivated = true;
+  }
+
+  Future<void> _resumeSessionForSend(RpcBridge bridge) async {
     try {
       await bridge.call(
         RpcChannels.session,
         'resumeSession',
         _sessionScope(),
       );
-      _sessionActivated = true;
     } catch (e) {
       if (!isSessionInactiveIpcError(e)) rethrow;
-      // Completed/archived tasks may not resume; snapshot loaders handle that.
     }
   }
 
@@ -309,6 +314,77 @@ class ChatCubit extends Cubit<ChatState> {
 
   /// Manual refresh (pull-to-refresh).
   void refresh() => _requestSnapshot();
+
+  /// Issues an RPC on the active chat bridge (shared with git/model calls).
+  Future<Object?> bridgeCall(String channel, String method, [Object? arg]) async {
+    final bridge = _bridge;
+    if (bridge == null || !bridge.isChannelReady) {
+      throw StateError('Chat bridge is not ready');
+    }
+    return bridge.call(channel, method, arg);
+  }
+
+  /// Loads composer model/mode defaults over the chat bridge (single bridge).
+  Future<ComposerSettingsSnapshot> loadComposerSettings() async {
+    final bridge = _bridge;
+    if (bridge == null || !bridge.isChannelReady) {
+      throw StateError('Chat bridge is not ready');
+    }
+    final provider =
+        task.provider.trim().isNotEmpty ? task.provider.trim() : 'glm';
+    return ModelProviderCatalog(_relay).loadUsingCall(
+      call: bridge.call,
+      workspacePath: task.workspacePath,
+      provider: provider,
+    );
+  }
+
+  /// Sends a follow-up user message in the active task.
+  Future<void> sendFollowUp({
+    required String content,
+    String mode = 'yolo',
+    String thoughtLevel = 'medium',
+    String? model,
+  }) async {
+    final bridge = _bridge;
+    if (bridge == null || !bridge.isChannelReady) {
+      throw StateError('Chat bridge is not ready');
+    }
+
+    final text = content.trim();
+    if (text.isEmpty) return;
+
+    _relay.updateMobileViewState(
+      task.workspacePath,
+      activeTaskId: task.taskId,
+    );
+
+    final ids = TaskFactory.newPromptIds();
+    _store.appendUserMessage(text, messageId: ids.messageId);
+    _running = true;
+    _emitNow();
+
+    await _resumeSessionForSend(bridge);
+
+    final provider =
+        task.provider.trim().isNotEmpty ? task.provider.trim() : null;
+
+    await TaskFactory.sendFollowUpPrompt(
+      call: bridge.call,
+      taskId: task.taskId,
+      workspacePath: task.workspacePath,
+      workspaceIdentity: workspaceIdentity,
+      provider: provider,
+      content: text,
+      mode: mode,
+      thoughtLevel: thoughtLevel,
+      model: model,
+      messageIds: ids,
+    );
+
+    _running = true;
+    emit(state.copyWith(isTaskRunning: true, error: null));
+  }
 
   void _teardown() {
     _emitDebounce?.cancel();

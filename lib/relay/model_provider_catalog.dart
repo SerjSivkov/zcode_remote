@@ -170,6 +170,18 @@ class ModelProviderCatalog {
     }
   }
 
+  /// Loads providers/settings over an existing workspace bridge (no extra open).
+  Future<ComposerSettingsSnapshot> loadUsingCall({
+    required WorkspaceRpcCall call,
+    required String workspacePath,
+    String provider = 'glm',
+  }) =>
+      _loadWithCall(
+        call: call,
+        workspacePath: workspacePath,
+        provider: provider,
+      );
+
   Future<ComposerSettingsSnapshot> _loadWithCall({
     required WorkspaceRpcCall call,
     required String workspacePath,

@@ -1201,13 +1201,16 @@ void _openChat(BuildContext context, RemoteTask task) {
   final cubit = context.read<LiveMonitorCubit>();
   final relay = cubit.relay;
   if (relay == null) return;
-  final identity = _workspaceIdentityFor(task, cubit.state.snapshot);
+  final snapshot = cubit.state.snapshot;
+  final identity = _workspaceIdentityFor(task, snapshot);
+  final workspaces = snapshot?.workspaces ?? const [];
   Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) => ChatScreen(
         relay: relay,
         task: task,
         workspaceIdentity: identity,
+        workspaces: workspaces,
       ),
     ),
   );

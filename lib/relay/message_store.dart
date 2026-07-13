@@ -41,6 +41,22 @@ class MessageStore {
     }
   }
 
+  /// Optimistic local user message while sendPrompt is in flight.
+  void appendUserMessage(String text, {String? messageId}) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    final id = messageId ?? 'local_${DateTime.now().microsecondsSinceEpoch}';
+    final msg = ChatMessage(
+      messageId: id,
+      role: ChatRole.user,
+      parts: [TextPart(trimmed)],
+      createdAt: DateTime.now(),
+    );
+    final b = _MsgBuilder.fromMessage(msg);
+    _messages.add(b);
+    _byId[id] = b;
+  }
+
   /// Applies one `session.event`. Returns true if it mutated any message.
   bool applySessionEvent(Map<String, dynamic> event) {
     final payload = asStringKeyedMap(event['payload']);

@@ -64,12 +64,12 @@ class ComposerContextBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 0, 2, 4),
-      child: Row(
-        children: [
-          Flexible(
-            child: _WorkspacePickerButton(
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: _WorkspacePickerButton(
               label: workspaceLabel,
               workspacePath: workspacePath,
               workspaces: workspaces,
@@ -89,8 +89,7 @@ class ComposerContextBar extends StatelessWidget {
             onGitGraph: onGitGraph,
           ),
         ],
-      ),
-    );
+      );
   }
 }
 
@@ -120,7 +119,7 @@ class _WorkspacePickerButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         onTap: !enabled ? null : () => _openWorkspaceMenu(context),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 4, 6, 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

@@ -106,6 +106,7 @@
   "taskChatTitle": "Task chat",
   "newChatGreeting": "It's late, take it easy",
   "chatPlaceholderNewTask": "Ask ZCode anything, @ for files, folders, or whiteboards, / for commands or agents, $ for skills, # for related conversations",
+  "chatPlaceholderFollowUp": "Ask for follow-up changes",
   "addContextTooltip": "Add context",
   "insertAtMention": "Insert @ mention",
   "insertHashSession": "Insert # session",
@@ -305,5 +306,115 @@
     "placeholders": {
       "count": {"type": "int"}
     }
-  }
+  },
+  "workedFor": "Worked for {duration}",
+  "@workedFor": {
+    "placeholders": {
+      "duration": {"type": "String"}
+    }
+  },
+  "thoughtFor": "for {duration}",
+  "@thoughtFor": {
+    "placeholders": {
+      "duration": {"type": "String"}
+    }
+  },
+  "thoughtLabel": "Thought",
+  "expandSidePane": "Expand side pane",
+  "collapseSidePane": "Collapse side pane",
+  "openTab": "Open tab",
+  "chooseTabToOpen": "Choose a tab to open in the side pane.",
+  "sidePaneReview": "Review",
+  "sidePaneTerminal": "Terminal",
+  "sidePaneBrowser": "Browser",
+  "gitSourceUnstaged": "Unstaged",
+  "gitSourceStaged": "Staged",
+  "gitReviewEmpty": "No changes in this source",
+  "gitDiffUnavailable": "Diff unavailable for this file",
+  "browserDesktopOnly": "Browser pane is available on desktop only",
+  "terminalNativeComingSoon": "Interactive terminal is not yet available in the native app. Use web remote for full terminal support.",
+  "searchTabsTooltip": "Search tabs",
+  "addTabTooltip": "Add tab",
+  "chatBridgeNotReady": "Waiting for chat connection…",
+  "pinTask": "Pin task",
+  "unpinTask": "Unpin task",
+  "renameTask": "Rename task",
+  "renameTaskHint": "Task title",
+  "archiveTask": "Archive task",
+  "archiveTaskConfirmTitle": "Archive task?",
+  "archiveTaskConfirmBody": "This task will be moved to the archive on your desktop.",
+  "markAsUnread": "Mark as unread",
+  "copyPath": "Copy path",
+  "copyTaskPath": "Copy task path",
+  "copyLogPath": "Copy log path",
+  "copySessionId": "Copy session ID",
+  "viewModelTrajectory": "View model trajectory",
+  "reportIssue": "Report issue",
+  "copiedLabel": "Copied {label}",
+  "@copiedLabel": {
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "taskPinned": "Task pinned",
+  "taskUnpinned": "Task unpinned",
+  "taskPinFailed": "Could not pin task",
+  "taskRenamed": "Task renamed",
+  "taskRenameFailed": "Could not rename task",
+  "taskArchived": "Task archived",
+  "taskArchiveFailed": "Could not archive task",
+  "taskMarkedUnread": "Marked as unread",
+  "taskMarkUnreadFailed": "Could not mark as unread",
+  "feedbackOpened": "Feedback ticket created on desktop",
+  "feedbackCopiedToClipboard": "Feedback template copied to clipboard",
+  "feedbackTaskTitle": "Task feedback: {title}",
+  "@feedbackTaskTitle": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "feedbackTaskHeading": "## Task feedback",
+  "feedbackTaskInfo": "Task info:",
+  "feedbackTaskTitleLine": "Title: {title}",
+  "@feedbackTaskTitleLine": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "feedbackTaskIdLine": "Task ID: {id}",
+  "@feedbackTaskIdLine": {
+    "placeholders": {
+      "id": {"type": "String"}
+    }
+  },
+  "feedbackTaskWorkspaceLine": "Workspace: {path}",
+  "@feedbackTaskWorkspaceLine": {
+    "placeholders": {
+      "path": {"type": "String"}
+    }
+  },
+  "feedbackTaskSessionPathLine": "Session file: {path}",
+  "@feedbackTaskSessionPathLine": {
+    "placeholders": {
+      "path": {"type": "String"}
+    }
+  },
+  "feedbackTaskLogPathLine": "Log file: {path}",
+  "@feedbackTaskLogPathLine": {
+    "placeholders": {
+      "path": {"type": "String"}
+    }
+  },
+  "feedbackProblemSection": "What went wrong?",
+  "feedbackSupplementHint": "(describe here)",
+  "feedbackExpectedResultSection": "What did you expect?",
+  "modelTrajectoryDesktopOnly": "Model trajectory is available on desktop only",
+  "copyMessageTooltip": "Copy",
+  "loadEarlierMessages": "Load earlier messages",
+  "scrollToBottom": "Scroll to bottom",
+  "expandChangedFiles": "Expand changed files",
+  "expandToolDetails": "Expand tool details",
+  "toolExplore": "Explore",
+  "toolEdited": "Edited",
+  "durationFewSeconds": "a few seconds"
 }
