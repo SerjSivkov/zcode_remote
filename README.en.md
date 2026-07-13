@@ -27,7 +27,10 @@ A native mobile client (Flutter) for monitoring and managing
   mode / model / thoughtLevel controls. Tap a task to open native chat.
   No WebView.
 - **Native chat** — streams agent messages (text / reasoning / tool), markdown,
-  highlighted diffs, and a changed-files summary over the RPC bridge.
+  highlighted diffs, and a changed-files summary; follow-up from the phone;
+  header (workspace, git branch, task menu); side pane with git changes;
+  action bar under replies (copy / like / dislike / fork). History is
+  projected like the web UI (model-only reminders hidden).
 - **WebView mode** — embedded browser with mobile comforts: zoom, fullscreen,
   rotation, pull-to-refresh, open in external browser.
 - **zai theme** — light / dark / system (matching the site), switcher on the
@@ -101,9 +104,13 @@ lib/
 │   ├── rpc_dictionary.dart   #   channel/event dictionary
 │   ├── live_monitor_cubit.dart
 │   ├── chat_cubit.dart       #   chat stream / MessageStore
+│   ├── message_projection.dart # web-like history filtering
+│   ├── git_service.dart      #   branches, changes, diffs
+│   ├── task_service.dart     #   rename/archive/feedback RPC
+│   ├── session_service.dart  #   session fork
 │   └── models/               #   RemoteTask, WorkspaceGroup, ChatMessage…
-├── screens/                  # sessions, Live, chat, WebView, QR
-├── widgets/                  # session card, add sheet, update dialog
+├── screens/                  # sessions, Live, chat, new chat, WebView, QR
+├── widgets/                  # composer, side pane, action bar, task menu…
 └── utils/                    # markdown, task_organize, update_checker…
 ```
 

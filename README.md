@@ -27,7 +27,10 @@
   Task chat с панелью mode / model / thoughtLevel. Тап по задаче открывает
   нативный чат. Без WebView.
 - **Нативный чат** — стрим сообщений агента (text / reasoning / tool), markdown,
-  подсвеченные диффы и сводка изменённых файлов поверх RPC-моста.
+  подсвеченные диффы и сводка изменённых файлов; отправка follow-up с телефона;
+  шапка (workspace, git-ветка, меню задачи); боковая панель с git-изменениями;
+  панель действий под ответом (copy / like / dislike / fork). История
+  проецируется как на вебе (без служебных model-only напоминаний).
 - **WebView-режим** — встроенный браузер с мобильными удобствами: масштаб,
   полноэкранный режим, поворот, pull-to-refresh, открытие во внешнем браузере.
 - **Тема zai** — светлая / тёмная / системная (как на сайте), переключатель на
@@ -101,9 +104,13 @@ lib/
 │   ├── rpc_dictionary.dart   #   словарь каналов/событий
 │   ├── live_monitor_cubit.dart
 │   ├── chat_cubit.dart       #   стрим чата / MessageStore
+│   ├── message_projection.dart # фильтрация истории как на вебе
+│   ├── git_service.dart      #   ветки, изменения, диффы
+│   ├── task_service.dart     #   rename/archive/feedback RPC
+│   ├── session_service.dart  #   fork сессии
 │   └── models/               #   RemoteTask, WorkspaceGroup, ChatMessage…
-├── screens/                  # сессии, Live, чат, WebView, QR
-├── widgets/                  # карточка сессии, add sheet, update dialog
+├── screens/                  # сессии, Live, чат, new chat, WebView, QR
+├── widgets/                  # composer, side pane, action bar, task menu…
 └── utils/                    # markdown, task_organize, update_checker…
 ```
 
@@ -119,8 +126,8 @@ flutter test
 Релизные артефакты собираются скриптом [`scripts/flutter_build_release.sh`](scripts/flutter_build_release.sh).
 
 Скрипт читает версию из `pubspec.yaml` и требует, чтобы в `CHANGELOG.md` была
-соответствующая секция вида `## X.Y.Z`. Для версии `1.0.0` секция должна
-начинаться с `## 1.0.0`. Если секция отсутствует, сборка прерывается с ошибкой.
+соответствующая секция вида `## X.Y.Z`. Для версии `1.1.0` секция должна
+начинаться с `## 1.1.0`. Если секция отсутствует, сборка прерывается с ошибкой.
 
 ### Подготовка окружения
 
@@ -241,8 +248,8 @@ flutter config --enable-macos-desktop
 
 ### Краткий чеклист релиза
 
-1. Обновить `version:` в `pubspec.yaml` (например `1.0.1+2`).
-2. Добавить секцию `## 1.0.1` в `CHANGELOG.md` с описанием изменений.
+1. Обновить `version:` в `pubspec.yaml` (например `1.1.0+4`).
+2. Добавить секцию `## 1.1.0` в `CHANGELOG.md` с описанием изменений.
 3. Убедиться, что `scripts/flutter_build_release.sh` находит версию в `CHANGELOG.md` (скрипт проверяет это автоматически).
 4. `git commit` и `git tag v1.0.1`.
 5. Android: `./scripts/flutter_build_release.sh apk` (или `android-split` / `appbundle`).

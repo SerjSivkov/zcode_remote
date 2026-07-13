@@ -24,7 +24,9 @@
   按创建/更新时间排序、一键折叠、刷新。「+」打开新 Task chat（含 mode /
   model / thoughtLevel）。点按任务打开原生聊天。无需 WebView。
 - **原生聊天** — 通过 RPC 桥流式展示代理消息（文本 / 思考 / 工具）、Markdown、
-  高亮差异与变更文件汇总。
+  高亮差异与变更文件汇总；手机端 follow-up；顶栏（工作区、git 分支、任务菜单）；
+  侧边栏 git 变更；回复下方操作栏（复制 / 赞 / 踩 / 分叉）。历史记录按网页端
+  投影（隐藏 model-only 系统提醒）。
 - **WebView 模式** — 内置浏览器，具备移动端便利功能：缩放、全屏、旋转、
   下拉刷新、在外部浏览器中打开。
 - **zai 主题** — 浅色 / 深色 / 跟随系统（与网站一致），在会话页切换；
@@ -97,9 +99,13 @@ lib/
 │   ├── rpc_dictionary.dart   #   通道/事件字典
 │   ├── live_monitor_cubit.dart
 │   ├── chat_cubit.dart       #   聊天流 / MessageStore
+│   ├── message_projection.dart # 与网页一致的历史过滤
+│   ├── git_service.dart      #   分支、变更、差异
+│   ├── task_service.dart     #   重命名/归档/反馈 RPC
+│   ├── session_service.dart  #   会话分叉
 │   └── models/               #   RemoteTask、WorkspaceGroup、ChatMessage…
-├── screens/                  # 会话、Live、聊天、WebView、扫码
-├── widgets/                  # 会话卡片、添加面板、更新对话框
+├── screens/                  # 会话、Live、聊天、新聊天、WebView、扫码
+├── widgets/                  # 编辑器、侧边栏、操作栏、任务菜单…
 └── utils/                    # markdown、task_organize、update_checker…
 ```
 
