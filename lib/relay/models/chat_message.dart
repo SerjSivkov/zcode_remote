@@ -164,6 +164,7 @@ class ChatMessage extends Equatable {
     this.model,
     this.inputVisibility,
     this.inputSource,
+    this.feedback,
   });
 
   final String messageId;
@@ -178,6 +179,9 @@ class ChatMessage extends Equatable {
 
   /// e.g. `goal-continuation` for auto-injected continuation prompts.
   final String? inputSource;
+
+  /// Assistant turn feedback: `like` or `dislike`.
+  final String? feedback;
 
   bool get isEmpty => parts.isEmpty;
 
@@ -234,7 +238,20 @@ class ChatMessage extends Equatable {
       model: modelId,
       inputVisibility: infoMap['inputVisibility'] as String?,
       inputSource: infoMap['inputSource'] as String?,
+      feedback: _parseFeedback(infoMap['feedback']),
     );
+  }
+
+  static String? _parseFeedback(Object? raw) {
+    if (raw is String) {
+      final v = raw.trim();
+      if (v == 'like' || v == 'dislike') return v;
+    }
+    if (raw is Map<String, dynamic>) {
+      final kind = raw['kind'] as String? ?? raw['value'] as String?;
+      if (kind == 'like' || kind == 'dislike') return kind;
+    }
+    return null;
   }
 
   @override
@@ -247,6 +264,7 @@ class ChatMessage extends Equatable {
         model,
         inputVisibility,
         inputSource,
+        feedback,
       ];
 }
 

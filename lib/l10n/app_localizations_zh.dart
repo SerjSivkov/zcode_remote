@@ -859,6 +859,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get copyMessageTooltip => '复制';
 
   @override
+  String get likeMessageTooltip => '赞';
+
+  @override
+  String get likedMessageTooltip => '已赞';
+
+  @override
+  String get dislikeMessageTooltip => '踩';
+
+  @override
+  String get dislikedMessageTooltip => '已踩';
+
+  @override
+  String get forkMessageTooltip => '分叉';
+
+  @override
+  String get forkMessageForking => '分叉中…';
+
+  @override
+  String get forkMessageFailed => '分叉失败';
+
+  @override
   String get loadEarlierMessages => '加载更早的消息';
 
   @override

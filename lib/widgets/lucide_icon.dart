@@ -7,6 +7,11 @@ enum LucideIconKind {
   ellipsis,
   panelRightOpen,
   panelRightClose,
+  copy,
+  thumbsUp,
+  thumbsDown,
+  trendingUpDown,
+  check,
 }
 
 class LucideIcon extends StatelessWidget {
@@ -73,7 +78,72 @@ class _LucideIconPainter extends CustomPainter {
         _drawPanel(canvas, stroke, scale, chevronLeft: true);
       case LucideIconKind.panelRightClose:
         _drawPanel(canvas, stroke, scale, chevronLeft: false);
+      case LucideIconKind.copy:
+        final rrect = RRect.fromRectAndRadius(
+          Rect.fromLTWH(8 * scale, 8 * scale, 14 * scale, 14 * scale),
+          Radius.circular(2 * scale),
+        );
+        canvas.drawRRect(rrect, stroke);
+        canvas.drawPath(_copyBackPath(scale), stroke);
+      case LucideIconKind.thumbsUp:
+        canvas.drawPath(_thumbsUpPath(scale), stroke);
+        canvas.drawLine(
+          Offset(7 * scale, 10 * scale),
+          Offset(7 * scale, 22 * scale),
+          stroke,
+        );
+      case LucideIconKind.thumbsDown:
+        canvas.drawPath(_thumbsDownPath(scale), stroke);
+        canvas.drawLine(
+          Offset(17 * scale, 14 * scale),
+          Offset(17 * scale, 2 * scale),
+          stroke,
+        );
+      case LucideIconKind.trendingUpDown:
+        canvas.drawPath(_trendingUpDownPath(scale), stroke);
+      case LucideIconKind.check:
+        canvas.drawPath(_checkPath(scale), stroke);
     }
+  }
+
+  Path _copyBackPath(double scale) {
+    return _parseSvgPath(
+      'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2',
+      scale,
+    );
+  }
+
+  Path _thumbsUpPath(double scale) {
+    return _parseSvgPath(
+      'M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z',
+      scale,
+    );
+  }
+
+  Path _thumbsDownPath(double scale) {
+    return _parseSvgPath(
+      'M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z',
+      scale,
+    );
+  }
+
+  Path _trendingUpDownPath(double scale) {
+    final path = _parseSvgPath('M14.828 14.828 21 21', scale);
+    path.moveTo(21 * scale, 16 * scale);
+    path.lineTo(21 * scale, 21 * scale);
+    path.lineTo(16 * scale, 21 * scale);
+    path.moveTo(21 * scale, 3 * scale);
+    path.lineTo(12 * scale, 12 * scale);
+    path.lineTo(8 * scale, 8 * scale);
+    path.lineTo(2 * scale, 14 * scale);
+    path.moveTo(21 * scale, 8 * scale);
+    path.lineTo(21 * scale, 3 * scale);
+    path.lineTo(16 * scale, 3 * scale);
+    return path;
+  }
+
+  Path _checkPath(double scale) {
+    return _parseSvgPath('M20 6 9 17l-5-5', scale);
   }
 
   Path _folderPath(double scale) {

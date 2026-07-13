@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'git_service.dart';
+import 'ipc_codec.dart';
 import 'relay_client.dart';
 import 'rpc_dictionary.dart';
 import 'workspace_composer_session.dart';
@@ -191,6 +192,51 @@ class TaskService {
         return TaskFilePathResult.parse(raw);
       },
     );
+  }
+
+  /// Persists like/dislike on an assistant turn (`zcode-task.setAssistantMessageFeedback`).
+  ///
+  /// [feedback] is `like`, `dislike`, or `null` to clear. Returns updated
+  /// `messages` from the desktop when present.
+  Future<List<Map<String, dynamic>>?> setAssistantMessageFeedback({
+    required String taskId,
+    required String workspacePath,
+    required int turnIndex,
+    required String? feedback,
+    String? workspaceIdentity,
+    Duration initializeTimeout = const Duration(seconds: 15),
+  }) {
+    return _invoke(
+      workspacePath,
+      initializeTimeout,
+      (call) async {
+        final raw = await call(
+          RpcChannels.task,
+          'setAssistantMessageFeedback',
+          _taskScope(
+            taskId: taskId,
+            workspacePath: workspacePath,
+            workspaceIdentity: workspaceIdentity,
+            extra: {
+              'turnIndex': turnIndex,
+              'feedback': feedback,
+            },
+          ),
+        );
+        return _extractMessagesList(raw);
+      },
+    );
+  }
+
+  static List<Map<String, dynamic>>? _extractMessagesList(Object? raw) {
+    final map = asStringKeyedMap(raw);
+    if (map == null) return null;
+    final nested = map['messages'] ?? asStringKeyedMap(map['result'])?['messages'];
+    if (nested is! List) return null;
+    return [
+      for (final item in nested)
+        if (item is Map<String, dynamic>) item,
+    ];
   }
 
   /// Opens a feedback ticket on the desktop (`feedback.create`).

@@ -1564,6 +1564,48 @@ abstract class AppLocalizations {
   /// **'Copy'**
   String get copyMessageTooltip;
 
+  /// No description provided for @likeMessageTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Like'**
+  String get likeMessageTooltip;
+
+  /// No description provided for @likedMessageTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked'**
+  String get likedMessageTooltip;
+
+  /// No description provided for @dislikeMessageTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Dislike'**
+  String get dislikeMessageTooltip;
+
+  /// No description provided for @dislikedMessageTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Disliked'**
+  String get dislikedMessageTooltip;
+
+  /// No description provided for @forkMessageTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Fork'**
+  String get forkMessageTooltip;
+
+  /// No description provided for @forkMessageForking.
+  ///
+  /// In en, this message translates to:
+  /// **'Forking…'**
+  String get forkMessageForking;
+
+  /// No description provided for @forkMessageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to fork session'**
+  String get forkMessageFailed;
+
   /// No description provided for @loadEarlierMessages.
   ///
   /// In en, this message translates to:

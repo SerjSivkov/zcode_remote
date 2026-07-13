@@ -901,6 +901,27 @@ class AppLocalizationsRu extends AppLocalizations {
   String get copyMessageTooltip => 'Копировать';
 
   @override
+  String get likeMessageTooltip => 'Нравится';
+
+  @override
+  String get likedMessageTooltip => 'Нравится';
+
+  @override
+  String get dislikeMessageTooltip => 'Не нравится';
+
+  @override
+  String get dislikedMessageTooltip => 'Не нравится';
+
+  @override
+  String get forkMessageTooltip => 'Ответвить';
+
+  @override
+  String get forkMessageForking => 'Создание ответвления…';
+
+  @override
+  String get forkMessageFailed => 'Не удалось создать ответвление';
+
+  @override
   String get loadEarlierMessages => 'Загрузить ранние сообщения';
 
   @override

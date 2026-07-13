@@ -222,7 +222,9 @@ class _MsgBuilder {
     required this.messageId,
     required this.role,
     this.createdAt,
+    this.completedAt,
     this.model,
+    this.feedback,
   });
 
   factory _MsgBuilder.fromMessage(ChatMessage m) {
@@ -230,7 +232,9 @@ class _MsgBuilder {
       messageId: m.messageId,
       role: m.role,
       createdAt: m.createdAt,
+      completedAt: m.completedAt,
       model: m.model,
+      feedback: m.feedback,
     );
     // Preserve ordered parts from the snapshot.
     for (final p in m.parts) {
@@ -258,7 +262,9 @@ class _MsgBuilder {
   final String messageId;
   final ChatRole role;
   final DateTime? createdAt;
+  final DateTime? completedAt;
   final String? model;
+  final String? feedback;
 
   _TextBuilder? _text;
   _TextBuilder? _reasoning;
@@ -287,7 +293,9 @@ class _MsgBuilder {
         role: role,
         parts: _snapshotParts!,
         createdAt: createdAt,
+        completedAt: completedAt,
         model: model,
+        feedback: feedback,
       );
     }
 
@@ -314,7 +322,9 @@ class _MsgBuilder {
       role: role,
       parts: parts,
       createdAt: createdAt,
+      completedAt: completedAt,
       model: model,
+      feedback: feedback,
     );
   }
 }

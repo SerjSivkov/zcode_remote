@@ -16,6 +16,7 @@ import '../theme/zai_colors.dart';
 import '../utils/markdown.dart';
 import '../utils/message_timestamp.dart';
 import '../utils/task_feedback_template.dart';
+import '../widgets/chat_message_action_bar.dart';
 import '../widgets/chat_composer.dart';
 import '../widgets/chat_side_pane.dart';
 import '../widgets/chat_task_menu.dart';
@@ -656,6 +657,9 @@ class _ChatViewState extends State<_ChatView> {
                                 child: _Body(
                                   state: state,
                                   task: task,
+                                  relay: widget.relay,
+                                  workspaces: _availableWorkspaces,
+                                  workspaceIdentity: widget.workspaceIdentity,
                                 ),
                               ),
                               if (state.status == ChatStatus.live) ...[
@@ -957,10 +961,19 @@ class _ChatStatusChip extends StatelessWidget {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.state, required this.task});
+  const _Body({
+    required this.state,
+    required this.task,
+    required this.relay,
+    required this.workspaces,
+    this.workspaceIdentity,
+  });
 
   final ChatState state;
   final RemoteTask task;
+  final RelayClient relay;
+  final List<RemoteWorkspace> workspaces;
+  final String? workspaceIdentity;
 
   @override
   Widget build(BuildContext context) {
@@ -998,6 +1011,10 @@ class _Body extends StatelessWidget {
         return _MessageList(
           messages: state.messages,
           isRunning: state.isTaskRunning,
+          relay: relay,
+          task: task,
+          workspaces: workspaces,
+          workspaceIdentity: workspaceIdentity,
         );
     }
   }
@@ -1077,10 +1094,21 @@ Duration? _assistantWorkDuration(List<ChatMessage> assistants) {
 }
 
 class _MessageList extends StatefulWidget {
-  const _MessageList({required this.messages, required this.isRunning});
+  const _MessageList({
+    required this.messages,
+    required this.isRunning,
+    required this.relay,
+    required this.task,
+    required this.workspaces,
+    this.workspaceIdentity,
+  });
 
   final List<ChatMessage> messages;
   final bool isRunning;
+  final RelayClient relay;
+  final RemoteTask task;
+  final List<RemoteWorkspace> workspaces;
+  final String? workspaceIdentity;
 
   @override
   State<_MessageList> createState() => _MessageListState();
@@ -1088,6 +1116,7 @@ class _MessageList extends StatefulWidget {
 
 class _MessageListState extends State<_MessageList> {
   final _controller = ScrollController();
+  int? _forkingTurnIndex;
 
   /// Whether the view is pinned to the bottom. While true, new content keeps
   /// the latest message in view; once the user scrolls up to read history we
@@ -1096,6 +1125,37 @@ class _MessageListState extends State<_MessageList> {
 
   /// Distance from the bottom (px) still considered "at the bottom".
   static const _bottomThreshold = 120.0;
+
+  Future<void> _forkTurn(int turnIndex, String messageId) async {
+    if (_forkingTurnIndex != null) return;
+    setState(() => _forkingTurnIndex = turnIndex);
+    final l10n = AppLocalizations.of(context);
+    try {
+      final cubit = context.read<ChatCubit>();
+      final forked = await cubit.forkAfterTurn(
+        turnIndex: turnIndex,
+        messageId: messageId,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ChatScreen(
+            relay: widget.relay,
+            task: forked,
+            workspaceIdentity: widget.workspaceIdentity,
+            workspaces: widget.workspaces,
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.forkMessageFailed)),
+      );
+    } finally {
+      if (mounted) setState(() => _forkingTurnIndex = null);
+    }
+  }
 
   @override
   void initState() {
@@ -1182,12 +1242,25 @@ class _MessageListState extends State<_MessageList> {
               if (turnIndex >= turns.length) {
                 return const _RunningIndicator();
               }
+              final isLastTurn = turnIndex == turns.length - 1;
               return Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: maxWidth),
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 40),
-                    child: _ChatTurnView(turn: turns[turnIndex]),
+                    child: _ChatTurnView(
+                      turn: turns[turnIndex],
+                      turnIndex: turnIndex,
+                      showActions: !(isLastTurn && widget.isRunning),
+                      forking: _forkingTurnIndex == turnIndex,
+                      onFeedback: (feedback) => context
+                          .read<ChatCubit>()
+                          .setAssistantFeedback(
+                            turnIndex: turnIndex,
+                            feedback: feedback,
+                          ),
+                      onFork: (messageId) => _forkTurn(turnIndex, messageId),
+                    ),
                   ),
                 ),
               );
@@ -1219,9 +1292,21 @@ class _MessageListState extends State<_MessageList> {
 }
 
 class _ChatTurnView extends StatelessWidget {
-  const _ChatTurnView({required this.turn});
+  const _ChatTurnView({
+    required this.turn,
+    required this.turnIndex,
+    required this.showActions,
+    required this.forking,
+    required this.onFeedback,
+    required this.onFork,
+  });
 
   final _ChatTurn turn;
+  final int turnIndex;
+  final bool showActions;
+  final bool forking;
+  final Future<void> Function(String? feedback) onFeedback;
+  final Future<void> Function(String messageId) onFork;
 
   @override
   Widget build(BuildContext context) {
@@ -1232,7 +1317,13 @@ class _ChatTurnView extends StatelessWidget {
         if (turn.user != null && turn.assistants.isNotEmpty)
           const SizedBox(height: 20),
         if (turn.assistants.isNotEmpty)
-          _AssistantTurnTile(assistants: turn.assistants),
+          _AssistantTurnTile(
+            assistants: turn.assistants,
+            showActions: showActions,
+            forking: forking,
+            onFeedback: onFeedback,
+            onFork: onFork,
+          ),
       ],
     );
   }
@@ -1286,7 +1377,7 @@ class _UserMessageTile extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        _MessageFooter(
+        ChatUserMessageFooter(
           timestamp: formatMessageTimestamp(l10n, message.createdAt),
           onCopy: text.isEmpty
               ? null
@@ -1298,9 +1389,19 @@ class _UserMessageTile extends StatelessWidget {
 }
 
 class _AssistantTurnTile extends StatefulWidget {
-  const _AssistantTurnTile({required this.assistants});
+  const _AssistantTurnTile({
+    required this.assistants,
+    required this.showActions,
+    required this.forking,
+    required this.onFeedback,
+    required this.onFork,
+  });
 
   final List<ChatMessage> assistants;
+  final bool showActions;
+  final bool forking;
+  final Future<void> Function(String? feedback) onFeedback;
+  final Future<void> Function(String messageId) onFork;
 
   @override
   State<_AssistantTurnTile> createState() => _AssistantTurnTileState();
@@ -1391,16 +1492,20 @@ class _AssistantTurnTileState extends State<_AssistantTurnTile> {
           const SizedBox(height: 16),
           _ChangedFilesSummary(files: mergedChanged),
         ],
-        const SizedBox(height: 8),
-        _MessageFooter(
-          timestamp: formatMessageTimestamp(
-            l10n,
-            lastAssistant.completedAt ?? lastAssistant.createdAt,
+        if (widget.showActions) ...[
+          const SizedBox(height: 8),
+          ChatMessageActionBar(
+            timestamp: formatMessageTimestamp(
+              l10n,
+              lastAssistant.completedAt ?? lastAssistant.createdAt,
+            ),
+            copyText: latestText,
+            feedback: lastAssistant.feedback,
+            onFeedback: widget.onFeedback,
+            onFork: () => widget.onFork(lastAssistant.messageId),
+            forking: widget.forking,
           ),
-          onCopy: latestText.isEmpty
-              ? null
-              : () => Clipboard.setData(ClipboardData(text: latestText)),
-        ),
+        ],
       ],
     );
   }
@@ -1646,40 +1751,6 @@ IconData _toolIcon(String toolName) {
     return Icons.terminal_outlined;
   }
   return Icons.search_rounded;
-}
-
-class _MessageFooter extends StatelessWidget {
-  const _MessageFooter({required this.timestamp, this.onCopy});
-
-  final String timestamp;
-  final VoidCallback? onCopy;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ZaiColors.of(context);
-    final l10n = AppLocalizations.of(context);
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        if (onCopy != null)
-          IconButton(
-            tooltip: l10n.copyMessageTooltip,
-            onPressed: onCopy,
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 28, height: 28),
-            icon: Icon(Icons.copy_rounded,
-                size: 14, color: colors.foregroundSubtle),
-          ),
-        if (timestamp.isNotEmpty)
-          Text(
-            timestamp,
-            style: TextStyle(fontSize: 13, color: colors.foregroundSubtlest),
-          ),
-      ],
-    );
-  }
 }
 
 /// Collapsible "N files changed +X −Y" summary listing each touched file with

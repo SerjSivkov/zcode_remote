@@ -11,7 +11,9 @@ import 'models/remote_task.dart';
 import 'relay_client.dart';
 import 'rpc_bridge.dart';
 import 'rpc_dictionary.dart';
+import 'session_service.dart';
 import 'task_factory.dart';
+import 'task_service.dart';
 
 enum ChatStatus { connecting, waitingBridge, live, error }
 
@@ -428,6 +430,50 @@ class ChatCubit extends Cubit<ChatState> {
 
     _running = true;
     emit(state.copyWith(isTaskRunning: true, error: null));
+  }
+
+  /// Like/dislike toggle for a completed assistant turn.
+  Future<void> setAssistantFeedback({
+    required int turnIndex,
+    required String? feedback,
+  }) async {
+    final bridge = _bridge;
+    if (bridge == null || !bridge.isChannelReady) {
+      throw StateError('Chat bridge is not ready');
+    }
+    final service = TaskService(_relay, call: bridge.call);
+    final messages = await service.setAssistantMessageFeedback(
+      taskId: task.taskId,
+      workspacePath: task.workspacePath,
+      workspaceIdentity: workspaceIdentity,
+      turnIndex: turnIndex,
+      feedback: feedback,
+    );
+    if (isClosed) return;
+    if (messages != null && messages.isNotEmpty) {
+      _store.applySnapshot({'messages': messages});
+      _emitNow();
+    }
+  }
+
+  /// Forks the session after [turnIndex] and returns the new task metadata.
+  Future<RemoteTask> forkAfterTurn({
+    required int turnIndex,
+    String? messageId,
+  }) async {
+    final bridge = _bridge;
+    if (bridge == null || !bridge.isChannelReady) {
+      throw StateError('Chat bridge is not ready');
+    }
+    final service = SessionService(_relay, call: bridge.call);
+    return service.forkAfterTurn(
+      sessionId: task.taskId,
+      workspacePath: task.workspacePath,
+      workspaceIdentity: workspaceIdentity,
+      turnIndex: turnIndex,
+      messageId: messageId,
+      sourceTask: task,
+    );
   }
 
   void _teardown() {

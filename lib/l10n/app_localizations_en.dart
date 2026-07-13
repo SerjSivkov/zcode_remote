@@ -879,6 +879,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copyMessageTooltip => 'Copy';
 
   @override
+  String get likeMessageTooltip => 'Like';
+
+  @override
+  String get likedMessageTooltip => 'Liked';
+
+  @override
+  String get dislikeMessageTooltip => 'Dislike';
+
+  @override
+  String get dislikedMessageTooltip => 'Disliked';
+
+  @override
+  String get forkMessageTooltip => 'Fork';
+
+  @override
+  String get forkMessageForking => 'Forking…';
+
+  @override
+  String get forkMessageFailed => 'Failed to fork session';
+
+  @override
   String get loadEarlierMessages => 'Load earlier messages';
 
   @override
