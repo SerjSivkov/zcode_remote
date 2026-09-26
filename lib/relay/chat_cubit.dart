@@ -78,14 +78,12 @@ class ChatCubit extends Cubit<ChatState> {
   final MessageStore _store = MessageStore();
   RpcBridge? _bridge;
   StreamSubscription<void>? _initSub;
-  StreamSubscription<FrameGap>? _gapSub;
   Timer? _emitDebounce;
   Timer? _reconcileTimer;
   Timer? _bridgeInitTimer;
   Timer? _snapshotFallbackTimer;
   int? _listenerId;
   bool _running = false;
-  bool _recovering = false;
   bool _subscribed = false;
   bool _sessionActivated = false;
 
@@ -100,7 +98,6 @@ class ChatCubit extends Cubit<ChatState> {
     _running = task.isRunning;
     emit(state.copyWith(status: ChatStatus.waitingBridge));
 
-    _gapSub = bridge.onGap.listen((_) => _recoverFromGap());
     _initSub = bridge.onBridgeError.listen((reason) {
       if (isClosed) return;
       emit(state.copyWith(status: ChatStatus.error, error: reason));
@@ -183,11 +180,10 @@ class ChatCubit extends Cubit<ChatState> {
     final map = asStringKeyedMap(data);
     if (map == null) return;
 
-    switch (map['type']) {
-      case SessionEventType.snapshot:
-        _store.applySnapshot(map['snapshot']);
-        _recovering = false;
-        _emitNow();
+      switch (map['type']) {
+        case SessionEventType.snapshot:
+          _store.applySnapshot(map['snapshot']);
+          _emitNow();
       case SessionEventType.sessionEvent:
         final event = asStringKeyedMap(map['event']);
         if (event == null) return;
@@ -229,7 +225,6 @@ class ChatCubit extends Cubit<ChatState> {
       }
 
       _store.applySnapshot(snapshot);
-      _recovering = false;
       _emitNow();
     } catch (e) {
       if (isClosed) return;
@@ -260,20 +255,6 @@ class ChatCubit extends Cubit<ChatState> {
         'clientMode': 'desktop-continuous',
       },
     );
-  }
-
-  /// A gap was detected: pull a fresh snapshot to backfill missed messages.
-  /// Guarded so a burst of gaps only triggers one recovery in flight.
-  void _recoverFromGap() {
-    if (_recovering) return;
-    _recovering = true;
-    if (_running) {
-      unawaited(_reconcileViaReadSession().whenComplete(() {
-        _recovering = false;
-      }));
-      return;
-    }
-    _requestSnapshot();
   }
 
   void _trackRunning(Object? rawType) {
@@ -337,7 +318,6 @@ class ChatCubit extends Cubit<ChatState> {
       if (snapshot == null) return;
 
       _store.applySnapshot(snapshot);
-      _recovering = false;
       _emitNow();
     } catch (_) {
       // Keep streaming deltas if reconcile fails mid-session.
@@ -487,7 +467,6 @@ class ChatCubit extends Cubit<ChatState> {
     _bridgeInitTimer?.cancel();
     _snapshotFallbackTimer?.cancel();
     _initSub?.cancel();
-    _gapSub?.cancel();
     final bridge = _bridge;
     final id = _listenerId;
     if (bridge != null && id != null) bridge.disposeListener(id);

@@ -33,12 +33,14 @@ Future<void> main() async {
   print('[task] ${task.title} @ ${task.workspacePath} (${task.taskId})');
 
   final bridge = relay.openBridge(task.workspacePath, taskId: task.taskId);
-  bridge.onGap.listen((g) => print('[gap] $g'));
   bridge.onBridgeError.listen((r) => print('[bridge-error] $r'));
 
   try {
     await bridge.channelReady.timeout(const Duration(seconds: 20));
     print('[bridge] ready+initialized (ok)');
+    final id = bridge.identity;
+    print('[bridge] identity: session=${id?.bridgeSessionId} '
+        'generation=${id?.bridgeGeneration} recovery=${id?.recoveryId}');
   } catch (e) {
     print('[bridge] NOT ready: $e');
     await relay.dispose();
@@ -51,11 +53,12 @@ Future<void> main() async {
   };
 
   // 1. resumeSession (ChatCubit._ensureSessionActive)
-  await _step('resumeSession', () => bridge.call(
-        RpcChannels.session,
-        'resumeSession',
-        scope,
-      ));
+  await _step(
+    'resumeSession',
+    () => bridge
+        .call(RpcChannels.session, 'resumeSession', scope)
+        .timeout(const Duration(seconds: 15)),
+  );
 
   // 2. legacy session event subscription
   var legacyEvents = 0;
@@ -116,7 +119,7 @@ Future<void> main() async {
   }
 
   await relay.dispose();
-  print('done');
+  print('done: lastAckedMessageSeq=${bridge.lastAckedMessageSeq}');
 }
 
 Future<void> _step(String name, Future<Object?> Function() run) async {

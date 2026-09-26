@@ -31,10 +31,8 @@ Future<void> main() async {
     print('[relay] task: ${running.title} -> open bridge');
 
     final bridge = relay.openBridge(wsKey, taskId: taskId);
-    var gapCount = 0;
-    bridge.onGap.listen((g) {
-      gapCount++;
-      print('[GAP #$gapCount] $g');
+    bridge.onBridgeError.listen((reason) {
+      print('[bridge-error] $reason');
     });
     bridge.onInitialize.listen((_) {
       print('[bridge] initialized -> subscribe');

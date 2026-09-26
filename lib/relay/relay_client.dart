@@ -240,7 +240,8 @@ class RelayClient {
 
     // Bridge lifecycle (before / alongside rpc-frame traffic).
     if (ztype == 'workspace-bridge-ready' ||
-        ztype == 'workspace-bridge-error') {
+        ztype == 'workspace-bridge-error' ||
+        ztype == 'bridge-degraded') {
       final sid = payload['bridgeSessionId'];
       if (sid is String) {
         final bridge = _bridges[sid];
@@ -251,20 +252,31 @@ class RelayClient {
               bridge.workspaceKey,
               activeTaskId: bridge.effectiveTaskId,
             );
-          } else {
+          } else if (ztype == 'workspace-bridge-error') {
             bridge.acceptBridgeError(payload);
+          } else {
+            bridge.acceptBridgeDegraded(payload);
           }
         }
       }
       return;
     }
 
-    // Route bridge traffic (rpc-frame) to the owning bridge.
-    if (ztype == 'rpc-frame') {
+    // Route bridge traffic (rpc-frame / rpc-frame-ack) to the owning bridge.
+    if (ztype == 'rpc-frame' || ztype == 'rpc-frame-ack') {
       final sid = payload['bridgeSessionId'];
       if (sid is String) {
         _bridges[sid]?.acceptPayload(payload);
       }
+      return;
+    }
+
+    if (ztype == 'app-error') {
+      final reason = payload['reason'] ?? payload['error'] ?? 'app error';
+      final error = payload['requestId'] != null
+          ? '$reason (${payload['error'] ?? ''})'
+          : reason.toString();
+      _errorController.add('relay app-error: $error');
       return;
     }
 

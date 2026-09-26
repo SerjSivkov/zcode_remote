@@ -3,20 +3,24 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'ipc_codec.dart';
+import 'rpc_frame_transport.dart';
 
 /// Manages one workspace RPC bridge and the VS Code IPC channel over it.
 ///
 /// Flow (verified live against the relay):
 ///  1. Send `{zcode_type: workspace-bridge-open, bridgeSessionId, workspaceKey}`.
-///  2. Receive `workspace-bridge-ready`.
-///  3. Desktop sends IPC `Initialize` as the first `rpc-frame`.
-///  4. Issue channel calls / event listens as outgoing `rpc-frame`s.
+///  2. Receive `workspace-bridge-ready` (carries the bridge identity:
+///     `bridgeGeneration` / `recoveryId`).
+///  3. Desktop sends IPC `Initialize` as the first logical message.
+///  4. Issue channel calls / event listens as outgoing logical messages.
 ///
-/// Wire detail (important): over the relay bridge each `rpc-frame.dataBase64`
-/// carries **one complete IPC message body** (serialized `header[]` + `data`),
-/// NOT wrapped in the 13-byte socket-frame header that the desktop uses on
-/// direct sockets. Verified: `BAEGyAEA` decodes directly to `[200]`
-/// (Initialize); `BAIGyQEG…` to `[201,53]` + object (PromiseSuccess).
+/// Wire transport (web v4 parity, `rpc_frame_transport.dart`): every logical
+/// IPC body is encoded into one or more `rpc-frame` physical frames
+/// (global physical `seq`, logical `messageSeq`, CRC-32 checksum, fragment
+/// range). Inbound frames are reassembled in order and each completed
+/// message is acknowledged with `rpc-frame-ack`; replays are re-acknowledged
+/// and dropped. Terminal protocol faults degrade the bridge and surface on
+/// [onBridgeError].
 class RpcBridge {
   RpcBridge({
     required this.workspaceKey,
@@ -37,24 +41,22 @@ class RpcBridge {
   /// Generation sent on `workspace-bridge-open` (incremented per open).
   final int openBridgeGeneration;
 
-  int? _bridgeGeneration;
-  String? _recoveryId;
-  String? _initialTaskId;
+  BridgeIdentity? _identity;
+  RpcFrameAssembler? _assembler;
+  bool _degraded = false;
+  String? _degradeReason;
   bool _ready = false;
   bool _initialized = false;
   int _seqOut = 0;
+  int _messageSeqOut = 0;
   int _requestId = 0;
-
-  /// Highest inbound `seq` delivered so far. The desktop numbers frames
-  /// monotonically from 1 (verified: first frame is seq 1).
-  int _lastInSeq = 0;
+  int _lastAckedMessageSeq = 0;
 
   final _pending = <int, void Function(IpcMessage)>{};
   final _eventHandlers = <int, void Function(Object? data)>{};
   final _outboundQueue = <void Function()>[];
   final _onReadyController = StreamController<void>.broadcast();
   final _onInitializeController = StreamController<void>.broadcast();
-  final _onGapController = StreamController<FrameGap>.broadcast();
   final _onBridgeErrorController = StreamController<String>.broadcast();
   Completer<void>? _channelReadyCompleter;
 
@@ -62,8 +64,18 @@ class RpcBridge {
 
   bool get isInitialized => _initialized;
 
-  /// True once both `workspace-bridge-ready` and IPC `Initialize` arrived.
-  bool get isChannelReady => _ready && _initialized;
+  /// True once both `workspace-bridge-ready` and IPC `Initialize` arrived
+  /// and the transport has not degraded.
+  bool get isChannelReady => _ready && _initialized && !_degraded;
+
+  /// True once the transport has been degraded by a terminal fault.
+  bool get isDegraded => _degraded;
+
+  /// Bridge identity echoed by the relay (null until ready).
+  BridgeIdentity? get identity => _identity;
+
+  /// Highest outbound `messageSeq` acknowledged by the relay.
+  int get lastAckedMessageSeq => _lastAckedMessageSeq;
 
   /// Fires once when the relay acknowledges `workspace-bridge-ready`.
   Stream<void> get onReady => _onReadyController.stream;
@@ -71,7 +83,8 @@ class RpcBridge {
   /// Fires once when the desktop sends IPC `Initialize` (channel is ready).
   Stream<void> get onInitialize => _onInitializeController.stream;
 
-  /// Fires when the relay rejects the bridge open (`workspace-bridge-error`).
+  /// Fires when the relay rejects the bridge open (`workspace-bridge-error`)
+  /// or the frame transport degrades.
   Stream<String> get onBridgeError => _onBridgeErrorController.stream;
 
   /// Completes when [isChannelReady] becomes true.
@@ -84,18 +97,10 @@ class RpcBridge {
   /// Task id echoed by the relay in `workspace-bridge-ready`, if any.
   String? get initialTaskId => _initialTaskId;
 
+  String? _initialTaskId;
+
   /// Task id to sync with the desktop view state (`initialTaskId` or open arg).
   String? get effectiveTaskId => _initialTaskId ?? taskId;
-
-  /// Fires when an inbound frame arrives out of order (a gap), meaning one or
-  /// more whole IPC messages were missed. The consumer should recover by
-  /// pulling an authoritative snapshot (`includeSnapshot: true`).
-  Stream<FrameGap> get onGap => _onGapController.stream;
-
-  /// Re-baseline the inbound sequence after a recovery snapshot, so post-gap
-  /// frames are accepted from the snapshot's position instead of being treated
-  /// as duplicates or further gaps.
-  void resyncFrom(int seq) => _lastInSeq = seq;
 
   void open() {
     sendPayload({
@@ -113,22 +118,34 @@ class RpcBridge {
     if (payload['bridgeSessionId'] != bridgeSessionId) return;
 
     final bridge = payload['bridge'];
+    int? generation;
+    String? recoveryId;
+    String? readySessionId;
     if (bridge is Map<String, dynamic>) {
-      _bridgeGeneration = bridge['bridgeGeneration'] as int? ??
-          payload['bridgeGeneration'] as int? ??
-          openBridgeGeneration;
-      final recovery = bridge['recoveryId'] ?? payload['recoveryId'];
-      if (recovery != null) _recoveryId = recovery.toString();
+      generation = _asInt(bridge['bridgeGeneration']) ??
+          _asInt(payload['bridgeGeneration']);
+      recoveryId = (bridge['recoveryId'] ?? payload['recoveryId'])?.toString();
+      final rawSid = bridge['bridgeSessionId'];
+      if (rawSid is String && rawSid.isNotEmpty) readySessionId = rawSid;
       final initialTask = bridge['initialTaskId'] ?? payload['initialTaskId'];
       if (initialTask is String && initialTask.isNotEmpty) {
         _initialTaskId = initialTask;
       }
     } else {
-      _bridgeGeneration =
-          payload['bridgeGeneration'] as int? ?? openBridgeGeneration;
+      generation = _asInt(payload['bridgeGeneration']);
       final recovery = payload['recoveryId'];
-      if (recovery != null) _recoveryId = recovery.toString();
+      if (recovery != null) recoveryId = recovery.toString();
     }
+
+    _identity = BridgeIdentity(
+      bridgeSessionId: readySessionId ??
+          ((payload['bridgeSessionId'] is String)
+              ? payload['bridgeSessionId'] as String
+              : bridgeSessionId),
+      bridgeGeneration: generation,
+      recoveryId: recoveryId,
+    );
+    _assembler = RpcFrameAssembler(identity: _identity!);
 
     _ready = true;
     if (!_onReadyController.isClosed) _onReadyController.add(null);
@@ -136,52 +153,87 @@ class RpcBridge {
     _completeChannelReadyIfNeeded();
   }
 
+  static int? _asInt(Object? value) =>
+      value is int ? value : (value is num ? value.toInt() : null);
+
   /// Handles `workspace-bridge-error` from the relay.
   void acceptBridgeError(Map<String, dynamic> payload) {
     if (payload['bridgeSessionId'] != bridgeSessionId) return;
     final reason = payload['reason'] ?? payload['error'] ?? 'bridge error';
-    if (!_onBridgeErrorController.isClosed) {
-      _onBridgeErrorController.add(reason.toString());
-    }
-    _failChannelReady(StateError(reason.toString()));
+    _degrade(reason.toString());
+  }
+
+  /// Handles `bridge-degraded` from the relay (web parity).
+  void acceptBridgeDegraded(Map<String, dynamic> payload) {
+    if (payload['bridgeSessionId'] != bridgeSessionId) return;
+    final reason =
+        payload['reason'] ?? payload['reasonCode'] ?? 'bridge degraded';
+    _degrade(reason.toString());
   }
 
   /// Feeds an incoming relay payload; returns true if it belonged to this
   /// bridge.
   ///
-  /// Sequence reassembly (adapted from the web client's `acceptPayload`):
-  ///  * `seq <= lastSeq` → duplicate/replay, drop silently.
-  ///  * `seq == lastSeq + 1` → in order, deliver and advance.
-  ///  * `seq  > lastSeq + 1` → gap: fire [onGap] so the consumer pulls a
-  ///    snapshot to backfill the missed messages. We still deliver this frame
-  ///    (it is a complete IPC message) and resync the position to it, avoiding
-  ///    a "gap storm" on every subsequent in-order frame.
+  /// Frame handling (web `acceptPayload`): identity must match exactly,
+  /// physical frames are reassembled by [RpcFrameAssembler], each completed
+  /// logical message is acknowledged with `rpc-frame-ack`, replays are
+  /// re-acknowledged, terminal faults degrade the bridge. Legacy bare
+  /// `{seq, dataBase64}` frames (older relays) are still accepted.
   bool acceptPayload(Map<String, dynamic> payload) {
-    if (payload['zcode_type'] != 'rpc-frame' ||
-        payload['bridgeSessionId'] != bridgeSessionId) {
-      return false;
+    final ztype = payload['zcode_type'];
+    if (ztype != 'rpc-frame' && ztype != 'rpc-frame-ack') return false;
+    if (payload['bridgeSessionId'] != bridgeSessionId) return false;
+
+    if (ztype == 'rpc-frame-ack') {
+      final identity = _identity;
+      if (identity == null || identity.isForeignPayload(payload)) return true;
+      final ack = payload['ackMessageSeq'];
+      if (ack is int && ack > _lastAckedMessageSeq && ack <= _messageSeqOut) {
+        _lastAckedMessageSeq = ack;
+      }
+      return true;
     }
 
-    final seq = payload['seq'];
-    if (seq is int) {
-      if (seq <= _lastInSeq) {
-        // Duplicate or replayed frame — already delivered.
-        return true;
+    if (_degraded) return true;
+
+    // Legacy frames from an older relay: a complete IPC body without the
+    // v4 envelope fields.
+    if (!payload.containsKey('messageSeq') &&
+        !payload.containsKey('fragmentCount')) {
+      final data = payload['dataBase64'];
+      if (data is String) {
+        final message = parseIpcBody(Uint8List.fromList(base64.decode(data)));
+        if (message != null) _onIpc(message);
       }
-      final expected = _lastInSeq + 1;
-      if (seq != expected) {
-        _onGapController.add(FrameGap(expected: expected, received: seq));
-      }
-      _lastInSeq = seq;
+      return true;
     }
 
-    final data = payload['dataBase64'];
-    if (data is String) {
-      final body = Uint8List.fromList(base64.decode(data));
-      final message = parseIpcBody(body);
-      if (message != null) _onIpc(message);
+    final assembler = _assembler;
+    if (assembler == null) return true; // frames before bridge-ready: drop
+
+    switch (assembler.accept(payload)) {
+      case RpcFrameComplete(:final messageSeq, :final bytes):
+        final message = parseIpcBody(bytes);
+        if (message != null) _onIpc(message);
+        _sendAck(messageSeq);
+      case RpcFrameDuplicate(:final ackMessageSeq):
+        if (ackMessageSeq != null) _sendAck(ackMessageSeq);
+      case RpcFrameIncomplete():
+        break;
+      case RpcFrameFault(:final reason, :final terminal):
+        if (terminal) _degrade(reason);
     }
     return true;
+  }
+
+  void _sendAck(int ackMessageSeq) {
+    final identity = _identity;
+    if (identity == null || _degraded) return;
+    sendPayload({
+      'zcode_type': 'rpc-frame-ack',
+      ...identity.toEnvelope(),
+      'ackMessageSeq': ackMessageSeq,
+    });
   }
 
   void _onIpc(IpcMessage message) {
@@ -206,6 +258,7 @@ class RpcBridge {
 
   /// Queues outbound IPC until relay ready + desktop Initialize (web parity).
   void _sendWhenReady(void Function() send) {
+    if (_degraded) return;
     if (isChannelReady) {
       send();
     } else {
@@ -237,21 +290,57 @@ class RpcBridge {
     }
   }
 
-  /// Sends one IPC message body as an `rpc-frame` (no socket-frame wrapper).
+  /// Terminal transport fault: stop sending, fail pending calls, surface the
+  /// reason on [onBridgeError] (web `enterDegraded`).
+  void _degrade(String reason) {
+    if (_degraded) return;
+    _degraded = true;
+    _degradeReason = reason;
+    _outboundQueue.clear();
+    final pending = Map<int, void Function(IpcMessage)>.of(_pending);
+    _pending.clear();
+    for (final handler in pending.values) {
+      handler(IpcMessage(type: IpcResponse.promiseError, data: reason));
+    }
+    _failChannelReady(StateError(reason));
+    if (!_onBridgeErrorController.isClosed) {
+      _onBridgeErrorController.add(reason);
+    }
+  }
+
+  /// Reason the transport degraded with, if any.
+  String? get degradeReason => _degradeReason;
+
+  /// Sends one IPC message body as `rpc-frame` physical frames.
   void _sendBody(Uint8List ipcBody) {
-    _seqOut += 1;
-    sendPayload({
-      'zcode_type': 'rpc-frame',
-      'bridgeSessionId': bridgeSessionId,
-      if (_bridgeGeneration != null) 'bridgeGeneration': _bridgeGeneration,
-      if (_recoveryId != null) 'recoveryId': _recoveryId,
-      'seq': _seqOut,
-      'dataBase64': base64.encode(ipcBody),
-    });
+    final identity = _identity;
+    if (identity == null || _degraded) return;
+
+    List<Map<String, dynamic>> frames;
+    _messageSeqOut += 1;
+    try {
+      frames = encodeRpcFrames(
+        ipcBody,
+        identity: identity,
+        firstPhysicalSeq: _seqOut + 1,
+        messageSeq: _messageSeqOut,
+      );
+    } on RpcFrameEncodingError catch (e) {
+      _messageSeqOut -= 1;
+      _degrade(e.reasonCode);
+      return;
+    }
+    _seqOut += frames.length;
+    for (final frame in frames) {
+      sendPayload(frame);
+    }
   }
 
   /// Calls `channel.method(arg)` and resolves with the response data.
   Future<Object?> call(String channel, String method, [Object? arg]) {
+    if (_degraded) {
+      return Future.error(StateError(_degradeReason ?? 'bridge degraded'));
+    }
     final id = _requestId++;
     final writer = IpcWriter()
       ..writeValue([IpcRequest.promise, id, channel, method])
@@ -300,26 +389,7 @@ class RpcBridge {
     _eventHandlers.clear();
     _onReadyController.close();
     _onInitializeController.close();
-    _onGapController.close();
     _onBridgeErrorController.close();
     _failChannelReady(StateError('RpcBridge disposed'));
   }
-}
-
-/// A detected gap in the inbound frame sequence.
-class FrameGap {
-  const FrameGap({required this.expected, required this.received});
-
-  /// The seq we expected next (`lastSeq + 1`).
-  final int expected;
-
-  /// The seq that actually arrived (`> expected`).
-  final int received;
-
-  /// Number of missed frames.
-  int get missed => received - expected;
-
-  @override
-  String toString() => 'FrameGap(expected $expected, got $received, '
-      'missed $missed)';
 }

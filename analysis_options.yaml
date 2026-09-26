@@ -13,6 +13,9 @@ analyzer:
   exclude:
     # Manual diagnostic script; uses print() intentionally.
     - tool/**
+    - build/**
+    - android/**
+    - ios/**
 
 linter:
   # The lint rules applied to this project can be customized in the
