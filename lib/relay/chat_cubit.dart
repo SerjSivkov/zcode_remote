@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'ipc_codec.dart';
+import 'git_service.dart';
 import 'message_store.dart';
 import 'model_provider_catalog.dart';
 import 'models/chat_message.dart';
@@ -75,6 +76,14 @@ class ChatCubit extends Cubit<ChatState> {
   static const _bridgeInitTimeout = Duration(seconds: 25);
   static const _snapshotFallbackDelay = Duration(seconds: 6);
 
+  /// RPC timeout for the chat-open path (resume/snapshot): a silent relay
+  /// must surface an error instead of hanging the screen forever.
+  static const _rpcTimeout = Duration(seconds: 30);
+
+  /// Interactive calls (git/task ops, composer) get a longer budget because
+  /// legitimate desktop work (e.g. git) can exceed [_rpcTimeout].
+  static const _interactiveCallTimeout = Duration(seconds: 60);
+
   final MessageStore _store = MessageStore();
   RpcBridge? _bridge;
   StreamSubscription<void>? _initSub;
@@ -86,6 +95,7 @@ class ChatCubit extends Cubit<ChatState> {
   bool _running = false;
   bool _subscribed = false;
   bool _sessionActivated = false;
+  bool _reconciling = false;
 
   void start() {
     emit(state.copyWith(status: ChatStatus.connecting, error: null));
@@ -125,7 +135,7 @@ class ChatCubit extends Cubit<ChatState> {
       });
     } catch (e) {
       if (isClosed) return;
-      emit(state.copyWith(status: ChatStatus.error, error: e.toString()));
+      emit(state.copyWith(status: ChatStatus.error, error: _describeError(e)));
     }
   }
 
@@ -137,10 +147,17 @@ class ChatCubit extends Cubit<ChatState> {
       };
 
   /// Desktop sessions are inactive until `resumeSession` (web `useTaskRestore`).
+  ///
+  /// A timeout here does not fail the chat open: resume only gates sending,
+  /// and the next send retries it. Other errors (degraded bridge) propagate.
   Future<void> _ensureSessionActive(RpcBridge bridge) async {
     if (_sessionActivated) return;
-    await _resumeSessionForSend(bridge);
-    _sessionActivated = true;
+    try {
+      await _resumeSessionForSend(bridge);
+      _sessionActivated = true;
+    } on TimeoutException {
+      // Keep opening the chat; snapshot fallbacks decide liveness.
+    }
   }
 
   Future<void> _resumeSessionForSend(RpcBridge bridge) async {
@@ -149,7 +166,7 @@ class ChatCubit extends Cubit<ChatState> {
         RpcChannels.session,
         'resumeSession',
         _sessionScope(),
-      );
+      ).timeout(_rpcTimeout);
     } catch (e) {
       if (!isSessionInactiveIpcError(e)) rethrow;
     }
@@ -228,7 +245,7 @@ class ChatCubit extends Cubit<ChatState> {
       _emitNow();
     } catch (e) {
       if (isClosed) return;
-      emit(state.copyWith(status: ChatStatus.error, error: e.toString()));
+      emit(state.copyWith(status: ChatStatus.error, error: _describeError(e)));
     }
   }
 
@@ -240,7 +257,7 @@ class ChatCubit extends Cubit<ChatState> {
         ..._sessionScope(),
         'deliveryKind': 'desktop-continuous',
       },
-    );
+    ).timeout(_rpcTimeout);
   }
 
   Future<Object?> _getTaskSnapshot(RpcBridge bridge) {
@@ -254,8 +271,19 @@ class ChatCubit extends Cubit<ChatState> {
           'workspaceIdentity': workspaceIdentity!.trim(),
         'clientMode': 'desktop-continuous',
       },
-    );
+    ).timeout(_rpcTimeout);
   }
+
+  /// Human-readable status text: raw [TimeoutException] strings are noisy.
+  static String _describeError(Object e) => e is TimeoutException
+      ? 'Timed out waiting for the desktop'
+      : e.toString();
+
+  /// Wraps [RpcBridge.call] with [_interactiveCallTimeout] so a silent
+  /// relay surfaces an error instead of hanging the calling screen.
+  RpcBridgeCall _timedCall(RpcBridge bridge) =>
+      (channel, method, [arg]) =>
+          bridge.call(channel, method, arg).timeout(_interactiveCallTimeout);
 
   void _trackRunning(Object? rawType) {
     switch (rawType) {
@@ -297,8 +325,8 @@ class ChatCubit extends Cubit<ChatState> {
   /// duplicate or split turns in the UI.
   Future<void> _reconcileViaReadSession() async {
     final bridge = _bridge;
-    if (bridge == null || isClosed) return;
-
+    if (bridge == null || isClosed || _reconciling) return;
+    _reconciling = true;
     try {
       if (!bridge.isChannelReady) {
         await bridge.channelReady.timeout(_bridgeInitTimeout);
@@ -321,6 +349,8 @@ class ChatCubit extends Cubit<ChatState> {
       _emitNow();
     } catch (_) {
       // Keep streaming deltas if reconcile fails mid-session.
+    } finally {
+      _reconciling = false;
     }
   }
 
@@ -347,7 +377,7 @@ class ChatCubit extends Cubit<ChatState> {
     if (bridge == null || !bridge.isChannelReady) {
       throw StateError('Chat bridge is not ready');
     }
-    return bridge.call(channel, method, arg);
+    return _timedCall(bridge)(channel, method, arg);
   }
 
   /// Loads composer model/mode defaults over the chat bridge (single bridge).
@@ -357,9 +387,9 @@ class ChatCubit extends Cubit<ChatState> {
       throw StateError('Chat bridge is not ready');
     }
     final provider =
-        task.provider.trim().isNotEmpty ? task.provider.trim() : 'glm';
+        task.provider.trim().isNotEmpty ? task.provider : 'glm';
     return ModelProviderCatalog(_relay).loadUsingCall(
-      call: bridge.call,
+      call: _timedCall(bridge),
       workspacePath: task.workspacePath,
       provider: provider,
       allowDefaultSelection: false,
@@ -426,7 +456,7 @@ class ChatCubit extends Cubit<ChatState> {
     if (bridge == null || !bridge.isChannelReady) {
       throw StateError('Chat bridge is not ready');
     }
-    final service = TaskService(_relay, call: bridge.call);
+    final service = TaskService(_relay, call: _timedCall(bridge));
     final messages = await service.setAssistantMessageFeedback(
       taskId: task.taskId,
       workspacePath: task.workspacePath,
@@ -450,7 +480,7 @@ class ChatCubit extends Cubit<ChatState> {
     if (bridge == null || !bridge.isChannelReady) {
       throw StateError('Chat bridge is not ready');
     }
-    final service = SessionService(_relay, call: bridge.call);
+    final service = SessionService(_relay, call: _timedCall(bridge));
     return service.forkAfterTurn(
       sessionId: task.taskId,
       workspacePath: task.workspacePath,
