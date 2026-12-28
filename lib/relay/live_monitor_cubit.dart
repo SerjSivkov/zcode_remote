@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/snapshot_cache.dart';
 import '../models/zcode_session.dart';
 import 'models/remote_task.dart';
 import 'relay_client.dart';
@@ -65,9 +68,14 @@ const Object _sentinel = Object();
 
 /// Drives a [RelayClient] for one session and exposes its live state.
 class LiveMonitorCubit extends Cubit<LiveMonitorState> {
-  LiveMonitorCubit(this._session) : super(const LiveMonitorState());
+  LiveMonitorCubit(
+    this._session, {
+    SnapshotCache? cache,
+  })  : _cache = cache,
+        super(const LiveMonitorState());
 
   final ZcodeSession _session;
+  final SnapshotCache? _cache;
   RelayClient? _client;
   final _notifications = TaskNotificationTracker();
   final _subs = <StreamSubscription<dynamic>>[];
@@ -78,6 +86,10 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
 
   void start() {
     _teardownClient();
+    final cached = _cache?.load(_session.sid);
+    if (cached != null) {
+      emit(state.copyWith(snapshot: cached, lastUpdated: DateTime.now()));
+    }
     final host = Uri.tryParse(_session.url)?.host ?? 'zcode.z.ai';
     final client = RelayClient(
       host: host,
@@ -101,6 +113,7 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
         lastUpdated: DateTime.now(),
         error: null,
       ));
+      unawaited(_cache?.save(_session.sid, snap));
     }));
     _subs.add(client.errorStream.listen((e) {
       emit(state.copyWith(error: e));

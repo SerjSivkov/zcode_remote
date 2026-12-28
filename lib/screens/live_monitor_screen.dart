@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
+import '../data/snapshot_cache.dart';
 import '../models/zcode_session.dart';
 import '../relay/live_monitor_cubit.dart';
 import '../relay/models/remote_task.dart';
@@ -25,8 +26,11 @@ class LiveMonitorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) {
-        final cubit = LiveMonitorCubit(session)..start();
+      create: (context) {
+        final cubit = LiveMonitorCubit(
+          session,
+          cache: context.read<SnapshotCache>(),
+        )..start();
         // Web v4.2.1 checks `bootstrap-response.desktopAppVersion` and
         // redirects to the canonical web URL when the app version changes.
         // On mobile we surface a one-time banner with a WebView fallback.

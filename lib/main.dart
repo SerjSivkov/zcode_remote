@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cubit/sessions_cubit.dart';
 import 'data/session_repository.dart';
+import 'data/snapshot_cache.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/locale_controller.dart';
 import 'screens/sessions_screen.dart';
@@ -72,7 +73,9 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => SessionsCubit(widget.repository)..loadSessions(),
-      child: ListenableBuilder(
+      child: RepositoryProvider<SnapshotCache>(
+        create: (_) => SnapshotCache(widget.prefs),
+        child: ListenableBuilder(
         listenable: Listenable.merge([
           widget.themeController,
           widget.localeController,
@@ -100,6 +103,7 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
             ),
           );
         },
+        ),
       ),
     );
   }

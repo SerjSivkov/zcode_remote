@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Feat: кэш последнего снапшота Live на диск (`SnapshotCache`) — мгновенный
+  показ задач/воркспейсов при открытии экрана.
 - Feat: актуализация нативного протокола под веб-клиент v4.2.1
   (`/remote/v4/4.2.1`) — `rpc-frame` транспорт, outbound replay/backpressure,
   relay lifecycle и bootstrap.
