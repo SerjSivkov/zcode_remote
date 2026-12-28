@@ -57,8 +57,9 @@
       накапливает text/reasoning (конкатенация по `assistantMessageId`) и
       upsert tool-части по `toolCallId`, без перезапроса снапшота на каждое
       событие. Снапшот-reconcile (каждые 20с при running) страхует от дрейфа.
-- [ ] Обработка `PromiseErrorObj` (203) и вложенных Uint8Array
-      (`__zcode_rpc_nested_uint8array_v1` + base64) в object-тегах.
+- [x] Обработка `PromiseErrorObj` (203) и вложенных Uint8Array
+      (`__zcode_rpc_nested_uint8array_v1` + base64) в object-тегах;
+      `IpcRequest.promiseCancel` (101), защита varint от усечения/переполнения.
 - [x] **Надёжная доставка `rpc-frame` v4.2.1**: `RpcFrameAssembler` (порядок
       `seq`/`messageSeq`, dedup по fingerprint, CRC-32, таймаут сборки 30 с) +
       `RpcFrameSession` (replay-буфер, `rpc-frame-ack`, backpressure 1 MiB /
@@ -83,11 +84,27 @@
       дифф; показаны имя/директория и `+/−` по каждому файлу. Тесты в
       `changed_files_test`. Кнопки Open/Review в вебе ведут в десктоп — на
       телефоне пока раскрытие диффа инлайн (полноценные Open/Review — позже).
-- [ ] Инлайн permission-ответы (approve/deny) через `call`.
-- [ ] Отправка команд: steer/interrupt/permission-response через bridge.
-- [ ] **Баннер «Агент ждёт ответа»** при `permission.request` /
-      `userInput.request` — sticky-индикация с переходом к действию, иначе
-      агент на паузе не виден на телефоне.
+- [x] **Инлайн permission-ответы и elicitation** — `PendingInteractionBanner`
+      (варианты allow/deny/allowAlways, freeText), `resolveInteraction` и
+      `snoozeInteractionAutoResolution` через V4 command envelope. ✅
+- [x] **Отправка команд через bridge** (`conversation_commands.dart`): `stop`
+      (остановка генерации), `editUserQuery`, `setFollowupMode`, `pauseGoal`,
+      `resumeGoal`, `cancelBackgroundWork`, `resumeWorkflowRun`,
+      `sendConversationCommandV4`. ✅
+- [x] **Баннер «Агент ждёт ответа»** — sticky-карточка при
+      `pendingInteractions` / `permission.request` / `userInput.request`,
+      блокирующая композер до ответа. ✅
+- [x] **Пагинация истории** — кнопка «Загрузить ранние сообщения» вызывает
+      `conversationRowsRangeV4` (fallback `readSession`), `prependOlderMessages`
+      дедуплицирует по messageId. ✅
+- [x] **Goal / Workflow Runs / Background works / Subagents** —
+      `ActivityStatusCard` + парсинг снапшота + команды pause/resume/cancel. ✅
+- [x] **Метрики задачи** — `TaskUsage` (токены, cache read/write, контекст,
+      стоимость), отображение в чипе чата. ✅
+- [x] **Вложения в композере** — V4 `attachmentBeginV4` / `ChunkV4` /
+      `CommitV4` / `AbortV4` (384 KiB, SHA-256), список файлов с удалением. ✅
+- [x] **Conversation share** — `conversation-share.publish` / `preflight`,
+      шторка публикации с accessMode и копированием/шерингом ссылки. ✅
 - [x] **Шапка чата** — workspace, git branch, меню задачи (pin/rename/archive/
       unread/report issue, пути session/log).
 - [ ] Пофиксить рендер очень длинных inline-диффов в сводке файлов (перенос
@@ -113,6 +130,21 @@
       модели/mode/thought на десктопе (настройки уходят в RPC только при
       явном изменении в мобильном композере).
 
+### Реализованные фичи веб-клиента v4.2.1 (партия 2)
+
+См. [PLAN_WEB_FEATURES.md](PLAN_WEB_FEATURES.md) и [CHANGELOG.md](CHANGELOG.md):
+- [x] `pendingInteractions` + `resolveInteraction` / `snoozeInteractionAutoResolution`
+- [x] `stop` generation + кнопка Stop в композере
+- [x] `editUserQuery` + `setFollowupMode`
+- [x] `conversationRowsRangeV4` (пагинация истории)
+- [x] Goal / Workflow runs / Background works / Subagents
+- [x] `TaskUsage` (токены, кэш, контекст, стоимость)
+- [x] V4 chunked attachments (SHA-256, 384 KiB)
+- [x] `conversation-share` (публикация ссылки)
+- [x] Live-поиск, фильтр архива, `TaskNotificationTracker`
+- [x] `desktopAppVersion` mismatch → WebView fallback
+- [x] IPC codec: `promiseCancel`, `PromiseErrorObj`, nested Uint8Array, varint guard
+
 ## Live-мониторинг (готовый нативный режим)
 
 Статус: ✅ работает. Улучшения:
@@ -127,8 +159,9 @@
       Created | Updated), collapse-all только в режиме By workspace, refresh
       списка, Timeline — плоский список задач с группировкой Today/Yesterday/….
       Хелперы в `task_organize.dart`, тесты в `task_organize_test`.
-- [ ] Фильтр/поиск по задачам: скрывать `archived: true` по умолчанию с
-      переключателем «Показать архив» (поле уже парсится в `RemoteTask`).
+- [x] Фильтр/поиск по задачам: поле поиска (title / workspace / taskId) и
+      скрытие `archived: true` по умолчанию с пунктом «Показать архив» в меню
+      Organize. ✅
 - [ ] **Pause автообновления workspace-list** когда экран Live не виден
       (`RouteAware` / lifecycle), чтобы не гонять трафик каждые 5 с в фоне.
 - [x] **Новый чат (кнопка «+»)**: экран черновика Task chat + RPC
@@ -179,9 +212,9 @@
 - [x] README с описанием протокола (ценный артефакт реверса) — раздел
       «Как это работает» в README.md / README.en.md / README.zh.md описывает
       auth, `rpc-frame` v4.2.1, lifecycle и bootstrap.
-- [ ] **Graceful degradation при изменении протокола** — при неизвестном
-      `zcode_type` или ошибке auth показывать «обновите приложение» + fallback
-      в WebView (защита от поломки при обновлении zcode).
+- [x] **Graceful degradation при смене версии десктопа** — `bootstrap-request`
+      сверяет `desktopAppVersion` с `app_version` в ссылке и показывает диалог
+      с переходом в WebView (`LiveMonitorScreen.showMismatchDialog`). ✅
 - [ ] **Health-check relay** перед подключением — раннее сообщение «нет сети»
       вместо зависшего `connecting` (сейчас есть `handshakeTimeoutMs` 10 с и
       `waitingTimeoutMs` 30 с, но нет отдельного пре-чекa).
@@ -227,12 +260,13 @@
 
 ## Live monitoring и чат
 
-- [ ] Метрики задачи: время выполнения, прогресс, токены, стоимость
-      (если доступно в протоколе).
+- [x] Метрики задачи: токены, cache hit rate, заполнение контекста, стоимость
+      (`TaskUsage`). Время выполнения и прогресс — см. ниже.
 - [ ] Фильтр задач по статусу (running / completed / error / archived).
 - [x] Сортировка воркспейсов/задач (Created / Updated) и сворачивание всех
       групп (collapse-all в режиме By workspace); Timeline-группировка.
-- [ ] Пагинация / lazy loading для длинной истории чата.
+- [x] Пагинация истории чата (load earlier messages). Lazy loading при
+      тысячах строк — остаётся в рамках виртуализации.
 - [ ] Виртуализация строк в больших диффах (избежать тормозов на тысячах строк).
 - [ ] Закладки на важные сообщения / tool-вызовы.
 

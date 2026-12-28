@@ -103,7 +103,6 @@ class _LiveMonitorView extends StatefulWidget {
 }
 
 class _LiveMonitorViewState extends State<_LiveMonitorView> {
-  String? _shownMismatchVersion;
   final Map<String, bool> _expanded = {};
   bool _collapseAll = false;
   TaskOrganizeMode _organizeMode = TaskOrganizeMode.byWorkspace;

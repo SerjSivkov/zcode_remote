@@ -1163,8 +1163,6 @@ class _Body extends StatelessWidget {
     required this.workspaces,
     this.workspaceIdentity,
     this.onEditUserMessage,
-    this.hasMoreHistory = true,
-    this.isLoadingEarlier = false,
   });
 
   final ChatState state;
@@ -1173,8 +1171,6 @@ class _Body extends StatelessWidget {
   final List<RemoteWorkspace> workspaces;
   final String? workspaceIdentity;
   final Future<void> Function(String text)? onEditUserMessage;
-  final bool hasMoreHistory;
-  final bool isLoadingEarlier;
 
   @override
   Widget build(BuildContext context) {

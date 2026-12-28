@@ -24,14 +24,18 @@ A native mobile client (Flutter) for monitoring and managing
 - **Live mode (native)** — connects directly to the zcode relay and shows
   tasks/workspaces in the web remote-control style: statuses
   (running / completed / error), **By workspace** or **Timeline** organize,
-  Created/Updated sort, collapse-all, refresh. «+» opens a new Task chat with
-  mode / model / thoughtLevel controls. Tap a task to open native chat.
-  No WebView.
+  Created/Updated sort, collapse-all, task search, archive filter, task-status
+  notifications, refresh. «+» opens a new Task chat with mode / model /
+  thoughtLevel controls. Tap a task to open native chat. No WebView.
 - **Native chat** — streams agent messages (text / reasoning / tool), markdown,
-  highlighted diffs, and a changed-files summary; follow-up from the phone;
-  header (workspace, git branch, task menu); side pane with git changes;
-  action bar under replies (copy / like / dislike / fork). History is
-  projected like the web UI (model-only reminders hidden).
+  highlighted diffs, and a changed-files summary; follow-up from the phone,
+  last-request editing (`editUserQuery`), stop generation, history pagination;
+  permission / user-input responses (`pendingInteractions`) via a sticky banner;
+  activity card (goal, workflow runs, background works); token/cache/cost usage;
+  V4 chunked attachments; conversation share links; header (workspace, git
+  branch, task menu); side pane with git changes; action bar under replies
+  (copy / like / dislike / fork). History is projected like the web UI
+  (model-only reminders hidden).
 - **WebView mode** — embedded browser with mobile comforts: zoom, fullscreen,
   rotation, pull-to-refresh, open in external browser.
 - **zai theme** — light / dark / system (matching the site), switcher on the
@@ -65,6 +69,13 @@ The app talks to the zcode relay server over WebSocket:
    10 s with a 3 s ACK timeout, exponential reconnect backoff (0.5 → 10 s,
    20 % jitter), `waiting_terminal`, `desktopOfflineGraceMs` (15 s), and
    `waitingTimeoutMs` (30 s).
+8. Interactive commands (`resolveInteraction`, `stop`, `editUserQuery`,
+   `pauseGoal` / `resumeGoal`, `cancelBackgroundWork`, `setFollowupMode`,
+   `sendConversationCommandV4`) travel in a V4 command envelope over
+   `zcode-agent` (`commandId` / `clientId` / `issuedAt`). Attachments use
+   `attachmentBeginV4` / `ChunkV4` / `CommitV4` / `AbortV4` (384 KiB chunks,
+   SHA-256). A `desktopAppVersion` mismatch from `bootstrap-response` shows a
+   warning with a WebView fallback.
 
 All key steps are verified against a live session. The `sid`/`hash`/`mid`
 parameters are access credentials — treat the link as a secret.
@@ -114,6 +125,10 @@ lib/
 │   ├── relay_client.dart       #   WS + HMAC auth + v4 lifecycle
 │   ├── relay_backoff.dart      #   reconnect backoff + heartbeat ACK
 │   ├── relay_requests.dart     #   requestId correlation (bootstrap / bridge)
+│   ├── conversation_commands.dart # V4 command envelope + resolveInteraction
+│   ├── conversation_share.dart #   conversation share publishing
+│   ├── attachment_upload.dart  #   V4 chunked attachment upload
+│   ├── task_notifications.dart #   task status notifications
 │   ├── rpc_bridge.dart         #   VS Code IPC tunnel
 │   ├── rpc_frame_transport.dart#   v4 frames, CRC-32, fragmentation, assembler
 │   ├── rpc_frame_session.dart  #   outbound replay, ACK, backpressure, grace
@@ -125,7 +140,7 @@ lib/
 │   ├── git_service.dart        #   branches, changes, diffs
 │   ├── task_service.dart       #   rename/archive/feedback RPC
 │   ├── session_service.dart    #   session fork
-│   └── models/                 #   RemoteTask, WorkspaceGroup, ChatMessage…
+│   └── models/                 #   RemoteTask, WorkspaceGroup, ChatMessage, TaskUsage…
 ├── screens/                  # sessions, Live, chat, new chat, WebView, QR
 ├── widgets/                  # composer, side pane, action bar, task menu…
 └── utils/                    # markdown, task_organize, update_checker…

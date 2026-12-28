@@ -24,14 +24,19 @@
 - **Live-режим (нативный)** — подключается напрямую к relay zcode и показывает
   список задач/воркспейсов в стиле веб remote-control: статусы
   (running / completed / error), группировка **By workspace** или **Timeline**,
-  сортировка по Created/Updated, collapse-all, refresh. «+» открывает новый
-  Task chat с панелью mode / model / thoughtLevel. Тап по задаче открывает
-  нативный чат. Без WebView.
+  сортировка по Created/Updated, collapse-all, поиск по задачам, фильтр архива,
+  уведомления о смене статуса, refresh. «+» открывает новый Task chat с панелью
+  mode / model / thoughtLevel. Тап по задаче открывает нативный чат. Без WebView.
 - **Нативный чат** — стрим сообщений агента (text / reasoning / tool), markdown,
-  подсвеченные диффы и сводка изменённых файлов; отправка follow-up с телефона;
-  шапка (workspace, git-ветка, меню задачи); боковая панель с git-изменениями;
-  панель действий под ответом (copy / like / dislike / fork). История
-  проецируется как на вебе (без служебных model-only напоминаний).
+  подсвеченные диффы и сводка изменённых файлов; отправка follow-up с телефона,
+  редактирование последнего запроса (`editUserQuery`), остановка генерации
+  (`stop`), пагинация истории; ответы на разрешения и запросы ввода
+  (`pendingInteractions` / `resolveInteraction`) через sticky-баннер; карточка
+  активности (цель, workflow runs, фоновые задачи); метрики токенов/кэша/
+  стоимости; вложения (V4 chunked upload); публикация ссылки на чат
+  (`conversation-share`); шапка (workspace, git-ветка, меню задачи); боковая
+  панель с git-изменениями; панель действий под ответом (copy / like / dislike /
+  fork). История проецируется как на вебе (без служебных model-only напоминаний).
 - **WebView-режим** — встроенный браузер с мобильными удобствами: масштаб,
   полноэкранный режим, поворот, pull-to-refresh, открытие во внешнем браузере.
 - **Тема zai** — светлая / тёмная / системная (как на сайте), переключатель на
@@ -66,6 +71,13 @@
    `pair_status_query` каждые 10 с с ACK-таймаутом 3 с, экспоненциальный
    reconnect backoff (0.5 → 10 с, jitter 20 %), `waiting_terminal`,
    `desktopOfflineGraceMs` (15 с) и `waitingTimeoutMs` (30 с).
+8. Интерактивные команды (`resolveInteraction`, `stop`, `editUserQuery`,
+   `pauseGoal` / `resumeGoal`, `cancelBackgroundWork`, `setFollowupMode`,
+   `sendConversationCommandV4`) идут через `zcode-agent` в V4 command envelope
+   с `commandId` / `clientId` / `issuedAt`. Загрузка вложений использует
+   `attachmentBeginV4` / `ChunkV4` / `CommitV4` / `AbortV4` (чанки 384 KiB,
+   SHA-256). При несовпадении `desktopAppVersion` из `bootstrap-response`
+   показывается предупреждение с переходом в WebView.
 
 Все ключевые шаги проверены на живой сессии. Параметры `sid`/`hash`/`mid` —
 это полномочия доступа: относитесь к ссылке как к секрету.
@@ -115,6 +127,10 @@ lib/
 │   ├── relay_client.dart       #   WS + HMAC-аутентификация + lifecycle v4
 │   ├── relay_backoff.dart      #   reconnect backoff + heartbeat ACK
 │   ├── relay_requests.dart     #   корреляция requestId (bootstrap / bridge)
+│   ├── conversation_commands.dart # V4 command envelope + resolveInteraction
+│   ├── conversation_share.dart #   публикация share-ссылки на чат
+│   ├── attachment_upload.dart  #   V4 chunked upload вложений
+│   ├── task_notifications.dart #   уведомления о смене статуса задачи
 │   ├── rpc_bridge.dart         #   туннель VS Code IPC
 │   ├── rpc_frame_transport.dart#   v4 фреймы, CRC-32, фрагментация, ассемблер
 │   ├── rpc_frame_session.dart  #   outbound replay, ACK, backpressure, grace
@@ -126,7 +142,7 @@ lib/
 │   ├── git_service.dart        #   ветки, изменения, диффы
 │   ├── task_service.dart       #   rename/archive/feedback RPC
 │   ├── session_service.dart    #   fork сессии
-│   └── models/                 #   RemoteTask, WorkspaceGroup, ChatMessage…
+│   └── models/                 #   RemoteTask, WorkspaceGroup, ChatMessage, TaskUsage…
 ├── screens/                  # сессии, Live, чат, new chat, WebView, QR
 ├── widgets/                  # composer, side pane, action bar, task menu…
 └── utils/                    # markdown, task_organize, update_checker…

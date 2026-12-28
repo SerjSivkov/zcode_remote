@@ -5,6 +5,29 @@
 - Feat: актуализация нативного протокола под веб-клиент v4.2.1
   (`/remote/v4/4.2.1`) — `rpc-frame` транспорт, outbound replay/backpressure,
   relay lifecycle и bootstrap.
+- Feat: интерактивные ответы на `pendingInteractions` — карточка разрешений /
+  ввода (`PendingInteractionBanner`), команды `resolveInteraction` и
+  `snoozeInteractionAutoResolution`, V4 command envelope (`conversation_commands.dart`).
+- Feat: остановка генерации (`stop`) — кнопка Stop в композере и команда
+  `stop` через `zcode-agent.sendConversationCommandV4`.
+- Feat: редактирование последнего запроса (`editUserQuery`) и режим
+  доставки follow-up (`setFollowupMode`: queue / guide).
+- Feat: пагинация истории (`conversationRowsRangeV4` с fallback на
+  `readSession`) — кнопка «Загрузить ранние сообщения» больше не no-op.
+- Feat: карточка активности в чате — цель (pauseGoal / resumeGoal),
+  workflow runs, фоновые задачи (cancelBackgroundWork), subagents.
+- Feat: метрики задачи — токены, кэш, контекст, стоимость (`TaskUsage`).
+- Feat: загрузка вложений (V4 `attachmentBeginV4` / `ChunkV4` / `CommitV4` /
+  `AbortV4`, SHA-256, чанки 384 KiB) и превью списка файлов в композере.
+- Feat: публикация ссылки на чат (`conversation-share` `publish` / `preflight`)
+  с выбором доступа и копированием/шерингом.
+- Feat: поиск по задачам и фильтр архива в Live, трекер уведомлений о смене
+  статуса задачи и `pendingInteractionIds`.
+- Feat: graceful degradation при несовпадении `desktopAppVersion` из
+  `bootstrap-response` — диалог с переходом в WebView.
+- Fix: IPC-кодек — `promiseCancel` (101), структурированный
+  `PromiseErrorObj` (203), вложенные `__zcode_rpc_nested_uint8array_v1`,
+  защита varint от переполнения и усечения.
 
 ### Детали
 

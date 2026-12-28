@@ -21,12 +21,15 @@
   当粘贴相同 `sid` 的新链接时刷新令牌，并在本地保存历史记录。支持扫码与剪贴板。
 - **Live 模式（原生）** — 直接连接 zcode 中继，界面风格对齐网页远程控制：
   任务状态（运行中 / 已完成 / 错误）、按 **工作区** 或 **时间线** 组织、
-  按创建/更新时间排序、一键折叠、刷新。「+」打开新 Task chat（含 mode /
-  model / thoughtLevel）。点按任务打开原生聊天。无需 WebView。
+  按创建/更新时间排序、一键折叠、任务搜索、归档筛选、任务状态通知、刷新。
+  「+」打开新 Task chat（含 mode / model / thoughtLevel）。点按任务打开原生聊天。
+  无需 WebView。
 - **原生聊天** — 通过 RPC 桥流式展示代理消息（文本 / 思考 / 工具）、Markdown、
-  高亮差异与变更文件汇总；手机端 follow-up；顶栏（工作区、git 分支、任务菜单）；
-  侧边栏 git 变更；回复下方操作栏（复制 / 赞 / 踩 / 分叉）。历史记录按网页端
-  投影（隐藏 model-only 系统提醒）。
+  高亮差异与变更文件汇总；手机端 follow-up、编辑上一条请求（`editUserQuery`）、
+  停止生成、历史分页；通过置顶横幅响应权限/输入请求（`pendingInteractions`）；
+  活动卡片（目标、workflow、后台任务）；令牌/缓存/费用指标；V4 分块附件上传；
+  对话分享链接；顶栏（工作区、git 分支、任务菜单）；侧边栏 git 变更；回复下方
+  操作栏（复制 / 赞 / 踩 / 分叉）。历史记录按网页端投影（隐藏 model-only 系统提醒）。
 - **WebView 模式** — 内置浏览器，具备移动端便利功能：缩放、全屏、旋转、
   下拉刷新、在外部浏览器中打开。
 - **zai 主题** — 浅色 / 深色 / 跟随系统（与网站一致），在会话页切换；
@@ -60,6 +63,13 @@
    （3 秒 ACK 超时）、指数退避重连（0.5 → 10 秒，20% 抖动）、
    `waiting_terminal`、`desktopOfflineGraceMs`（15 秒）与
    `waitingTimeoutMs`（30 秒）。
+8. 交互命令（`resolveInteraction`、`stop`、`editUserQuery`、
+   `pauseGoal` / `resumeGoal`、`cancelBackgroundWork`、`setFollowupMode`、
+   `sendConversationCommandV4`）通过 `zcode-agent` 的 V4 命令封装发送
+   （`commandId` / `clientId` / `issuedAt`）。附件使用
+   `attachmentBeginV4` / `ChunkV4` / `CommitV4` / `AbortV4`（384 KiB 分块、
+   SHA-256）。`bootstrap-response` 中 `desktopAppVersion` 不匹配时提示更新
+   并可回退到 WebView。
 
 所有关键步骤均已在真实会话上验证。`sid`/`hash`/`mid` 参数是访问凭证 ——
 请将链接视为机密。
@@ -107,6 +117,10 @@ lib/
 │   ├── relay_client.dart       #   WS + HMAC 认证 + v4 生命周期
 │   ├── relay_backoff.dart      #   退避重连 + 心跳 ACK
 │   ├── relay_requests.dart     #   requestId 关联（bootstrap / bridge）
+│   ├── conversation_commands.dart # V4 命令封装 + resolveInteraction
+│   ├── conversation_share.dart #   对话分享链接发布
+│   ├── attachment_upload.dart  #   V4 分块附件上传
+│   ├── task_notifications.dart #   任务状态通知
 │   ├── rpc_bridge.dart         #   VS Code IPC 隧道
 │   ├── rpc_frame_transport.dart#   v4 帧、CRC-32、分片、重组器
 │   ├── rpc_frame_session.dart  #   出站重放、ACK、背压、宽限期
@@ -118,7 +132,7 @@ lib/
 │   ├── git_service.dart        #   分支、变更、差异
 │   ├── task_service.dart       #   重命名/归档/反馈 RPC
 │   ├── session_service.dart    #   会话分叉
-│   └── models/                 #   RemoteTask、WorkspaceGroup、ChatMessage…
+│   └── models/                 #   RemoteTask、WorkspaceGroup、ChatMessage、TaskUsage…
 ├── screens/                  # 会话、Live、聊天、新聊天、WebView、扫码
 ├── widgets/                  # 编辑器、侧边栏、操作栏、任务菜单…
 └── utils/                    # markdown、task_organize、update_checker…
