@@ -281,6 +281,7 @@ class RpcBridge {
       case IpcResponse.promiseSuccess:
       case IpcResponse.promiseError:
       case IpcResponse.promiseErrorObj:
+        // 203 carries a structured error object; formatIpcError handles it.
         final id = message.id;
         if (id != null) _pending.remove(id)?.call(message);
       case IpcResponse.eventFire:
@@ -349,6 +350,14 @@ class RpcBridge {
   void replayUnacknowledged() {
     if (_degraded) return;
     _session?.replayUnacknowledged();
+  }
+
+  /// Cancels an in-flight IPC promise (web `IpcRequest.promiseCancel`).
+  void cancelCall(int requestId) {
+    final writer = IpcWriter()
+      ..writeValue([IpcRequest.promiseCancel, requestId])
+      ..writeValue(null);
+    _sendWhenReady(() => _sendBody(writer.takeBytes()));
   }
 
   /// Sends one IPC message body via the reliable outbound frame session.

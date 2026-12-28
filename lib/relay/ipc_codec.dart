@@ -45,44 +45,82 @@ class IpcReader {
     var value = 0;
     var shift = 0;
     while (true) {
+      if (_pos >= _bytes.length) {
+        throw const FormatException('Truncated IPC varint');
+      }
       final b = _bytes[_pos++];
+      if (shift > 63 || (shift == 63 && (b & 0x7f) > 1)) {
+        throw const FormatException('IPC varint overflow');
+      }
       value |= (b & 0x7f) << shift;
-      if ((b & 0x80) == 0) break;
+      if ((b & 0x80) == 0) return value;
       shift += 7;
     }
-    return value;
+  }
+
+  int _readLength() {
+    final n = _readVarint();
+    if (n < 0 || n > _bytes.length - _pos) {
+      throw const FormatException('IPC value length out of bounds');
+    }
+    return n;
   }
 
   /// Reads a single serialized value.
   Object? readValue() {
+    if (_pos >= _bytes.length) {
+      throw const FormatException('Truncated IPC value');
+    }
     final tag = _bytes[_pos++];
     switch (tag) {
       case IpcTag.undefined:
         return null;
       case IpcTag.string:
-        final n = _readVarint();
+        final n = _readLength();
         final s = utf8.decode(_bytes.sublist(_pos, _pos + n));
         _pos += n;
         return s;
       case IpcTag.buffer:
       case IpcTag.vsBuffer:
-        final n = _readVarint();
+        final n = _readLength();
         final b = _bytes.sublist(_pos, _pos + n);
         _pos += n;
         return b;
       case IpcTag.array:
-        final n = _readVarint();
+        final n = _readLength();
         return [for (var i = 0; i < n; i++) readValue()];
       case IpcTag.object:
-        final n = _readVarint();
+        final n = _readLength();
         final s = utf8.decode(_bytes.sublist(_pos, _pos + n));
         _pos += n;
-        return jsonDecode(s);
+        return _decodeNestedUint8Arrays(jsonDecode(s));
       case IpcTag.int_:
         return _readVarint();
       default:
-        return null;
+        throw FormatException('Unknown IPC value tag $tag');
     }
+  }
+
+  /// Web/Node `Uint8Array` serialized into JSON objects as
+  /// `{"__zcode_rpc_nested_uint8array_v1": "<base64>"}`.
+  static Object? _decodeNestedUint8Arrays(Object? value) {
+    if (value is List) {
+      return value.map(_decodeNestedUint8Arrays).toList(growable: false);
+    }
+    if (value is Map) {
+      final marker = value['__zcode_rpc_nested_uint8array_v1'];
+      if (marker is String) {
+        try {
+          return base64.decode(marker);
+        } on FormatException {
+          return value;
+        }
+      }
+      return value.map(
+        (key, val) => MapEntry(key, _decodeNestedUint8Arrays(val)),
+      );
+    }
+    return value;
   }
 }
 
@@ -91,6 +129,9 @@ class IpcWriter {
   final BytesBuilder _out = BytesBuilder();
 
   void _writeVarint(int value) {
+    if (value < 0 || value > 0x7fffffffffffffff) {
+      throw ArgumentError.value(value, 'value', 'IPC varint must be non-negative 64-bit');
+    }
     var v = value;
     if (v == 0) {
       _out.addByte(0);
@@ -144,17 +185,33 @@ bool isSessionInactiveIpcError(Object error) {
 }
 
 String _ipcErrorMessage(Object error) {
-  if (error is Exception) return error.toString();
+  if (error is Exception || error is Error) {
+    // FormatException's toString includes the message; preserve it.
+    return error.toString();
+  }
   return error.toString();
 }
 
-/// Extract a human-readable message from an IPC promise error.
+/// Extracts a human-readable message from IPC `promiseError` / `promiseErrorObj`
+/// (203), including nested `{message}` / `{error: {message}}` shapes.
 String formatIpcError(Object? data) {
   if (data is String) return data;
   final map = asStringKeyedMap(data);
   if (map != null) {
-    final message = map['message'];
+    final message = map['message'] ?? map['error'];
     if (message is String && message.isNotEmpty) return message;
+    final nested = asStringKeyedMap(message);
+    if (nested != null) {
+      final nestedMessage = nested['message'];
+      if (nestedMessage is String && nestedMessage.isNotEmpty) {
+        return nestedMessage;
+      }
+    }
+    final name = map['name'];
+    final detail = map['detail'];
+    if (name is String && detail is String && detail.isNotEmpty) {
+      return '$name: $detail';
+    }
   }
   return data?.toString() ?? 'IPC error';
 }

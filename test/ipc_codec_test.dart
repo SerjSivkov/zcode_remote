@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -103,5 +104,28 @@ void main() {
       expect(bytes[2], 0x01);
     });
   });
-}
+  test('decodes nested Uint8Array marker in object tag', () {
+    final value = {
+      'kind': 'attachment',
+      'bytes': {'__zcode_rpc_nested_uint8array_v1': base64.encode([1, 2, 3])},
+    };
+    final bytes = (IpcWriter()..writeValue(value)).takeBytes();
+    final decoded = IpcReader(bytes).readValue() as Map;
+    expect(decoded['bytes'], [1, 2, 3]);
+  });
 
+  test('rejects truncated and overflowing varints', () {
+    expect(() => IpcReader(Uint8List.fromList([IpcTag.string, 0x80])).readValue(),
+        throwsA(isA<FormatException>()));
+    expect(() => IpcReader(Uint8List.fromList([IpcTag.int_, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x02])).readValue(),
+        throwsA(isA<FormatException>()));
+    expect(() => IpcReader(Uint8List.fromList([IpcTag.string, 0x08, 0x61])).readValue(),
+        throwsA(isA<FormatException>()));
+    expect(() => IpcWriter()..writeValue(-1), throwsA(isA<ArgumentError>()));
+  });
+
+  test('formatIpcError handles structured promiseErrorObj', () {
+    expect(formatIpcError({'name': 'Error', 'detail': 'boom'}), 'Error: boom');
+    expect(formatIpcError({'error': {'message': 'inner'}}), 'inner');
+  });
+}
