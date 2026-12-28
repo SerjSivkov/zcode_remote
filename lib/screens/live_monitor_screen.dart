@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
 import '../data/snapshot_cache.dart';
+import '../main.dart' show routeObserver;
 import '../models/zcode_session.dart';
 import '../relay/live_monitor_cubit.dart';
 import '../relay/models/remote_task.dart';
@@ -106,13 +107,62 @@ class _LiveMonitorView extends StatefulWidget {
   State<_LiveMonitorView> createState() => _LiveMonitorViewState();
 }
 
-class _LiveMonitorViewState extends State<_LiveMonitorView> {
+class _LiveMonitorViewState extends State<_LiveMonitorView>
+    with WidgetsBindingObserver, RouteAware {
   final Map<String, bool> _expanded = {};
   bool _collapseAll = false;
   TaskOrganizeMode _organizeMode = TaskOrganizeMode.byWorkspace;
   TaskSortBy _sortBy = TaskSortBy.updated;
   String _searchQuery = '';
   bool _showArchived = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    routeObserver.unsubscribe(this);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  bool _routeVisible = true;
+  bool _appActive = true;
+
+  void _syncPolling() {
+    context.read<LiveMonitorCubit>().relay?.setAutoRefreshEnabled(
+          _routeVisible && _appActive,
+        );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    routeObserver.unsubscribe(this);
+    final route = ModalRoute.of(context);
+    if (route != null) routeObserver.subscribe(this, route);
+  }
+
+  @override
+  void didPopNext() {
+    _routeVisible = true;
+    _syncPolling();
+  }
+
+  @override
+  void didPushNext() {
+    _routeVisible = false;
+    _syncPolling();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appActive = state == AppLifecycleState.resumed;
+    _syncPolling();
+  }
 
   bool _isExpanded(WorkspaceGroup group, int index, String? activeId) {
     if (_expanded.containsKey(group.workspacePath)) {

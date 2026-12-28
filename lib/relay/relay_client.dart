@@ -128,6 +128,7 @@ class RelayClient {
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _sub;
   Timer? _refreshTimer;
+  bool _autoRefreshEnabled = true;
   Timer? _reconnectTimer;
   Timer? _waitingTimer;
   Timer? _handshakeTimer;
@@ -607,6 +608,18 @@ class RelayClient {
         timeoutMs: timeoutMs,
       );
 
+  /// Pauses periodic `workspace-list-request` polling while the Live screen
+  /// is not visible; heartbeat keeps the relay pairing alive.
+  void setAutoRefreshEnabled(bool enabled) {
+    _autoRefreshEnabled = enabled;
+    if (enabled && _authenticated && _refreshTimer == null) {
+      _startAutoRefresh();
+    } else if (!enabled) {
+      _refreshTimer?.cancel();
+      _refreshTimer = null;
+    }
+  }
+
   /// Ask the desktop for the current workspace/task list.
   void refresh() => _requestWorkspaceList();
 
@@ -632,6 +645,7 @@ class RelayClient {
 
   void _startAutoRefresh() {
     _refreshTimer?.cancel();
+    if (!_autoRefreshEnabled) return;
     _refreshTimer = Timer.periodic(
       const Duration(seconds: 5),
       (_) => _requestWorkspaceList(),

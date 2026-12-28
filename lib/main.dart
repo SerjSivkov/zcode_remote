@@ -30,6 +30,10 @@ Future<void> main() async {
   );
 }
 
+/// Shared route observer used by screens to pause polling when covered.
+final RouteObserver<ModalRoute<dynamic>> routeObserver =
+    RouteObserver<ModalRoute<dynamic>>();
+
 class ZcodeRemoteApp extends StatefulWidget {
   const ZcodeRemoteApp({
     super.key,
@@ -83,6 +87,7 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
         builder: (context, _) {
           return MaterialApp(
             navigatorKey: _navigatorKey,
+            navigatorObservers: [routeObserver],
             onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
             debugShowCheckedModeBanner: false,
             theme: ZaiColors.lightTheme(),

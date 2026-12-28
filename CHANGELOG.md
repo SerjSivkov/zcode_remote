@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Feat: пауза автообновления `workspace-list` в фоне (`RouteAware` +
+  `AppLifecycleState`), heartbeat relay остаётся активным.
 - Feat: кэш последнего снапшота Live на диск (`SnapshotCache`) — мгновенный
   показ задач/воркспейсов при открытии экрана.
 - Feat: актуализация нативного протокола под веб-клиент v4.2.1
