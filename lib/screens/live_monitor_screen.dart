@@ -200,6 +200,7 @@ class _ConnectionSubtitle extends StatelessWidget {
         final label = switch (state.relayState) {
           RelayState.idle => l10n.relayWaiting,
           RelayState.connecting => l10n.relayConnecting,
+          RelayState.reconnecting => l10n.relayConnecting,
           RelayState.authenticating => l10n.relayAuthenticating,
           RelayState.waiting => l10n.relayDesktopOffline,
           RelayState.paired => l10n.relayConnected,

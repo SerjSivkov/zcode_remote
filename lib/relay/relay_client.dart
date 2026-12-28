@@ -5,35 +5,62 @@ import 'package:crypto/crypto.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'models/remote_task.dart';
+import 'relay_backoff.dart';
 import 'rpc_bridge.dart';
+import 'rpc_frame_transport.dart';
 
 /// Connection lifecycle of the relay client.
 enum RelayState {
   idle,
   connecting,
   authenticating,
+  reconnecting,
   waiting, // authenticated, desktop not currently paired
   paired, // authenticated and desktop online
   failed,
 }
 
+/// Configuration for the v4 relay lifecycle (mirrors `gDr` in web v4.2.1).
+class RelayClientConfig {
+  const RelayClientConfig({
+    this.heartbeatIntervalMs = 10000,
+    this.heartbeatAckTimeoutMs = 3000,
+    this.waitingTimeoutMs = 30000,
+    this.desktopOfflineGraceMs = 15000,
+    this.handshakeTimeoutMs = 10000,
+    this.backoffInitialMs = 500,
+    this.backoffMaxMs = 10000,
+    this.reconnectEnabled = true,
+  });
+
+  final int heartbeatIntervalMs;
+  final int heartbeatAckTimeoutMs;
+  final int waitingTimeoutMs;
+  final int desktopOfflineGraceMs;
+  final int handshakeTimeoutMs;
+  final int backoffInitialMs;
+  final int backoffMaxMs;
+  final bool reconnectEnabled;
+}
+
 /// A native client for the zcode remote-control relay.
 ///
-/// Protocol (reconstructed from the web client and verified against the live
-/// relay):
+/// Protocol (reconstructed from the web client v4.2.1 and verified against the
+/// live relay):
 ///  1. Open `wss://<host>/ws?mid=<deviceMid>`.
 ///  2. Send `auth_init` with `role: terminal` and `device_sid`.
 ///  3. Server replies `auth_challenge` with a `nonce`.
 ///  4. Reply `auth_response` with
 ///     `proof = base64url(HMAC_SHA256(key=hash, "<nonce>|terminal|<sid>"))`.
 ///  5. Server replies `auth_ack` with `pair_status`.
-///  6. Over the `data` channel, send
-///     `{zcode_type: workspace-list-request, requestId}` and receive
-///     `workspace-list-response`.
+///  6. Keep the pairing alive with `pair_status_query` / `pair_status_ack`,
+///     request `workspace-list-request`, and open per-task bridges over
+///     `workspace-bridge-open` + `rpc-frame` (see [RpcBridge]).
 ///
-/// This client intentionally implements only the read-only monitoring subset.
-/// The binary `rpc-frame` bridge (per-task message/diff streaming) is not
-/// implemented — that content stays in the WebView.
+/// Lifecycle parity with web v4.2.1: exponential reconnect backoff, heartbeat
+/// ACK timeout, `waiting_terminal` handling with waiting grace,
+/// `DEVICE_OFFLINE` / `INTERNAL` recovery, socket generation guards, and the
+/// 1 MiB physical envelope limit.
 class RelayClient {
   RelayClient({
     required this.host,
@@ -41,7 +68,25 @@ class RelayClient {
     required this.passHash,
     required this.deviceMid,
     required this.appVersion,
-  });
+    this.config = const RelayClientConfig(),
+    double Function()? random,
+  })  : _backoff = RelayBackoff(
+          initialMs: config.backoffInitialMs,
+          maxMs: config.backoffMaxMs,
+          random: random,
+        ),
+        _heartbeat = RelayHeartbeat(
+          onPing: () {},
+          onTimeout: () {},
+          intervalMs: config.heartbeatIntervalMs,
+          ackTimeoutMs: config.heartbeatAckTimeoutMs,
+          random: random,
+        ) {
+    _heartbeat.bind(
+      onPing: _sendPairStatusQuery,
+      onTimeout: _onHeartbeatTimeout,
+    );
+  }
 
   /// Relay host, e.g. `zcode.z.ai`.
   final String host;
@@ -58,11 +103,23 @@ class RelayClient {
   /// From the link `app_version`.
   final String appVersion;
 
+  final RelayClientConfig config;
+  final RelayBackoff _backoff;
+  late final RelayHeartbeat _heartbeat;
+
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _sub;
-  Timer? _heartbeat;
   Timer? _refreshTimer;
+  Timer? _reconnectTimer;
+  Timer? _waitingTimer;
+  Timer? _handshakeTimer;
+  Timer? _desktopOfflineTimer;
   bool _disposed = false;
+  bool _intentionallyClosed = false;
+  bool _authenticated = false;
+  bool _wasPaired = false;
+  bool _hadPairedSession = false;
+  int _socketGeneration = 0;
   int _requestSeq = 0;
 
   final _stateController = StreamController<RelayState>.broadcast();
@@ -96,6 +153,13 @@ class RelayClient {
 
   void closeBridge(RpcBridge bridge) {
     _bridges.remove(bridge.bridgeSessionId);
+  }
+
+  /// Replays unacknowledged frames on all active bridges after a reconnect.
+  void _replayBridges() {
+    for (final bridge in _bridges.values) {
+      bridge.replayUnacknowledged();
+    }
   }
 
   /// Tells the desktop which workspace/task the mobile UI is viewing (web parity).
@@ -155,22 +219,41 @@ class RelayClient {
   /// Test-only access to the proof algorithm (kept pure-Dart on purpose).
   String debugProof(String nonce, String role) => _proof(nonce, role);
 
+  /// Starts the connection (manual reconnect resets the backoff).
   void connect() {
     if (_disposed) return;
+    _intentionallyClosed = false;
+    _cancelReconnect();
+    _backoff.reset();
+    _connectSocket();
+  }
+
+  void _connectSocket() {
+    if (_disposed || _intentionallyClosed) return;
     _cleanupSocket();
-    _setState(RelayState.connecting);
+    final generation = ++_socketGeneration;
+    _authenticated = false;
+    _setState(_wasPaired ? RelayState.reconnecting : RelayState.connecting);
     try {
       final channel = WebSocketChannel.connect(_wsUri);
       _channel = channel;
       _sub = channel.stream.listen(
-        _onMessage,
-        onError: (Object e) => _onSocketError(e.toString()),
-        onDone: _onSocketDone,
+        (message) => _onMessage(message, generation),
+        onError: (Object e) => _onSocketError(e.toString(), generation),
+        onDone: () => _onSocketDone(generation),
         cancelOnError: false,
+      );
+      _handshakeTimer = Timer(
+        Duration(milliseconds: config.handshakeTimeoutMs),
+        () {
+          if (generation == _socketGeneration && !_intentionallyClosed) {
+            _scheduleReconnect();
+          }
+        },
       );
       _sendAuthInit();
     } catch (e) {
-      _onSocketError('connect failed: $e');
+      _onSocketError('connect failed: $e', generation);
     }
   }
 
@@ -189,8 +272,14 @@ class RelayClient {
     });
   }
 
-  void _onMessage(dynamic raw) {
+  void _onMessage(dynamic raw, int generation) {
+    if (_disposed || generation != _socketGeneration) return;
     final text = raw is String ? raw : utf8.decode(raw as List<int>);
+    // Physical envelope limit from web `wss` frame handler.
+    if (utf8.encode(text).length > rpcMaxPhysicalFrameBytes) {
+      _errorController.add('remote.rpcFrame.envelopeTooLarge');
+      return;
+    }
     Map<String, dynamic> msg;
     try {
       final decoded = jsonDecode(text);
@@ -210,27 +299,151 @@ class RelayClient {
           'client_ts': _now(),
         });
       case 'auth_ack':
+        _authenticated = true;
+        _handshakeTimer?.cancel();
+        _handshakeTimer = null;
+        _backoff.reset();
         _applyPairStatus(msg['pair_status'] as String?);
-        _startHeartbeat();
         _requestWorkspaceList();
         _startAutoRefresh();
       case 'pair_status_ack':
+        if (!_authenticated) return;
+        _heartbeat.acknowledged();
         _applyPairStatus(msg['pair_status'] as String?);
       case 'data':
+        if (!_authenticated) return;
         _handleData(msg['payload']);
       case 'error':
-        final code = msg['code'] ?? '';
-        final message = msg['message'] ?? '';
-        _errorController.add('relay error: $code $message');
+        _handleRelayError(msg['code']?.toString() ?? '', msg['message']?.toString() ?? '');
     }
   }
 
   void _applyPairStatus(String? status) {
     if (status == 'matched') {
-      _setState(RelayState.paired);
+      _cancelWaitingTimer();
+      _cancelDesktopOfflineTimer();
+      _backoff.reset();
+      if (_state != RelayState.paired) {
+        final wasReconnect = _wasPaired;
+        _setState(RelayState.paired);
+        _wasPaired = true;
+        _hadPairedSession = true;
+        _heartbeat.start();
+        if (wasReconnect) _replayBridges();
+      }
+    } else if (status == 'waiting' || status == 'waiting_terminal') {
+      _setState(RelayState.waiting);
+      _heartbeat.start();
+      if (!_wasPaired) _startWaitingTimer();
     } else {
       _setState(RelayState.waiting);
     }
+  }
+
+  void _handleRelayError(String code, String message) {
+    switch (code) {
+      case 'KICKED':
+        _enterFailed('session-conflict', message.isEmpty ? code : message);
+      case 'AUTH_FAILED':
+      case 'WRONG_PARAM':
+        _enterFailed(
+          code == 'AUTH_FAILED' ? 'device-not-owned' : 'invalid-mobile-connection',
+          message.isEmpty ? code : message,
+        );
+      case 'DEVICE_OFFLINE':
+        _errorController.add(message.isEmpty ? code : message);
+        _wasPaired = false;
+        _cancelWaitingTimer();
+        _startDesktopOfflineTimer(message.isEmpty ? code : message);
+        _scheduleReconnect();
+      case 'INTERNAL':
+        _errorController.add(message.isEmpty ? code : message);
+        if (_state == RelayState.paired ||
+            (_hadPairedSession && _state == RelayState.waiting)) {
+          _cancelReconnect();
+          _cancelDesktopOfflineTimer();
+          _setState(RelayState.waiting);
+          _heartbeat.start();
+        } else {
+          _wasPaired = false;
+          _scheduleReconnect();
+        }
+      default:
+        _enterFailed('relay-unavailable', message.isEmpty ? code : message);
+    }
+  }
+
+  void _startWaitingTimer() {
+    _waitingTimer ??= Timer(
+      Duration(milliseconds: config.waitingTimeoutMs),
+      () {
+        _waitingTimer = null;
+        if (_state == RelayState.waiting) {
+          _enterFailed(
+            'desktop-disconnected',
+            'Desktop did not match this mobile connection before the waiting timeout.',
+          );
+        }
+      },
+    );
+  }
+
+  void _startDesktopOfflineTimer(String message) {
+    _desktopOfflineTimer ??= Timer(
+      Duration(milliseconds: config.desktopOfflineGraceMs),
+      () {
+        _desktopOfflineTimer = null;
+        _enterFailed('desktop-disconnected', message);
+      },
+    );
+  }
+
+  void _onHeartbeatTimeout() {
+    _cancelWaitingTimer();
+    _cancelReconnect();
+    final delay = _backoff.nextDelay();
+    _closeSocket();
+    _setState(RelayState.reconnecting);
+    if (delay > 0 && config.reconnectEnabled) {
+      _reconnectTimer = Timer(Duration(milliseconds: delay), () {
+        _reconnectTimer = null;
+        if (!_intentionallyClosed) _connectSocket();
+      });
+    } else {
+      _connectSocket();
+    }
+  }
+
+  void _scheduleReconnect({int? delayMs}) {
+    if (_disposed || _intentionallyClosed || _reconnectTimer != null) return;
+    if (!config.reconnectEnabled) {
+      _enterFailed('relay-unavailable', 'Relay disconnected');
+      return;
+    }
+    final delay = delayMs ?? _backoff.nextDelay();
+    _closeSocket();
+    _setState(RelayState.reconnecting);
+    _reconnectTimer = Timer(Duration(milliseconds: delay), () {
+      _reconnectTimer = null;
+      if (!_intentionallyClosed) {
+        _wasPaired = false;
+        _connectSocket();
+      }
+    });
+  }
+
+  void _enterFailed(String reason, String message) {
+    if (_disposed) return;
+    _intentionallyClosed = true;
+    _cancelReconnect();
+    _cancelWaitingTimer();
+    _cancelDesktopOfflineTimer();
+    _heartbeat.stop();
+    _refreshTimer?.cancel();
+    _refreshTimer = null;
+    _errorController.add('$reason ${message.isNotEmpty ? message : ''}'.trim());
+    _setState(RelayState.failed);
+    _closeSocket();
   }
 
   void _handleData(Object? payload) {
@@ -280,8 +493,8 @@ class RelayClient {
       return;
     }
 
-    if (payload['zcode_type'] == 'workspace-list-response' ||
-        payload['zcode_type'] == 'workspace-list-updated') {
+    if (ztype == 'workspace-list-response' ||
+        ztype == 'workspace-list-updated') {
       final result = payload['result'];
       if (result is Map<String, dynamic>) {
         _snapshotController.add(WorkspaceListSnapshot.fromResult(result));
@@ -304,14 +517,11 @@ class RelayClient {
     });
   }
 
-  void _startHeartbeat() {
-    _heartbeat?.cancel();
-    _heartbeat = Timer.periodic(const Duration(seconds: 10), (_) {
-      _send({
-        'type': 'pair_status_query',
-        'device_sid': deviceSid,
-        'client_ts': _now(),
-      });
+  void _sendPairStatusQuery() {
+    _send({
+      'type': 'pair_status_query',
+      'device_sid': deviceSid,
+      'client_ts': _now(),
     });
   }
 
@@ -327,37 +537,81 @@ class RelayClient {
     final channel = _channel;
     if (channel == null) return;
     try {
-      channel.sink.add(jsonEncode(msg));
+      final json = jsonEncode(msg);
+      if (utf8.encode(json).length > rpcMaxPhysicalFrameBytes) return;
+      channel.sink.add(json);
     } catch (e) {
-      _onSocketError('send failed: $e');
+      _onSocketError('send failed: $e', _socketGeneration);
     }
   }
 
-  void _onSocketError(String message) {
-    if (_disposed) return;
+  void _onSocketError(String message, int generation) {
+    if (_disposed || generation != _socketGeneration) return;
     _errorController.add(message);
-    _setState(RelayState.failed);
+    _scheduleReconnect();
   }
 
-  void _onSocketDone() {
-    if (_disposed) return;
-    _setState(RelayState.failed);
+  void _onSocketDone(int generation) {
+    if (_disposed || generation != _socketGeneration) return;
+    _scheduleReconnect();
   }
 
   int _now() => DateTime.now().millisecondsSinceEpoch;
 
+  void _cancelReconnect() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+  }
+
+  void _cancelWaitingTimer() {
+    _waitingTimer?.cancel();
+    _waitingTimer = null;
+  }
+
+  void _cancelDesktopOfflineTimer() {
+    _desktopOfflineTimer?.cancel();
+    _desktopOfflineTimer = null;
+  }
+
   void _cleanupSocket() {
-    _heartbeat?.cancel();
+    _heartbeat.stop();
     _refreshTimer?.cancel();
+    _refreshTimer = null;
+    _handshakeTimer?.cancel();
+    _handshakeTimer = null;
     _sub?.cancel();
     _sub = null;
     _channel?.sink.close();
     _channel = null;
   }
 
-  Future<void> dispose() async {
-    _disposed = true;
+  /// Closes the relay socket and stops automatic reconnection.
+  void close() {
+    _intentionallyClosed = true;
+    _cancelReconnect();
+    _cancelWaitingTimer();
+    _cancelDesktopOfflineTimer();
     _cleanupSocket();
+    _setState(RelayState.idle);
+  }
+
+  void _closeSocket() {
+    _cleanupSocket();
+    _authenticated = false;
+  }
+
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    _intentionallyClosed = true;
+    _cancelReconnect();
+    _cancelWaitingTimer();
+    _cancelDesktopOfflineTimer();
+    _cleanupSocket();
+    for (final bridge in _bridges.values) {
+      bridge.dispose();
+    }
+    _bridges.clear();
     await _stateController.close();
     await _snapshotController.close();
     await _errorController.close();
