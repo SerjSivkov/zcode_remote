@@ -83,7 +83,7 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter_launcher_icons:
   android: true
-  ios: false
+  ios: true
   image_path: assets/images/app_icon.png
   # No adaptive_icon_* — adaptive masks crop the outer safe-zone.
 
