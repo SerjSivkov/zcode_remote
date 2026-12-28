@@ -285,5 +285,9 @@
   "chatShareAccessLink": "持链接者可访问",
   "chatShareAccessPrivate": "私密",
   "chatSharePublish": "创建分享链接",
-  "chatShareTooltip": "分享对话"
+  "chatShareTooltip": "分享对话",
+  "liveSearchTasks": "搜索任务",
+  "liveSearchHint": "标题或工作区…",
+  "liveShowArchived": "显示已归档",
+  "liveNoMatchingTasks": "未找到匹配任务"
 }

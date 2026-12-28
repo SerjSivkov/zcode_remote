@@ -42,6 +42,8 @@ class _LiveMonitorViewState extends State<_LiveMonitorView> {
   bool _collapseAll = false;
   TaskOrganizeMode _organizeMode = TaskOrganizeMode.byWorkspace;
   TaskSortBy _sortBy = TaskSortBy.updated;
+  String _searchQuery = '';
+  bool _showArchived = false;
 
   bool _isExpanded(WorkspaceGroup group, int index, String? activeId) {
     if (_expanded.containsKey(group.workspacePath)) {
@@ -99,6 +101,11 @@ class _LiveMonitorViewState extends State<_LiveMonitorView> {
                     onCollapseAll: _collapseAllWorkspaces,
                     onOrganizeModeChanged: _setOrganizeMode,
                     onSortByChanged: _setSortBy,
+                    searchQuery: _searchQuery,
+                    onSearchChanged: (q) => setState(() => _searchQuery = q),
+                    showArchived: _showArchived,
+                    onShowArchivedChanged: (v) =>
+                        setState(() => _showArchived = v),
                   );
                 },
               ),
@@ -229,6 +236,10 @@ class _RemoteBody extends StatelessWidget {
     required this.onCollapseAll,
     required this.onOrganizeModeChanged,
     required this.onSortByChanged,
+    required this.searchQuery,
+    required this.onSearchChanged,
+    required this.showArchived,
+    required this.onShowArchivedChanged,
   });
 
   final LiveMonitorState state;
@@ -240,6 +251,10 @@ class _RemoteBody extends StatelessWidget {
   final VoidCallback onCollapseAll;
   final ValueChanged<TaskOrganizeMode> onOrganizeModeChanged;
   final ValueChanged<TaskSortBy> onSortByChanged;
+  final String searchQuery;
+  final ValueChanged<String> onSearchChanged;
+  final bool showArchived;
+  final ValueChanged<bool> onShowArchivedChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -273,8 +288,22 @@ class _RemoteBody extends StatelessWidget {
       );
     }
 
-    final groups = sortWorkspaceGroups(state.groupedWorkspaces, sortBy);
-    final tasks = state.snapshot?.tasks ?? const <RemoteTask>[];
+    final query = searchQuery.trim().toLowerCase();
+    final allTasks = state.snapshot?.tasks ?? const <RemoteTask>[];
+    final tasks = allTasks.where((t) {
+      if (!showArchived && t.archived) return false;
+      if (query.isEmpty) return true;
+      return t.title.toLowerCase().contains(query) ||
+          t.workspacePath.toLowerCase().contains(query) ||
+          t.workspaceLabel.toLowerCase().contains(query) ||
+          t.taskId.toLowerCase().contains(query);
+    }).toList(growable: false);
+    final groups = query.isEmpty && showArchived
+        ? sortWorkspaceGroups(state.groupedWorkspaces, sortBy)
+        : sortWorkspaceGroups(
+            groupTasksByWorkspace(tasks, state.snapshot?.workspaces ?? const []),
+            sortBy,
+          );
     final activeId = state.snapshot?.activeTaskId;
     final taskCount = tasks.length;
     final byWorkspace = organizeMode == TaskOrganizeMode.byWorkspace;
@@ -287,6 +316,25 @@ class _RemoteBody extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
         children: [
           const _InfoBanner(),
+          const SizedBox(height: 12),
+          TextField(
+            onChanged: onSearchChanged,
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: l10n.liveSearchHint,
+              prefixIcon: const Icon(Icons.search_rounded, size: 18),
+              suffixIcon: searchQuery.isEmpty
+                  ? null
+                  : IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.close_rounded, size: 16),
+                      onPressed: () => onSearchChanged(''),
+                    ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
           const SizedBox(height: 16),
           _SectionHeader(
             workspaceCount: groups.length,
@@ -298,6 +346,8 @@ class _RemoteBody extends StatelessWidget {
             onOrganizeModeChanged: onOrganizeModeChanged,
             onSortByChanged: onSortByChanged,
             onRefresh: () => context.read<LiveMonitorCubit>().refresh(),
+            showArchived: showArchived,
+            onToggleArchived: () => onShowArchivedChanged(!showArchived),
           ),
           const SizedBox(height: 12),
           if (byWorkspace)
@@ -417,6 +467,8 @@ class _SectionHeader extends StatelessWidget {
     required this.onOrganizeModeChanged,
     required this.onSortByChanged,
     required this.onRefresh,
+    required this.showArchived,
+    required this.onToggleArchived,
   });
 
   final int workspaceCount;
@@ -428,6 +480,8 @@ class _SectionHeader extends StatelessWidget {
   final ValueChanged<TaskOrganizeMode> onOrganizeModeChanged;
   final ValueChanged<TaskSortBy> onSortByChanged;
   final VoidCallback onRefresh;
+  final bool showArchived;
+  final VoidCallback onToggleArchived;
 
   @override
   Widget build(BuildContext context) {
@@ -474,8 +528,10 @@ class _SectionHeader extends StatelessWidget {
             _OrganizeMenuButton(
               organizeMode: organizeMode,
               sortBy: sortBy,
+              showArchived: showArchived,
               onOrganizeModeChanged: onOrganizeModeChanged,
               onSortByChanged: onSortByChanged,
+              onToggleArchived: onToggleArchived,
             ),
             _GhostIconButton(
               tooltip: l10n.refreshWorkspacesTasksTooltip,
@@ -494,20 +550,25 @@ enum _OrganizeMenuAction {
   timeline,
   sortCreated,
   sortUpdated,
+  showArchived,
 }
 
 class _OrganizeMenuButton extends StatelessWidget {
   const _OrganizeMenuButton({
     required this.organizeMode,
     required this.sortBy,
+    required this.showArchived,
     required this.onOrganizeModeChanged,
     required this.onSortByChanged,
+    required this.onToggleArchived,
   });
 
   final TaskOrganizeMode organizeMode;
   final TaskSortBy sortBy;
+  final bool showArchived;
   final ValueChanged<TaskOrganizeMode> onOrganizeModeChanged;
   final ValueChanged<TaskSortBy> onSortByChanged;
+  final VoidCallback onToggleArchived;
 
   @override
   Widget build(BuildContext context) {
@@ -538,6 +599,8 @@ class _OrganizeMenuButton extends StatelessWidget {
               onSortByChanged(TaskSortBy.created);
             case _OrganizeMenuAction.sortUpdated:
               onSortByChanged(TaskSortBy.updated);
+            case _OrganizeMenuAction.showArchived:
+              onToggleArchived();
           }
         },
         itemBuilder: (context) => [
@@ -571,6 +634,14 @@ class _OrganizeMenuButton extends StatelessWidget {
             checked: sortBy == TaskSortBy.updated,
             icon: Icons.mark_chat_read_outlined,
             label: l10n.sortUpdatedTime,
+          ),
+          const PopupMenuDivider(height: 8),
+          _radioItem(
+            context,
+            value: _OrganizeMenuAction.showArchived,
+            checked: showArchived,
+            icon: Icons.archive_outlined,
+            label: l10n.liveShowArchived,
           ),
         ],
         child: Icon(

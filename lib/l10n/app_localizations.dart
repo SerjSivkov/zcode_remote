@@ -1815,6 +1815,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share conversation'**
   String get chatShareTooltip;
+
+  /// No description provided for @liveSearchTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Search tasks'**
+  String get liveSearchTasks;
+
+  /// No description provided for @liveSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Title or workspace…'**
+  String get liveSearchHint;
+
+  /// No description provided for @liveShowArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Show archived'**
+  String get liveShowArchived;
+
+  /// No description provided for @liveNoMatchingTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching tasks'**
+  String get liveNoMatchingTasks;
 }
 
 class _AppLocalizationsDelegate

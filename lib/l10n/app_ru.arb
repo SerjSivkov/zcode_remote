@@ -285,5 +285,9 @@
   "chatShareAccessLink": "По ссылке",
   "chatShareAccessPrivate": "Приватный",
   "chatSharePublish": "Создать ссылку",
-  "chatShareTooltip": "Поделиться чатом"
+  "chatShareTooltip": "Поделиться чатом",
+  "liveSearchTasks": "Поиск задач",
+  "liveSearchHint": "Название или воркспейс…",
+  "liveShowArchived": "Показать архив",
+  "liveNoMatchingTasks": "Задачи не найдены"
 }

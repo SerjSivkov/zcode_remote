@@ -983,4 +983,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatShareTooltip => '分享对话';
+
+  @override
+  String get liveSearchTasks => '搜索任务';
+
+  @override
+  String get liveSearchHint => '标题或工作区…';
+
+  @override
+  String get liveShowArchived => '显示已归档';
+
+  @override
+  String get liveNoMatchingTasks => '未找到匹配任务';
 }

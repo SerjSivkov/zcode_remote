@@ -1026,4 +1026,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatShareTooltip => 'Поделиться чатом';
+
+  @override
+  String get liveSearchTasks => 'Поиск задач';
+
+  @override
+  String get liveSearchHint => 'Название или воркспейс…';
+
+  @override
+  String get liveShowArchived => 'Показать архив';
+
+  @override
+  String get liveNoMatchingTasks => 'Задачи не найдены';
 }

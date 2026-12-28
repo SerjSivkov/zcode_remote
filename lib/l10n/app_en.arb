@@ -451,5 +451,9 @@
   "chatShareAccessLink": "Anyone with link",
   "chatShareAccessPrivate": "Private",
   "chatSharePublish": "Create share link",
-  "chatShareTooltip": "Share conversation"
+  "chatShareTooltip": "Share conversation",
+  "liveSearchTasks": "Search tasks",
+  "liveSearchHint": "Title or workspace…",
+  "liveShowArchived": "Show archived",
+  "liveNoMatchingTasks": "No matching tasks"
 }

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../models/zcode_session.dart';
 import 'models/remote_task.dart';
 import 'relay_client.dart';
+import 'task_notifications.dart';
 
 class LiveMonitorState extends Equatable {
   const LiveMonitorState({
@@ -62,6 +63,7 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
 
   final ZcodeSession _session;
   RelayClient? _client;
+  final _notifications = TaskNotificationTracker();
   final _subs = <StreamSubscription<dynamic>>[];
 
   /// The active relay client (shared with the chat screen so it reuses the
@@ -79,6 +81,7 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
       appVersion: _session.appVersion,
     );
     _client = client;
+    _notifications.attach(client.snapshotStream);
 
     _subs.add(client.stateStream.listen((s) {
       emit(state.copyWith(
@@ -112,6 +115,7 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
       s.cancel();
     }
     _subs.clear();
+    _notifications.dispose();
     _client?.dispose();
     _client = null;
   }

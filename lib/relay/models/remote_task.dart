@@ -120,12 +120,14 @@ class WorkspaceListSnapshot extends Equatable {
     required this.activeWorkspaceKey,
     required this.tasks,
     required this.workspaces,
+    this.pendingInteractionIds = const [],
   });
 
   final String? activeTaskId;
   final String? activeWorkspaceKey;
   final List<RemoteTask> tasks;
   final List<RemoteWorkspace> workspaces;
+  final List<String> pendingInteractionIds;
 
   static WorkspaceListSnapshot fromResult(Map<String, dynamic> result) {
     final tasks = (result['tasks'] as List? ?? const [])
@@ -141,12 +143,20 @@ class WorkspaceListSnapshot extends Equatable {
       activeWorkspaceKey: result['activeWorkspaceKey'] as String?,
       tasks: tasks,
       workspaces: workspaces,
+      pendingInteractionIds: (result['pendingInteractionIds'] as List? ?? const [])
+          .map((e) => e.toString())
+          .toList(growable: false),
     );
   }
 
   @override
-  List<Object?> get props =>
-      [activeTaskId, activeWorkspaceKey, tasks, workspaces];
+  List<Object?> get props => [
+        activeTaskId,
+        activeWorkspaceKey,
+        tasks,
+        workspaces,
+        pendingInteractionIds,
+      ];
 }
 
 /// A workspace (directory) with its tasks, for the grouped Live view.

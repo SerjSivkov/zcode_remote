@@ -1004,4 +1004,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatShareTooltip => 'Share conversation';
+
+  @override
+  String get liveSearchTasks => 'Search tasks';
+
+  @override
+  String get liveSearchHint => 'Title or workspace…';
+
+  @override
+  String get liveShowArchived => 'Show archived';
+
+  @override
+  String get liveNoMatchingTasks => 'No matching tasks';
 }
