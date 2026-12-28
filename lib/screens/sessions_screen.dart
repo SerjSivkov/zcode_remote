@@ -167,14 +167,40 @@ class SessionsScreen extends StatelessWidget {
   Future<void> _copy(BuildContext context, ZcodeSession session) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    await Clipboard.setData(ClipboardData(text: session.url));
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.linkCopied)),
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => _ShareChoiceDialog(
+        title: l10n.copyLink,
+        safeLabel: l10n.sessionCopySafeIdentity,
+        fullLabel: l10n.copyLink,
+      ),
     );
+    if (choice == null || !context.mounted) return;
+    final text = choice == 'safe' ? session.safeIdentity : session.url;
+    await Clipboard.setData(ClipboardData(text: text));
+    messenger.showSnackBar(SnackBar(content: Text(l10n.linkCopied)));
   }
 
   Future<void> _share(BuildContext context, ZcodeSession session) async {
     final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.sessionShareWarningTitle),
+        content: Text(l10n.sessionShareWarningBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.sessionShareConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
     await SharePlus.instance.share(
       ShareParams(
         text: session.url,
@@ -841,6 +867,48 @@ class _EmptyState extends StatelessWidget {
             icon: const Icon(Icons.add, size: 16),
             label: Text(l10n.addSession),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ShareChoiceDialog extends StatelessWidget {
+  const _ShareChoiceDialog({
+    required this.title,
+    required this.safeLabel,
+    required this.fullLabel,
+  });
+
+  final String title;
+  final String safeLabel;
+  final String fullLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).pop('safe'),
+            icon: const Icon(Icons.shield_outlined, size: 16),
+            label: Text(safeLabel),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop('full'),
+            child: Text(fullLabel),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
         ),
       ],
     );

@@ -293,5 +293,10 @@
   "protocolMismatchTitle": "建议更新应用",
   "protocolMismatchBody": "桌面端 ZCode 版本为 {version}。请更新 ZCode Remote 以获得完整兼容性，或在网页界面中继续。",
   "protocolMismatchOpenWeb": "打开网页界面",
-  "protocolMismatchContinue": "继续"
+  "protocolMismatchContinue": "继续",
+  "sessionShareWarningTitle": "分享完整访问权限？",
+  "sessionShareWarningBody": "此链接授予对设备的完整远程控制权。拿到链接的人可以控制电脑。是否继续？",
+  "sessionShareFullLink": "分享完整链接",
+  "sessionCopySafeIdentity": "复制名称 / sid",
+  "sessionShareConfirm": "分享"
 }

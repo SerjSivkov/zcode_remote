@@ -1030,4 +1030,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get protocolMismatchContinue => 'Continue anyway';
+
+  @override
+  String get sessionShareWarningTitle => 'Share full access?';
+
+  @override
+  String get sessionShareWarningBody =>
+      'This link grants full remote control of your device. Anyone with it can control the desktop. Continue?';
+
+  @override
+  String get sessionShareFullLink => 'Share full link';
+
+  @override
+  String get sessionCopySafeIdentity => 'Copy name / sid';
+
+  @override
+  String get sessionShareConfirm => 'Share';
 }

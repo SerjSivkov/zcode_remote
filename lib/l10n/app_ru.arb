@@ -293,5 +293,10 @@
   "protocolMismatchTitle": "Рекомендуется обновление",
   "protocolMismatchBody": "Версия ZCode на компьютере — {version}. Обновите ZCode Remote для полной совместимости или продолжите в веб-интерфейсе.",
   "protocolMismatchOpenWeb": "Открыть веб-интерфейс",
-  "protocolMismatchContinue": "Продолжить"
+  "protocolMismatchContinue": "Продолжить",
+  "sessionShareWarningTitle": "Поделиться полным доступом?",
+  "sessionShareWarningBody": "Эта ссылка даёт полный доступ к удалённому управлению устройством. Любой, у кого она есть, сможет управлять компьютером. Продолжить?",
+  "sessionShareFullLink": "Поделиться полной ссылкой",
+  "sessionCopySafeIdentity": "Скопировать имя / sid",
+  "sessionShareConfirm": "Поделиться"
 }

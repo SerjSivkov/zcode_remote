@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Feat: безопасность ссылок — подтверждение перед Share, выбор «имя/sid»
+  или полная ссылка при копировании, маскировка `hash` в превью.
 - Feat: пауза автообновления `workspace-list` в фоне (`RouteAware` +
   `AppLifecycleState`), heartbeat relay остаётся активным.
 - Feat: кэш последнего снапшота Live на диск (`SnapshotCache`) — мгновенный

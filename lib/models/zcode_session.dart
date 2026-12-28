@@ -72,7 +72,19 @@ class ZcodeSession extends Equatable {
     return DateTime.now().difference(issued) > const Duration(hours: 24);
   }
 
-  /// Parse a raw zcode remote link into a session.
+  /// Full link with the secret `hash` removed — safe for copy/share.
+  String get safeLink {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return url;
+    final params = Map<String, String>.from(uri.queryParameters);
+    params.remove('hash');
+    return uri.replace(queryParameters: params).toString();
+  }
+
+  /// Short identity string without any token material.
+  String get safeIdentity => '$displayName ($shortSid)';
+
+  /// Parse a raw zcode remote link into a session.  /// Parse a raw zcode remote link into a session.
   ///
   /// Returns `null` when the input is not a valid link with a `sid`.
   static ZcodeSession? tryParse(String raw) {

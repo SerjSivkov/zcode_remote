@@ -1052,4 +1052,20 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get protocolMismatchContinue => 'Продолжить';
+
+  @override
+  String get sessionShareWarningTitle => 'Поделиться полным доступом?';
+
+  @override
+  String get sessionShareWarningBody =>
+      'Эта ссылка даёт полный доступ к удалённому управлению устройством. Любой, у кого она есть, сможет управлять компьютером. Продолжить?';
+
+  @override
+  String get sessionShareFullLink => 'Поделиться полной ссылкой';
+
+  @override
+  String get sessionCopySafeIdentity => 'Скопировать имя / sid';
+
+  @override
+  String get sessionShareConfirm => 'Поделиться';
 }

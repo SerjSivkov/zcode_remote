@@ -1009,4 +1009,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get protocolMismatchContinue => '继续';
+
+  @override
+  String get sessionShareWarningTitle => '分享完整访问权限？';
+
+  @override
+  String get sessionShareWarningBody => '此链接授予对设备的完整远程控制权。拿到链接的人可以控制电脑。是否继续？';
+
+  @override
+  String get sessionShareFullLink => '分享完整链接';
+
+  @override
+  String get sessionCopySafeIdentity => '复制名称 / sid';
+
+  @override
+  String get sessionShareConfirm => '分享';
 }

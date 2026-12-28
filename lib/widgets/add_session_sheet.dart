@@ -185,6 +185,7 @@ class _PreviewCard extends StatelessWidget {
           const SizedBox(height: 6),
           _kv(theme, 'sid', s.sid),
           if (s.deviceId.isNotEmpty) _kv(theme, 'device', s.deviceId),
+          _kv(theme, 'token', '••••••••'),
         ],
       ),
     );

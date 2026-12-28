@@ -1863,6 +1863,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue anyway'**
   String get protocolMismatchContinue;
+
+  /// No description provided for @sessionShareWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share full access?'**
+  String get sessionShareWarningTitle;
+
+  /// No description provided for @sessionShareWarningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This link grants full remote control of your device. Anyone with it can control the desktop. Continue?'**
+  String get sessionShareWarningBody;
+
+  /// No description provided for @sessionShareFullLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Share full link'**
+  String get sessionShareFullLink;
+
+  /// No description provided for @sessionCopySafeIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy name / sid'**
+  String get sessionCopySafeIdentity;
+
+  /// No description provided for @sessionShareConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get sessionShareConfirm;
 }
 
 class _AppLocalizationsDelegate

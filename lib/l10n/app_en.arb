@@ -459,5 +459,10 @@
   "protocolMismatchTitle": "App update recommended",
   "protocolMismatchBody": "Desktop ZCode is version {version}. Update ZCode Remote for full compatibility, or continue in the web interface.",
   "protocolMismatchOpenWeb": "Open web interface",
-  "protocolMismatchContinue": "Continue anyway"
+  "protocolMismatchContinue": "Continue anyway",
+  "sessionShareWarningTitle": "Share full access?",
+  "sessionShareWarningBody": "This link grants full remote control of your device. Anyone with it can control the desktop. Continue?",
+  "sessionShareFullLink": "Share full link",
+  "sessionCopySafeIdentity": "Copy name / sid",
+  "sessionShareConfirm": "Share"
 }
