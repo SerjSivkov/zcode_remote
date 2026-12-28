@@ -289,5 +289,9 @@
   "liveSearchTasks": "Поиск задач",
   "liveSearchHint": "Название или воркспейс…",
   "liveShowArchived": "Показать архив",
-  "liveNoMatchingTasks": "Задачи не найдены"
+  "liveNoMatchingTasks": "Задачи не найдены",
+  "protocolMismatchTitle": "Рекомендуется обновление",
+  "protocolMismatchBody": "Версия ZCode на компьютере — {version}. Обновите ZCode Remote для полной совместимости или продолжите в веб-интерфейсе.",
+  "protocolMismatchOpenWeb": "Открыть веб-интерфейс",
+  "protocolMismatchContinue": "Продолжить"
 }

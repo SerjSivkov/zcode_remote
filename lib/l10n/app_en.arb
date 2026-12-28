@@ -455,5 +455,9 @@
   "liveSearchTasks": "Search tasks",
   "liveSearchHint": "Title or workspace…",
   "liveShowArchived": "Show archived",
-  "liveNoMatchingTasks": "No matching tasks"
+  "liveNoMatchingTasks": "No matching tasks",
+  "protocolMismatchTitle": "App update recommended",
+  "protocolMismatchBody": "Desktop ZCode is version {version}. Update ZCode Remote for full compatibility, or continue in the web interface.",
+  "protocolMismatchOpenWeb": "Open web interface",
+  "protocolMismatchContinue": "Continue anyway"
 }

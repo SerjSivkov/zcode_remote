@@ -995,4 +995,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get liveNoMatchingTasks => '未找到匹配任务';
+
+  @override
+  String get protocolMismatchTitle => '建议更新应用';
+
+  @override
+  String protocolMismatchBody(Object version) {
+    return '桌面端 ZCode 版本为 $version。请更新 ZCode Remote 以获得完整兼容性，或在网页界面中继续。';
+  }
+
+  @override
+  String get protocolMismatchOpenWeb => '打开网页界面';
+
+  @override
+  String get protocolMismatchContinue => '继续';
 }

@@ -1839,6 +1839,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No matching tasks'**
   String get liveNoMatchingTasks;
+
+  /// No description provided for @protocolMismatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App update recommended'**
+  String get protocolMismatchTitle;
+
+  /// No description provided for @protocolMismatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop ZCode is version {version}. Update ZCode Remote for full compatibility, or continue in the web interface.'**
+  String protocolMismatchBody(Object version);
+
+  /// No description provided for @protocolMismatchOpenWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Open web interface'**
+  String get protocolMismatchOpenWeb;
+
+  /// No description provided for @protocolMismatchContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue anyway'**
+  String get protocolMismatchContinue;
 }
 
 class _AppLocalizationsDelegate

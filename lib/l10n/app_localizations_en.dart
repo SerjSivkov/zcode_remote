@@ -1016,4 +1016,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get liveNoMatchingTasks => 'No matching tasks';
+
+  @override
+  String get protocolMismatchTitle => 'App update recommended';
+
+  @override
+  String protocolMismatchBody(Object version) {
+    return 'Desktop ZCode is version $version. Update ZCode Remote for full compatibility, or continue in the web interface.';
+  }
+
+  @override
+  String get protocolMismatchOpenWeb => 'Open web interface';
+
+  @override
+  String get protocolMismatchContinue => 'Continue anyway';
 }

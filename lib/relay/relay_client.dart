@@ -7,6 +7,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'models/remote_task.dart';
 import 'relay_backoff.dart';
 import 'relay_requests.dart';
+import 'ipc_codec.dart';
 import 'rpc_bridge.dart';
 import 'rpc_frame_transport.dart';
 
@@ -145,6 +146,10 @@ class RelayClient {
   final _errorController = StreamController<String>.broadcast();
 
   RelayState _state = RelayState.idle;
+
+  /// Desktop version reported by `bootstrap-response`, if the desktop
+  /// supports it (web `desktopAppVersion` check).
+  String? desktopAppVersion;
 
   /// Active RPC bridges keyed by bridgeSessionId.
   final _bridges = <String, RpcBridge>{};
@@ -546,6 +551,13 @@ class RelayClient {
 
     // Correlate request/response pairs (bootstrap, bridge open, reconnect...).
     if (_requests.acceptPayload(payload)) return;
+    if (ztype == 'bootstrap-response') {
+      final result = asStringKeyedMap(payload['result']) ?? payload;
+      final version = result['desktopAppVersion']?.toString().trim();
+      if (version != null && version.isNotEmpty) {
+        desktopAppVersion = version;
+      }
+    }
 
     if (ztype == 'app-error') {
       final reason = payload['reason'] ?? payload['error'] ?? 'app error';

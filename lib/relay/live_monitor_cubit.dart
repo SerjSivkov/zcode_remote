@@ -14,12 +14,14 @@ class LiveMonitorState extends Equatable {
     this.snapshot,
     this.lastUpdated,
     this.error,
+    this.protocolMismatchVersion,
   });
 
   final RelayState relayState;
   final WorkspaceListSnapshot? snapshot;
   final DateTime? lastUpdated;
   final String? error;
+  final String? protocolMismatchVersion;
 
   bool get hasData => snapshot != null;
 
@@ -42,17 +44,21 @@ class LiveMonitorState extends Equatable {
     WorkspaceListSnapshot? snapshot,
     DateTime? lastUpdated,
     Object? error = _sentinel,
+    String? protocolMismatchVersion,
   }) {
     return LiveMonitorState(
       relayState: relayState ?? this.relayState,
       snapshot: snapshot ?? this.snapshot,
       lastUpdated: lastUpdated ?? this.lastUpdated,
       error: error == _sentinel ? this.error : error as String?,
+      protocolMismatchVersion:
+          protocolMismatchVersion ?? this.protocolMismatchVersion,
     );
   }
 
   @override
-  List<Object?> get props => [relayState, snapshot, lastUpdated, error];
+  List<Object?> get props =>
+      [relayState, snapshot, lastUpdated, error, protocolMismatchVersion];
 }
 
 const Object _sentinel = Object();
@@ -101,6 +107,12 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
     }));
 
     client.connect();
+  }
+
+  void reportProtocolMismatch(String version) {
+    if (!isClosed) {
+      emit(state.copyWith(protocolMismatchVersion: version));
+    }
   }
 
   void refresh() => _client?.refresh();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -11,6 +13,7 @@ import '../utils/task_organize.dart';
 import '../utils/updated_label.dart';
 import 'chat_screen.dart';
 import 'new_chat_screen.dart';
+import 'viewer_screen.dart';
 
 /// Native live monitor for a session — layout and styles mirror the zcode
 /// web remote-control workspaces page.
@@ -22,8 +25,70 @@ class LiveMonitorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => LiveMonitorCubit(session)..start(),
+      create: (_) {
+        final cubit = LiveMonitorCubit(session)..start();
+        // Web v4.2.1 checks `bootstrap-response.desktopAppVersion` and
+        // redirects to the canonical web URL when the app version changes.
+        // On mobile we surface a one-time banner with a WebView fallback.
+        unawaited(_checkBootstrapVersion(cubit, session));
+        return cubit;
+      },
       child: _LiveMonitorView(session: session),
+    );
+  }
+
+  static Future<void> _checkBootstrapVersion(
+    LiveMonitorCubit cubit,
+    ZcodeSession session,
+  ) async {
+    for (var i = 0; i < 20 && cubit.relay?.state != RelayState.paired; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    final relay = cubit.relay;
+    if (relay == null) return;
+    try {
+      final result = await relay.requestBootstrap().timeout(
+            const Duration(seconds: 5),
+          );
+      final version = result['desktopAppVersion']?.toString().trim();
+      if (version != null && version.isNotEmpty && version != session.appVersion) {
+        relay.desktopAppVersion = version;
+        cubit.reportProtocolMismatch(version);
+      }
+    } catch (_) {
+      // Older desktops do not answer bootstrap-request; native mode continues.
+    }
+  }
+
+  static void showMismatchDialog(
+    BuildContext context, {
+    required String version,
+    required ZcodeSession session,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.protocolMismatchTitle),
+        content: Text(l10n.protocolMismatchBody(version)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.protocolMismatchContinue),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute<void>(
+                  builder: (_) => ViewerScreen(session: session),
+                ),
+              );
+            },
+            child: Text(l10n.protocolMismatchOpenWeb),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -38,6 +103,7 @@ class _LiveMonitorView extends StatefulWidget {
 }
 
 class _LiveMonitorViewState extends State<_LiveMonitorView> {
+  String? _shownMismatchVersion;
   final Map<String, bool> _expanded = {};
   bool _collapseAll = false;
   TaskOrganizeMode _organizeMode = TaskOrganizeMode.byWorkspace;
@@ -88,7 +154,10 @@ class _LiveMonitorViewState extends State<_LiveMonitorView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _RemoteHeader(deviceName: widget.session.displayName),
+            _RemoteHeader(
+              deviceName: widget.session.displayName,
+              session: widget.session,
+            ),
             Expanded(
               child: BlocBuilder<LiveMonitorCubit, LiveMonitorState>(
                 builder: (context, state) {
@@ -119,9 +188,10 @@ class _LiveMonitorViewState extends State<_LiveMonitorView> {
 
 /// Header: title with device name and connection subtitle.
 class _RemoteHeader extends StatelessWidget {
-  const _RemoteHeader({required this.deviceName});
+  const _RemoteHeader({required this.deviceName, required this.session});
 
   final String deviceName;
+  final ZcodeSession session;
 
   @override
   Widget build(BuildContext context) {
@@ -184,7 +254,7 @@ class _RemoteHeader extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
-                const _ConnectionSubtitle(),
+                _ConnectionSubtitle(session: session),
               ],
             ),
           ),
@@ -194,14 +264,37 @@ class _RemoteHeader extends StatelessWidget {
   }
 }
 
-class _ConnectionSubtitle extends StatelessWidget {
-  const _ConnectionSubtitle();
+class _ConnectionSubtitle extends StatefulWidget {
+  const _ConnectionSubtitle({required this.session});
+
+  final ZcodeSession session;
+
+  @override
+  State<_ConnectionSubtitle> createState() => _ConnectionSubtitleState();
+}
+
+class _ConnectionSubtitleState extends State<_ConnectionSubtitle> {
+  String? _shownMismatchVersion;
 
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
     final l10n = AppLocalizations.of(context);
-    return BlocBuilder<LiveMonitorCubit, LiveMonitorState>(
+    return BlocConsumer<LiveMonitorCubit, LiveMonitorState>(
+      listenWhen: (a, b) =>
+          b.protocolMismatchVersion != null &&
+          b.protocolMismatchVersion != a.protocolMismatchVersion &&
+          b.protocolMismatchVersion != _shownMismatchVersion,
+      listener: (context, state) {
+        final version = state.protocolMismatchVersion;
+        if (version == null) return;
+        _shownMismatchVersion = version;
+        LiveMonitorScreen.showMismatchDialog(
+          context,
+          version: version,
+          session: widget.session,
+        );
+      },
       buildWhen: (a, b) => a.relayState != b.relayState,
       builder: (context, state) {
         final label = switch (state.relayState) {

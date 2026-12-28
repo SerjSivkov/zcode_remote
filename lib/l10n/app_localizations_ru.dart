@@ -1038,4 +1038,18 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get liveNoMatchingTasks => 'Задачи не найдены';
+
+  @override
+  String get protocolMismatchTitle => 'Рекомендуется обновление';
+
+  @override
+  String protocolMismatchBody(Object version) {
+    return 'Версия ZCode на компьютере — $version. Обновите ZCode Remote для полной совместимости или продолжите в веб-интерфейсе.';
+  }
+
+  @override
+  String get protocolMismatchOpenWeb => 'Открыть веб-интерфейс';
+
+  @override
+  String get protocolMismatchContinue => 'Продолжить';
 }

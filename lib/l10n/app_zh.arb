@@ -289,5 +289,9 @@
   "liveSearchTasks": "搜索任务",
   "liveSearchHint": "标题或工作区…",
   "liveShowArchived": "显示已归档",
-  "liveNoMatchingTasks": "未找到匹配任务"
+  "liveNoMatchingTasks": "未找到匹配任务",
+  "protocolMismatchTitle": "建议更新应用",
+  "protocolMismatchBody": "桌面端 ZCode 版本为 {version}。请更新 ZCode Remote 以获得完整兼容性，或在网页界面中继续。",
+  "protocolMismatchOpenWeb": "打开网页界面",
+  "protocolMismatchContinue": "继续"
 }
