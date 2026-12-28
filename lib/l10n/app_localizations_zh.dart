@@ -950,4 +950,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatStatusCardFailed => '无法更新活动状态';
+
+  @override
+  String get chatUsageTooltip => '任务用量';
 }

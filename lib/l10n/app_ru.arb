@@ -274,5 +274,6 @@
   "chatGoalPause": "Пауза цели",
   "chatGoalResume": "Продолжить цель",
   "chatWorkflowRun": "Запуск workflow",
-  "chatStatusCardFailed": "Не удалось обновить активность"
+  "chatStatusCardFailed": "Не удалось обновить активность",
+  "chatUsageTooltip": "Расход задачи"
 }

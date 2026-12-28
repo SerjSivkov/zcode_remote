@@ -1749,6 +1749,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not update activity'**
   String get chatStatusCardFailed;
+
+  /// No description provided for @chatUsageTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Task usage'**
+  String get chatUsageTooltip;
 }
 
 class _AppLocalizationsDelegate

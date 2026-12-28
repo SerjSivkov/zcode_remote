@@ -813,14 +813,17 @@ class _ChatViewState extends State<_ChatView> {
                           ),
                           if (state.status == ChatStatus.live &&
                               !state.isTaskRunning &&
-                              task.status == TaskStatus.completed)
+                              (task.status == TaskStatus.completed ||
+                                  state.usage != null))
                             Positioned(
                               top: 12,
                               right: 12,
                               left: 12,
                               child: Align(
                                 alignment: Alignment.topRight,
-                                child: _ChatStatusChip(label: taskTitle),
+                                child: _ChatStatusChip(
+                                  label: state.usage?.formatSummary() ?? taskTitle,
+                                ),
                               ),
                             ),
                         ],

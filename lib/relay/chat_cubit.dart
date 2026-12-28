@@ -11,6 +11,7 @@ import 'message_store.dart';
 import 'model_provider_catalog.dart';
 import 'models/chat_message.dart';
 import 'models/remote_task.dart';
+import 'models/task_usage.dart';
 import 'relay_client.dart';
 import 'rpc_bridge.dart';
 import 'rpc_dictionary.dart';
@@ -32,6 +33,7 @@ class ChatState extends Equatable {
     this.workflowRuns = const [],
     this.backgroundWorks = const [],
     this.goalPaused = false,
+    this.usage,
     this.error,
   });
 
@@ -45,6 +47,7 @@ class ChatState extends Equatable {
   final List<WorkflowRunInfo> workflowRuns;
   final List<BackgroundWorkInfo> backgroundWorks;
   final bool goalPaused;
+  final TaskUsage? usage;
   final String? error;
 
   ChatState copyWith({
@@ -58,6 +61,7 @@ class ChatState extends Equatable {
     List<WorkflowRunInfo>? workflowRuns,
     List<BackgroundWorkInfo>? backgroundWorks,
     bool? goalPaused,
+    TaskUsage? usage,
     Object? error = _sentinel,
   }) {
     return ChatState(
@@ -72,6 +76,7 @@ class ChatState extends Equatable {
       workflowRuns: workflowRuns ?? this.workflowRuns,
       backgroundWorks: backgroundWorks ?? this.backgroundWorks,
       goalPaused: goalPaused ?? this.goalPaused,
+      usage: usage ?? this.usage,
       error: error == _sentinel ? this.error : error as String?,
     );
   }
@@ -88,6 +93,7 @@ class ChatState extends Equatable {
         workflowRuns,
         backgroundWorks,
         goalPaused,
+        usage,
         error,
       ];
 }
@@ -306,6 +312,7 @@ class ChatCubit extends Cubit<ChatState> {
       workflowRuns: runs,
       backgroundWorks: works,
       goalPaused: paused,
+      usage: TaskUsage.fromSnapshot(snapshot),
     ));
   }
 

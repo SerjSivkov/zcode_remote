@@ -993,4 +993,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatStatusCardFailed => 'Не удалось обновить активность';
+
+  @override
+  String get chatUsageTooltip => 'Расход задачи';
 }

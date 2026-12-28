@@ -971,4 +971,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatStatusCardFailed => 'Could not update activity';
+
+  @override
+  String get chatUsageTooltip => 'Task usage';
 }

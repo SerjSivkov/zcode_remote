@@ -274,5 +274,6 @@
   "chatGoalPause": "暂停目标",
   "chatGoalResume": "恢复目标",
   "chatWorkflowRun": "工作流运行",
-  "chatStatusCardFailed": "无法更新活动状态"
+  "chatStatusCardFailed": "无法更新活动状态",
+  "chatUsageTooltip": "任务用量"
 }

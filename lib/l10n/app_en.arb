@@ -440,5 +440,6 @@
   "chatGoalPause": "Pause goal",
   "chatGoalResume": "Resume goal",
   "chatWorkflowRun": "Workflow run",
-  "chatStatusCardFailed": "Could not update activity"
+  "chatStatusCardFailed": "Could not update activity",
+  "chatUsageTooltip": "Task usage"
 }
