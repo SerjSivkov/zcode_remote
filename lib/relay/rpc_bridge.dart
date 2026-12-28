@@ -8,10 +8,12 @@ import 'rpc_frame_transport.dart';
 
 /// Manages one workspace RPC bridge and the VS Code IPC channel over it.
 ///
-/// Flow (verified live against the relay):
-///  1. Send `{zcode_type: workspace-bridge-open, bridgeSessionId, workspaceKey}`.
-///  2. Receive `workspace-bridge-ready` (carries the bridge identity:
-///     `bridgeGeneration` / `recoveryId`).
+/// Flow (web v4.2.1 parity):
+///  1. Send `{zcode_type: workspace-bridge-open, terminalClientSessionId,
+///     requestId, bridgeSessionId, bridgeGeneration, recoveryId?, workspaceKey,
+///     taskId?, taskHostId?, project?}`.
+///  2. Receive `workspace-bridge-ready` matching [openRequestId] (carries the
+///     bridge identity: `bridgeGeneration` / `recoveryId`).
 ///  3. Desktop sends IPC `Initialize` as the first logical message.
 ///  4. Issue channel calls / event listens as outgoing logical messages.
 ///
@@ -29,10 +31,20 @@ class RpcBridge {
     required this.sendPayload,
     required this.openBridgeGeneration,
     this.taskId,
+    this.terminalClientSessionId,
+    this.recoveryId,
+    this.taskHostId,
+    this.project,
+    this.openRequestId,
   });
 
   final String workspaceKey;
   final String? taskId;
+  final String? terminalClientSessionId;
+  final String? recoveryId;
+  final String? taskHostId;
+  final Map<String, Object?>? project;
+  final String? openRequestId;
 
   /// Sends a relay `data` payload (the bridge's uplink).
   final void Function(Map<String, dynamic> payload) sendPayload;
@@ -102,20 +114,33 @@ class RpcBridge {
   /// Task id to sync with the desktop view state (`initialTaskId` or open arg).
   String? get effectiveTaskId => _initialTaskId ?? taskId;
 
+  /// Sends the raw `workspace-bridge-open` payload. Prefer
+  /// `RelayClient.openBridge`, which correlates the response by `requestId`.
   void open() {
     sendPayload({
       'zcode_type': 'workspace-bridge-open',
-      'requestId': 'wbo_${DateTime.now().millisecondsSinceEpoch}',
+      'terminalClientSessionId': terminalClientSessionId,
+      'requestId': openRequestId,
       'bridgeSessionId': bridgeSessionId,
       'bridgeGeneration': openBridgeGeneration,
+      if (recoveryId != null && recoveryId!.isNotEmpty) 'recoveryId': recoveryId,
       'workspaceKey': workspaceKey,
       if (taskId != null) 'taskId': taskId,
+      if (taskHostId != null) 'taskHostId': taskHostId,
+      if (project != null) 'project': project,
     });
   }
 
   /// Handles `workspace-bridge-ready` from the relay (web parity).
   void acceptBridgeReady(Map<String, dynamic> payload) {
     if (payload['bridgeSessionId'] != bridgeSessionId) return;
+    // Correlate to the specific open request when the relay echoes requestId.
+    final echoedRequestId = payload['requestId'];
+    if (openRequestId != null &&
+        echoedRequestId != null &&
+        echoedRequestId != openRequestId) {
+      return;
+    }
 
     final bridge = payload['bridge'];
     int? generation;
@@ -124,7 +149,8 @@ class RpcBridge {
     if (bridge is Map<String, dynamic>) {
       generation = _asInt(bridge['bridgeGeneration']) ??
           _asInt(payload['bridgeGeneration']);
-      recoveryId = (bridge['recoveryId'] ?? payload['recoveryId'])?.toString();
+      recoveryId = (bridge['recoveryId'] ?? payload['recoveryId'])?.toString()
+          ?? recoveryId;
       final rawSid = bridge['bridgeSessionId'];
       if (rawSid is String && rawSid.isNotEmpty) readySessionId = rawSid;
       final initialTask = bridge['initialTaskId'] ?? payload['initialTaskId'];
@@ -134,7 +160,9 @@ class RpcBridge {
     } else {
       generation = _asInt(payload['bridgeGeneration']);
       final recovery = payload['recoveryId'];
-      if (recovery != null) recoveryId = recovery.toString();
+      if (recovery != null) {
+        recoveryId = recovery.toString();
+      }
     }
 
     _identity = BridgeIdentity(

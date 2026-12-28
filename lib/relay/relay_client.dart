@@ -6,6 +6,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'models/remote_task.dart';
 import 'relay_backoff.dart';
+import 'relay_requests.dart';
 import 'rpc_bridge.dart';
 import 'rpc_frame_transport.dart';
 
@@ -86,7 +87,22 @@ class RelayClient {
       onPing: _sendPairStatusQuery,
       onTimeout: _onHeartbeatTimeout,
     );
+    _requests = RelayRequestRegistry(
+      sendPayload: (payload) {
+        _sendData(payload);
+        return _channel != null;
+      },
+    );
   }
+
+  /// Stable id for this terminal session (web `terminalClientSessionId`).
+  final String terminalClientSessionId = RelayRequestRegistry.newRequestId(
+    'terminal-page',
+  );
+
+  /// Last `recoveryId` echoed by a bridge-ready response, reused when
+  /// reopening a bridge after a relay reconnect (web `f`).
+  String? _recoveryId;
 
   /// Relay host, e.g. `zcode.z.ai`.
   final String host;
@@ -106,6 +122,7 @@ class RelayClient {
   final RelayClientConfig config;
   final RelayBackoff _backoff;
   late final RelayHeartbeat _heartbeat;
+  late final RelayRequestRegistry _requests;
 
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _sub;
@@ -138,22 +155,65 @@ class RelayClient {
   /// The bridge tunnels the desktop's VS Code IPC channel over `rpc-frame`
   /// payloads. Returns the bridge so callers can `call`/`listen` once the
   /// relay sends `workspace-bridge-ready` and the desktop sends `Initialize`.
-  RpcBridge openBridge(String workspaceKey, {String? taskId}) {
+  RpcBridge openBridge(
+    String workspaceKey, {
+    String? taskId,
+    String? taskHostId,
+    Map<String, Object?>? project,
+  }) {
     _bridgeGenerationSeq += 1;
+    final openRequestId = RelayRequestRegistry.newRequestId('workspace-bridge');
     final bridge = RpcBridge(
       workspaceKey: workspaceKey,
       taskId: taskId,
       openBridgeGeneration: _bridgeGenerationSeq,
+      terminalClientSessionId: terminalClientSessionId,
+      recoveryId: _recoveryId,
+      taskHostId: taskHostId,
+      project: project,
+      openRequestId: openRequestId,
       sendPayload: _sendData,
     );
     _bridges[bridge.bridgeSessionId] = bridge;
-    bridge.open();
+    requestBridgeOpen(bridge).then((response) {
+      final readyBridge = response['bridge'];
+      final recovery = readyBridge is Map
+          ? (readyBridge['recoveryId'] ?? response['recoveryId'])
+          : response['recoveryId'];
+      if (recovery is String && recovery.isNotEmpty) {
+        _recoveryId = recovery;
+      }
+    }).catchError((Object _) {
+      // Bridge errors are surfaced on RpcBridge.onBridgeError / request future.
+    });
     return bridge;
   }
 
   void closeBridge(RpcBridge bridge) {
     _bridges.remove(bridge.bridgeSessionId);
   }
+
+  /// Sends a `workspace-bridge-open` request correlated by `requestId`
+  /// (web `ue` / `ne`).
+  Future<Map<String, dynamic>> requestBridgeOpen(RpcBridge bridge) =>
+      _requests.request(
+        {
+          'zcode_type': 'workspace-bridge-open',
+          'terminalClientSessionId': terminalClientSessionId,
+          'requestId': bridge.openRequestId,
+          'bridgeSessionId': bridge.bridgeSessionId,
+          'bridgeGeneration': bridge.openBridgeGeneration,
+          if (bridge.recoveryId != null && bridge.recoveryId!.isNotEmpty)
+            'recoveryId': bridge.recoveryId,
+          'workspaceKey': bridge.workspaceKey,
+          if (bridge.taskId != null) 'taskId': bridge.taskId,
+          if (bridge.taskHostId != null) 'taskHostId': bridge.taskHostId,
+          if (bridge.project != null) 'project': bridge.project,
+        },
+        (response) =>
+            response['zcode_type'] == 'workspace-bridge-ready' &&
+            response['bridgeSessionId'] == bridge.bridgeSessionId,
+      );
 
   /// Replays unacknowledged frames on all active bridges after a reconnect.
   void _replayBridges() {
@@ -484,6 +544,9 @@ class RelayClient {
       return;
     }
 
+    // Correlate request/response pairs (bootstrap, bridge open, reconnect...).
+    if (_requests.acceptPayload(payload)) return;
+
     if (ztype == 'app-error') {
       final reason = payload['reason'] ?? payload['error'] ?? 'app error';
       final error = payload['requestId'] != null
@@ -501,6 +564,36 @@ class RelayClient {
       }
     }
   }
+
+  /// Requests the desktop bootstrap state (web `ie`).
+  Future<Map<String, dynamic>> requestBootstrap({int? timeoutMs}) =>
+      _requests.request(
+        {
+          'zcode_type': 'bootstrap-request',
+          'requestId': RelayRequestRegistry.newRequestId('bootstrap'),
+          'terminalClientSessionId': terminalClientSessionId,
+        },
+        (response) => response['zcode_type'] == 'bootstrap-response',
+        timeoutMs: timeoutMs,
+      );
+
+  /// Requests a workspace reconnect after a degraded bridge (web `le`).
+  Future<Map<String, dynamic>> requestWorkspaceReconnect(
+    String workspaceKey, {
+    int? timeoutMs,
+  }) =>
+      _requests.request(
+        {
+          'zcode_type': 'workspace-reconnect-request',
+          'requestId': RelayRequestRegistry.newRequestId('workspace-reconnect'),
+          'terminalClientSessionId': terminalClientSessionId,
+          'workspaceKey': workspaceKey,
+        },
+        (response) =>
+            response['zcode_type'] == 'workspace-reconnect-response' &&
+            response['workspaceKey'] == workspaceKey,
+        timeoutMs: timeoutMs,
+      );
 
   /// Ask the desktop for the current workspace/task list.
   void refresh() => _requestWorkspaceList();
@@ -607,6 +700,7 @@ class RelayClient {
     _cancelReconnect();
     _cancelWaitingTimer();
     _cancelDesktopOfflineTimer();
+    _requests.dispose();
     _cleanupSocket();
     for (final bridge in _bridges.values) {
       bridge.dispose();
