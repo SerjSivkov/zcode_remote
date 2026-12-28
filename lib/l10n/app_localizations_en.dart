@@ -1046,4 +1046,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionShareConfirm => 'Share';
+
+  @override
+  String get viewerPinchZoomTooltip => 'Pinch to zoom';
 }

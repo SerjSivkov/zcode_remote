@@ -1893,6 +1893,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share'**
   String get sessionShareConfirm;
+
+  /// No description provided for @viewerPinchZoomTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinch to zoom'**
+  String get viewerPinchZoomTooltip;
 }
 
 class _AppLocalizationsDelegate

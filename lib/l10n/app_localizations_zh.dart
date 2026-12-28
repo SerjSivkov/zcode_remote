@@ -1024,4 +1024,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sessionShareConfirm => '分享';
+
+  @override
+  String get viewerPinchZoomTooltip => '手势缩放';
 }

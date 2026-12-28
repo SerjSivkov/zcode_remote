@@ -1068,4 +1068,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get sessionShareConfirm => 'Поделиться';
+
+  @override
+  String get viewerPinchZoomTooltip => 'Масштаб жестом';
 }

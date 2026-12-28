@@ -464,5 +464,6 @@
   "sessionShareWarningBody": "This link grants full remote control of your device. Anyone with it can control the desktop. Continue?",
   "sessionShareFullLink": "Share full link",
   "sessionCopySafeIdentity": "Copy name / sid",
-  "sessionShareConfirm": "Share"
+  "sessionShareConfirm": "Share",
+  "viewerPinchZoomTooltip": "Pinch to zoom"
 }

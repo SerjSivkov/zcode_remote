@@ -298,5 +298,6 @@
   "sessionShareWarningBody": "此链接授予对设备的完整远程控制权。拿到链接的人可以控制电脑。是否继续？",
   "sessionShareFullLink": "分享完整链接",
   "sessionCopySafeIdentity": "复制名称 / sid",
-  "sessionShareConfirm": "分享"
+  "sessionShareConfirm": "分享",
+  "viewerPinchZoomTooltip": "手势缩放"
 }

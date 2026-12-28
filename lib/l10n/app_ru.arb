@@ -298,5 +298,6 @@
   "sessionShareWarningBody": "Эта ссылка даёт полный доступ к удалённому управлению устройством. Любой, у кого она есть, сможет управлять компьютером. Продолжить?",
   "sessionShareFullLink": "Поделиться полной ссылкой",
   "sessionCopySafeIdentity": "Скопировать имя / sid",
-  "sessionShareConfirm": "Поделиться"
+  "sessionShareConfirm": "Поделиться",
+  "viewerPinchZoomTooltip": "Масштаб жестом"
 }

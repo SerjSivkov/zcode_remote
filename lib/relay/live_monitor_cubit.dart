@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:shared_preferences/shared_preferences.dart';
-
 import '../data/snapshot_cache.dart';
 import '../models/zcode_session.dart';
 import 'models/remote_task.dart';

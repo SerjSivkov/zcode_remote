@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -5,6 +8,9 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/zcode_session.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../theme/theme_controller.dart';
 
 /// Embedded viewer for a single zcode remote session.
 ///
@@ -28,6 +34,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
   bool _hasError = false;
   String? _errorText;
   bool _isFullscreen = false;
+  bool _pinchZoomEnabled = false; // ignore: prefer_final_fields
 
   /// Applied CSS zoom factor for the page (text + layout).
   double _zoom = 1.0;
@@ -40,16 +47,29 @@ class _ViewerScreenState extends State<ViewerScreen> {
     super.initState();
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setUserAgent(
+        'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 '
+        '(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 '
+        'ZCodeRemote/1.1',
+      )
       ..setBackgroundColor(const Color(0xFF1E1E1E))
       ..setNavigationDelegate(
         NavigationDelegate(
           onProgress: (progress) =>
               setState(() => _loadingProgress = progress),
-          onPageStarted: (_) => setState(() {
-            _hasError = false;
-            _errorText = null;
-          }),
-          onPageFinished: (_) => _applyZoom(),
+          onPageStarted: (_) {
+            setState(() {
+              _hasError = false;
+              _errorText = null;
+            });
+            _injectThemeBeforeLoad();
+          },
+          onPageFinished: (_) async {
+            await _persistSessionCookie();
+            await _injectThemePreference();
+            await _applyZoom();
+            if (_pinchZoomEnabled) await _enablePinchZoom();
+          },
           onWebResourceError: (error) {
             // Ignore subresource failures; only surface main-frame errors.
             if (error.isForMainFrame != true) return;
@@ -67,6 +87,74 @@ class _ViewerScreenState extends State<ViewerScreen> {
   void dispose() {
     _exitFullscreenSystemUi();
     super.dispose();
+  }
+
+  /// Persists the session marker cookie on the relay origin using the
+  /// platform WebView cookie store (survives WebView restarts on Android/iOS).
+  Future<void> _persistSessionCookie() async {
+    try {
+      final uri = Uri.parse(widget.session.url);
+      await WebViewCookieManager().setCookie(
+        WebViewCookie(
+          name: 'zcode_remote_mobile_session',
+          value: widget.session.sid,
+          domain: uri.host,
+          path: '/',
+        ),
+      );
+    } catch (_) {
+      // Cookie store unavailable on this platform; WebView still uses its
+      // native persistent cookie jar by default.
+    }
+  }
+
+  /// Injects `localStorage['zcode-theme']` on a blank page before the
+  /// session URL loads so the web app never flashes a light background.
+  Future<void> _injectThemeBeforeLoad() async {
+    final theme = Theme.of(context).brightness == Brightness.dark
+        ? 'zai-dark'
+        : 'zai-light';
+    await _controller.runJavaScript(
+      "try{localStorage.setItem('zcode-theme',${jsonEncode(theme)});}catch(e){}",
+    );
+  }
+
+  /// Syncs the web theme with the app's [ThemeController] preference.
+  Future<void> _injectThemePreference() async {
+    final brightness = Theme.of(context).brightness;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(ThemeController.storageKey);
+    final dark = raw == 'dark' ||
+        raw == 'zai-dark' ||
+        ((raw == null || raw == 'system') && brightness == Brightness.dark);
+    final theme = dark ? 'zai-dark' : 'zai-light';
+    await _controller.runJavaScript(
+      "try{localStorage.setItem('zcode-theme',${jsonEncode(theme)});"
+      "document.documentElement.setAttribute('data-theme',${jsonEncode(theme)});}catch(e){}",
+    );
+  }
+
+  /// Enables browser-native pinch-to-zoom (Viewport meta user-scalable=yes)
+  /// when the user opts in from the toolbar.
+  Future<void> _enablePinchZoom() async {
+    await _controller.runJavaScript(
+      'var m=document.querySelector("meta[name=viewport]");'
+      'if(m){m.setAttribute("content",'
+      '"width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes");}',
+    );
+  }
+
+  void _togglePinchZoom() {
+    setState(() => _pinchZoomEnabled = !_pinchZoomEnabled);
+    if (_pinchZoomEnabled) {
+      _enablePinchZoom();
+    } else {
+      _controller.runJavaScript(
+        'var m=document.querySelector("meta[name=viewport]");'
+        'if(m){m.setAttribute("content",'
+        '"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no");}',
+      );
+    }
   }
 
   Future<void> _applyZoom() async {
@@ -137,6 +225,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
               onZoomReset: () => _setZoom(1.0),
               onFullscreen: _toggleFullscreen,
               onRotate: _toggleOrientation,
+              pinchZoomEnabled: _pinchZoomEnabled,
+              onTogglePinchZoom: _togglePinchZoom,
             ),
       ),
     );
@@ -250,6 +340,8 @@ class _ViewerToolbar extends StatelessWidget {
     required this.onZoomReset,
     required this.onFullscreen,
     required this.onRotate,
+    required this.pinchZoomEnabled,
+    required this.onTogglePinchZoom,
   });
 
   final double zoom;
@@ -258,6 +350,8 @@ class _ViewerToolbar extends StatelessWidget {
   final VoidCallback onZoomReset;
   final VoidCallback onFullscreen;
   final VoidCallback onRotate;
+  final bool pinchZoomEnabled;
+  final VoidCallback onTogglePinchZoom;
 
   @override
   Widget build(BuildContext context) {
@@ -294,6 +388,14 @@ class _ViewerToolbar extends StatelessWidget {
             tooltip: l10n.rotateScreenTooltip,
             icon: const Icon(Icons.screen_rotation_rounded),
             onPressed: onRotate,
+          ),
+          IconButton(
+            tooltip: l10n.viewerPinchZoomTooltip,
+            icon: Icon(
+              Icons.front_hand_rounded,
+              color: pinchZoomEnabled ? theme.colorScheme.primary : null,
+            ),
+            onPressed: onTogglePinchZoom,
           ),
           IconButton(
             tooltip: l10n.fullscreenTooltip,
