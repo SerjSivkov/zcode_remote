@@ -7,6 +7,7 @@ import '../theme/zai_colors.dart';
 
 class ChatComposer extends StatelessWidget {
   const ChatComposer({
+    super.key,
     this.header,
     required this.controller,
     required this.focusNode,
@@ -21,6 +22,8 @@ class ChatComposer extends StatelessWidget {
     required this.modelsError,
     required this.onChanged,
     required this.onSend,
+    this.onStop,
+    this.isTaskRunning = false,
     required this.onInsertToken,
     required this.onModeChanged,
     required this.onThoughtLevelChanged,
@@ -42,6 +45,8 @@ class ChatComposer extends StatelessWidget {
   final String? modelsError;
   final ValueChanged<String> onChanged;
   final VoidCallback onSend;
+  final VoidCallback? onStop;
+  final bool isTaskRunning;
   final ValueChanged<String> onInsertToken;
   final ValueChanged<AgentMode> onModeChanged;
   final ValueChanged<ThoughtLevel> onThoughtLevelChanged;
@@ -117,6 +122,8 @@ class ChatComposer extends StatelessWidget {
                       child: _ComposerToolbar(
                         sending: sending,
                         canSend: canSend,
+                        isTaskRunning: isTaskRunning,
+                        onStop: onStop,
                         mode: mode,
                         thoughtLevel: thoughtLevel,
                         model: model,
@@ -146,6 +153,8 @@ class _ComposerToolbar extends StatelessWidget {
   const _ComposerToolbar({
     required this.sending,
     required this.canSend,
+    required this.isTaskRunning,
+    this.onStop,
     required this.mode,
     required this.thoughtLevel,
     required this.model,
@@ -162,6 +171,8 @@ class _ComposerToolbar extends StatelessWidget {
 
   final bool sending;
   final bool canSend;
+  final bool isTaskRunning;
+  final VoidCallback? onStop;
   final AgentMode mode;
   final ThoughtLevel thoughtLevel;
   final ModelSelection? model;
@@ -221,7 +232,9 @@ class _ComposerToolbar extends StatelessWidget {
               _SendButton(
                 canSend: canSend,
                 sending: sending,
+                isTaskRunning: isTaskRunning,
                 onSend: onSend,
+                onStop: onStop,
               ),
             ],
           ),
@@ -815,29 +828,36 @@ class _SendButton extends StatelessWidget {
   const _SendButton({
     required this.canSend,
     required this.sending,
+    required this.isTaskRunning,
     required this.onSend,
+    this.onStop,
   });
 
   final bool canSend;
   final bool sending;
+  final bool isTaskRunning;
   final VoidCallback onSend;
+  final VoidCallback? onStop;
 
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
     final l10n = AppLocalizations.of(context);
+    final stop = isTaskRunning && onStop != null;
     return Tooltip(
-      message: l10n.sendMessage,
+      message: stop ? l10n.chatStop : l10n.sendMessage,
       child: SizedBox(
         width: 28,
         height: 28,
         child: Material(
-          color: canSend
-              ? colors.primary
-              : colors.primary.withValues(alpha: 0.25),
+          color: stop
+              ? colors.destructive
+              : canSend
+                  ? colors.primary
+                  : colors.primary.withValues(alpha: 0.25),
           borderRadius: BorderRadius.circular(8),
           child: InkWell(
-            onTap: canSend ? onSend : null,
+            onTap: stop ? onStop : (canSend ? onSend : null),
             borderRadius: BorderRadius.circular(8),
             child: Center(
               child: sending
@@ -850,7 +870,7 @@ class _SendButton extends StatelessWidget {
                       ),
                     )
                   : Icon(
-                      Icons.arrow_upward_rounded,
+                      stop ? Icons.stop_rounded : Icons.arrow_upward_rounded,
                       size: 16,
                       color: colors.primaryForeground,
                     ),

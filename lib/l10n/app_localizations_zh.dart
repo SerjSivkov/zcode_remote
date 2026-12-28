@@ -920,4 +920,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatStop => '停止';
+
+  @override
+  String get chatStopFailed => '无法停止代理';
 }

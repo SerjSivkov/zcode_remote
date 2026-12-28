@@ -264,5 +264,6 @@
   "chatPermissionFreeTextHint": "备注（可选）…",
   "chatPermissionSubmit": "提交",
   "chatPermissionSnooze": "稍后",
-  "chatStop": "停止"
+  "chatStop": "停止",
+  "chatStopFailed": "无法停止代理"
 }

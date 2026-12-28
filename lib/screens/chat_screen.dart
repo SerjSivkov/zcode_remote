@@ -81,6 +81,7 @@ class _ChatViewState extends State<_ChatView> {
   final _composerController = TextEditingController();
   final _composerFocus = FocusNode();
   bool _sending = false;
+  bool _stopping = false;
   bool _respondingToInteraction = false;
   String? _composerError;
 
@@ -228,6 +229,27 @@ class _ChatViewState extends State<_ChatView> {
       });
       // Roll back optimistic message on failure.
       context.read<ChatCubit>().refresh();
+    }
+  }
+
+  Future<void> _stopGeneration() async {
+    if (_stopping) return;
+    setState(() => _stopping = true);
+    try {
+      final ok = await context.read<ChatCubit>().stopGeneration();
+      if (!mounted) return;
+      if (!ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).chatStopFailed)),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _stopping = false);
     }
   }
 
@@ -722,7 +744,9 @@ class _ChatViewState extends State<_ChatView> {
                                 ChatComposer(
                                   controller: _composerController,
                                   focusNode: _composerFocus,
-                                  sending: _sending,
+                                  sending: _sending || _stopping,
+                                  isTaskRunning: state.isTaskRunning,
+                                  onStop: _stopGeneration,
                                   canSend: canSend &&
                                       state.pendingInteractions.isEmpty,
                                   placeholder: l10n.chatPlaceholderFollowUp,

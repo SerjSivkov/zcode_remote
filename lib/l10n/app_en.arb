@@ -430,5 +430,6 @@
   "chatPermissionFreeTextHint": "Optional note…",
   "chatPermissionSubmit": "Submit",
   "chatPermissionSnooze": "Later",
-  "chatStop": "Stop"
+  "chatStop": "Stop",
+  "chatStopFailed": "Could not stop the agent"
 }

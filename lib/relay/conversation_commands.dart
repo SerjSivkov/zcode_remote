@@ -332,6 +332,29 @@ class ConversationCommandService {
     ));
   }
 
+  /// Stops the active generation (web `Mi('stop', ...)`).
+  ///
+  /// `expectedForegroundExecutionId` is optional; when known, the desktop
+  /// rejects a stale stop request rather than stopping a newer turn.
+  Future<Object?> stopGeneration({
+    String? expectedForegroundExecutionId,
+    String? targetSessionId,
+  }) {
+    final sid = targetSessionId ?? sessionId;
+    if (sid == null || sid.isEmpty) {
+      return Future.error(StateError('Missing sessionId for stop'));
+    }
+    return send(ConversationCommandEnvelope(
+      sessionId: sid,
+      type: 'stop',
+      payload: {
+        if (expectedForegroundExecutionId != null &&
+            expectedForegroundExecutionId.isNotEmpty)
+          'expectedForegroundExecutionId': expectedForegroundExecutionId,
+      },
+    ));
+  }
+
   /// Answer status from a command result (`accepted` / `duplicate` / `noop`).
   static bool isAccepted(Object? result) {
     final map = asStringKeyedMap(result);

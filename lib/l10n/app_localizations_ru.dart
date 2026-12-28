@@ -963,4 +963,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatStop => 'Остановить';
+
+  @override
+  String get chatStopFailed => 'Не удалось остановить агента';
 }

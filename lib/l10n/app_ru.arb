@@ -264,5 +264,6 @@
   "chatPermissionFreeTextHint": "Комментарий (необязательно)…",
   "chatPermissionSubmit": "Отправить",
   "chatPermissionSnooze": "Позже",
-  "chatStop": "Остановить"
+  "chatStop": "Остановить",
+  "chatStopFailed": "Не удалось остановить агента"
 }

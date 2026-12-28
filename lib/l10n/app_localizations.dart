@@ -1689,6 +1689,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stop'**
   String get chatStop;
+
+  /// No description provided for @chatStopFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not stop the agent'**
+  String get chatStopFailed;
 }
 
 class _AppLocalizationsDelegate

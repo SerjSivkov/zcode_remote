@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zcode_remote/relay/conversation_commands.dart';
+import 'package:zcode_remote/relay/rpc_bridge.dart';
 
 void main() {
   group('PendingInteraction.fromJson', () {
@@ -129,5 +130,42 @@ void main() {
       expect(ConversationCommandService.isAccepted('noop'), isTrue);
       expect(ConversationCommandService.isAccepted({'status': 'failed'}), isFalse);
     });
+
+    test('stopGeneration builds a stop envelope with optional execution id', () async {
+      final sent = <Map<String, dynamic>>[];
+      final bridge = _FakeCommandBridge(sent);
+      final service = ConversationCommandService(
+        bridge: bridge,
+        workspacePath: '/ws',
+        workspaceIdentity: 'ws-1',
+        sessionId: 'sess_1',
+      );
+      await service.stopGeneration(expectedForegroundExecutionId: 'exec_7');
+      final envelope = ConversationCommandService.decodeEnvelope(
+        sent.single['envelope'],
+      )!;
+      expect(envelope.type, 'stop');
+      expect(envelope.sessionId, 'sess_1');
+      expect(envelope.payload['expectedForegroundExecutionId'], 'exec_7');
+      expect(sent.single['workspacePath'], '/ws');
+      expect(sent.single['workspaceIdentity'], 'ws-1');
+    });
   });
+}
+
+class _FakeCommandBridge extends RpcBridge {
+  _FakeCommandBridge(this.sent)
+      : super(
+          workspaceKey: '/ws',
+          openBridgeGeneration: 1,
+          sendPayload: (_) {},
+        );
+
+  final List<Map<String, dynamic>> sent;
+
+  @override
+  Future<Object?> call(String channel, String method, [Object? arg]) async {
+    sent.add(Map<String, dynamic>.from(arg as Map));
+    return {'status': 'accepted'};
+  }
 }

@@ -366,6 +366,24 @@ class ChatCubit extends Cubit<ChatState> {
       ? 'Timed out waiting for the desktop'
       : e.toString();
 
+  /// Stops the active generation (web `stop` command).
+  Future<bool> stopGeneration() async {
+    final bridge = _bridge;
+    if (bridge == null || !bridge.isChannelReady) return false;
+    final result = await ConversationCommandService(
+      bridge: bridge,
+      workspacePath: task.workspacePath,
+      workspaceIdentity: workspaceIdentity,
+      sessionId: task.taskId,
+    ).stopGeneration().timeout(_interactiveCallTimeout);
+    final accepted = ConversationCommandService.isAccepted(result);
+    if (accepted) {
+      _running = false;
+      _emitNow();
+    }
+    return accepted;
+  }
+
   /// Wraps [RpcBridge.call] with [_interactiveCallTimeout] so a silent
   /// relay surfaces an error instead of hanging the calling screen.
   RpcBridgeCall _timedCall(RpcBridge bridge) =>

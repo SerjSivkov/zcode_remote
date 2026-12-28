@@ -941,4 +941,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatStop => 'Stop';
+
+  @override
+  String get chatStopFailed => 'Could not stop the agent';
 }
