@@ -983,4 +983,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatAttachmentUploadFailed => 'Attachment upload failed';
+
+  @override
+  String get chatShareTitle => 'Share conversation';
+
+  @override
+  String get chatShareTitleLabel => 'Title';
+
+  @override
+  String get chatShareAccessLabel => 'Access';
+
+  @override
+  String get chatShareAccessLink => 'Anyone with link';
+
+  @override
+  String get chatShareAccessPrivate => 'Private';
+
+  @override
+  String get chatSharePublish => 'Create share link';
+
+  @override
+  String get chatShareTooltip => 'Share conversation';
 }

@@ -45,6 +45,7 @@ class RpcChannels {
   static const settingsSync = 'settings-sync';
   static const bots = 'bots';
   static const feedback = 'feedback';
+  static const conversationShare = 'conversation-share';
   static const repoWiki = 'repo-wiki';
 }
 

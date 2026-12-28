@@ -1773,6 +1773,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Attachment upload failed'**
   String get chatAttachmentUploadFailed;
+
+  /// No description provided for @chatShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share conversation'**
+  String get chatShareTitle;
+
+  /// No description provided for @chatShareTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get chatShareTitleLabel;
+
+  /// No description provided for @chatShareAccessLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Access'**
+  String get chatShareAccessLabel;
+
+  /// No description provided for @chatShareAccessLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with link'**
+  String get chatShareAccessLink;
+
+  /// No description provided for @chatShareAccessPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get chatShareAccessPrivate;
+
+  /// No description provided for @chatSharePublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Create share link'**
+  String get chatSharePublish;
+
+  /// No description provided for @chatShareTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Share conversation'**
+  String get chatShareTooltip;
 }
 
 class _AppLocalizationsDelegate

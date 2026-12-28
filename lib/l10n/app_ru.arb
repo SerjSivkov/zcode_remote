@@ -278,5 +278,12 @@
   "chatUsageTooltip": "Расход задачи",
   "chatAddAttachment": "Прикрепить файл",
   "chatAttachmentTooLarge": "Файл больше 20 МиБ",
-  "chatAttachmentUploadFailed": "Не удалось загрузить вложение"
+  "chatAttachmentUploadFailed": "Не удалось загрузить вложение",
+  "chatShareTitle": "Поделиться чатом",
+  "chatShareTitleLabel": "Заголовок",
+  "chatShareAccessLabel": "Доступ",
+  "chatShareAccessLink": "По ссылке",
+  "chatShareAccessPrivate": "Приватный",
+  "chatSharePublish": "Создать ссылку",
+  "chatShareTooltip": "Поделиться чатом"
 }

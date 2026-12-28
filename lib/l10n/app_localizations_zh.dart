@@ -962,4 +962,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatAttachmentUploadFailed => '附件上传失败';
+
+  @override
+  String get chatShareTitle => '分享对话';
+
+  @override
+  String get chatShareTitleLabel => '标题';
+
+  @override
+  String get chatShareAccessLabel => '访问权限';
+
+  @override
+  String get chatShareAccessLink => '持链接者可访问';
+
+  @override
+  String get chatShareAccessPrivate => '私密';
+
+  @override
+  String get chatSharePublish => '创建分享链接';
+
+  @override
+  String get chatShareTooltip => '分享对话';
 }

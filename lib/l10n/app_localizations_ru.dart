@@ -1005,4 +1005,25 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatAttachmentUploadFailed => 'Не удалось загрузить вложение';
+
+  @override
+  String get chatShareTitle => 'Поделиться чатом';
+
+  @override
+  String get chatShareTitleLabel => 'Заголовок';
+
+  @override
+  String get chatShareAccessLabel => 'Доступ';
+
+  @override
+  String get chatShareAccessLink => 'По ссылке';
+
+  @override
+  String get chatShareAccessPrivate => 'Приватный';
+
+  @override
+  String get chatSharePublish => 'Создать ссылку';
+
+  @override
+  String get chatShareTooltip => 'Поделиться чатом';
 }

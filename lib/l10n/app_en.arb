@@ -444,5 +444,12 @@
   "chatUsageTooltip": "Task usage",
   "chatAddAttachment": "Attach file",
   "chatAttachmentTooLarge": "File is larger than 20 MiB",
-  "chatAttachmentUploadFailed": "Attachment upload failed"
+  "chatAttachmentUploadFailed": "Attachment upload failed",
+  "chatShareTitle": "Share conversation",
+  "chatShareTitleLabel": "Title",
+  "chatShareAccessLabel": "Access",
+  "chatShareAccessLink": "Anyone with link",
+  "chatShareAccessPrivate": "Private",
+  "chatSharePublish": "Create share link",
+  "chatShareTooltip": "Share conversation"
 }

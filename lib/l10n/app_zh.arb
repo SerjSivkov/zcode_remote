@@ -278,5 +278,12 @@
   "chatUsageTooltip": "任务用量",
   "chatAddAttachment": "添加附件",
   "chatAttachmentTooLarge": "文件超过 20 MiB",
-  "chatAttachmentUploadFailed": "附件上传失败"
+  "chatAttachmentUploadFailed": "附件上传失败",
+  "chatShareTitle": "分享对话",
+  "chatShareTitleLabel": "标题",
+  "chatShareAccessLabel": "访问权限",
+  "chatShareAccessLink": "持链接者可访问",
+  "chatShareAccessPrivate": "私密",
+  "chatSharePublish": "创建分享链接",
+  "chatShareTooltip": "分享对话"
 }

@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../l10n/app_localizations.dart';
 import '../relay/attachment_upload.dart';
 import '../relay/chat_cubit.dart';
+import '../relay/conversation_share.dart';
 import '../relay/model_provider_catalog.dart';
 import '../relay/git_service.dart';
 import '../relay/models/chat_message.dart';
@@ -235,6 +236,26 @@ class _ChatViewState extends State<_ChatView> {
       // Roll back optimistic message on failure.
       context.read<ChatCubit>().refresh();
     }
+  }
+
+  Future<void> _shareConversation() async {
+    final bridge = context.read<ChatCubit>().bridgeForAttachments;
+    if (bridge == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ConversationShareSheet(
+        service: ConversationShareService(
+          bridge: bridge,
+          workspacePath: _workspacePath,
+          workspaceIdentity: widget.workspaceIdentity,
+          sessionId: widget.task.taskId,
+        ),
+        defaultTitle: _displayTitle.isEmpty
+            ? AppLocalizations.of(context).untitledTask
+            : _displayTitle,
+      ),
+    );
   }
 
   Future<void> _pickAttachment(
@@ -713,6 +734,7 @@ class _ChatViewState extends State<_ChatView> {
                       ),
                       onToggleSidePane: () =>
                           setState(() => _sidePaneOpen = !_sidePaneOpen),
+                      onShareConversation: _shareConversation,
                       sidePaneOpen: _sidePaneOpen,
                     );
                   },
@@ -969,6 +991,7 @@ class _ChatWorkspaceHeader extends StatelessWidget {
     required this.taskMenu,
     required this.onToggleSidePane,
     required this.sidePaneOpen,
+    this.onShareConversation,
   });
 
   final String taskTitle;
@@ -976,6 +999,7 @@ class _ChatWorkspaceHeader extends StatelessWidget {
   final Widget taskMenu;
   final VoidCallback onToggleSidePane;
   final bool sidePaneOpen;
+  final VoidCallback? onShareConversation;
 
   @override
   Widget build(BuildContext context) {
@@ -1022,7 +1046,15 @@ class _ChatWorkspaceHeader extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
+          if (onShareConversation != null)
+            _HeaderGhostIconButton(
+              tooltip: l10n.chatShareTooltip,
+              onPressed: onShareConversation,
+              child: Icon(Icons.ios_share_rounded,
+                  size: 16, color: colors.foreground),
+            ),
+          const SizedBox(width: 4),
           _HeaderGhostIconButton(
             tooltip: sidePaneOpen
                 ? l10n.collapseSidePane
