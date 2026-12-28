@@ -332,6 +332,44 @@ class ConversationCommandService {
     ));
   }
 
+  /// Pauses the active goal (web `pauseGoal`).
+  Future<Object?> pauseGoal({String? targetSessionId}) =>
+      send(ConversationCommandEnvelope(
+        sessionId: targetSessionId ?? sessionId ?? '',
+        type: 'pauseGoal',
+        payload: {},
+      ));
+
+  /// Resumes a paused goal (web `resumeGoal`).
+  Future<Object?> resumeGoal({String? targetSessionId}) =>
+      send(ConversationCommandEnvelope(
+        sessionId: targetSessionId ?? sessionId ?? '',
+        type: 'resumeGoal',
+        payload: {},
+      ));
+
+  /// Cancels a background work item (web `cancelBackgroundWork`).
+  Future<Object?> cancelBackgroundWork(
+    String workId, {
+    String? targetSessionId,
+  }) =>
+      send(ConversationCommandEnvelope(
+        sessionId: targetSessionId ?? sessionId ?? '',
+        type: 'cancelBackgroundWork',
+        payload: {'workId': workId},
+      ));
+
+  /// Resumes a saved workflow run (web `resumeWorkflowRun`).
+  Future<Object?> resumeWorkflowRun(
+    String workId, {
+    String? targetSessionId,
+  }) =>
+      send(ConversationCommandEnvelope(
+        sessionId: targetSessionId ?? sessionId ?? '',
+        type: 'resumeWorkflowRun',
+        payload: {'workId': workId},
+      ));
+
   /// Sets the follow-up delivery mode (`queue` / `guide`), web
   /// `setFollowupMode`.
   Future<Object?> setFollowupMode(String mode, {String? targetSessionId}) {

@@ -21,6 +21,7 @@ import '../widgets/chat_message_action_bar.dart';
 import '../widgets/chat_side_pane.dart';
 import '../widgets/chat_task_menu.dart';
 import '../widgets/pending_interaction_banner.dart';
+import '../widgets/activity_status_card.dart';
 import '../widgets/composer_context_bar.dart';
 import '../widgets/lucide_icon.dart';
 import '../widgets/tool_diff_view.dart';
@@ -712,6 +713,26 @@ class _ChatViewState extends State<_ChatView> {
                                 ),
                               ),
                               if (state.status == ChatStatus.live) ...[
+                                ActivityStatusCard(
+                                  goal: state.goal,
+                                  workflowRuns: state.workflowRuns,
+                                  backgroundWorks: state.backgroundWorks,
+                                  onPauseGoal: state.goal != null &&
+                                          !state.goalPaused
+                                      ? () => context
+                                          .read<ChatCubit>()
+                                          .setGoalPaused(true)
+                                      : null,
+                                  onResumeGoal: state.goal != null &&
+                                          state.goalPaused
+                                      ? () => context
+                                          .read<ChatCubit>()
+                                          .setGoalPaused(false)
+                                      : null,
+                                  onCancelWork: (workId) => context
+                                      .read<ChatCubit>()
+                                      .cancelBackgroundWork(workId),
+                                ),
                                 if (state.pendingInteractions.isNotEmpty)
                                   PendingInteractionBanner(
                                     interaction:

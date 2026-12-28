@@ -938,4 +938,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatEditRequestFailed => '无法编辑上一条请求';
+
+  @override
+  String get chatGoalPause => '暂停目标';
+
+  @override
+  String get chatGoalResume => '恢复目标';
+
+  @override
+  String get chatWorkflowRun => '工作流运行';
+
+  @override
+  String get chatStatusCardFailed => '无法更新活动状态';
 }

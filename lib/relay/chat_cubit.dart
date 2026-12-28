@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'ipc_codec.dart';
 import 'conversation_commands.dart';
+import '../widgets/activity_status_card.dart';
 import 'git_service.dart';
 import 'message_store.dart';
 import 'model_provider_catalog.dart';
@@ -27,6 +28,10 @@ class ChatState extends Equatable {
     this.pendingInteractions = const [],
     this.hasMoreHistory = true,
     this.isLoadingEarlier = false,
+    this.goal,
+    this.workflowRuns = const [],
+    this.backgroundWorks = const [],
+    this.goalPaused = false,
     this.error,
   });
 
@@ -36,6 +41,10 @@ class ChatState extends Equatable {
   final List<PendingInteraction> pendingInteractions;
   final bool hasMoreHistory;
   final bool isLoadingEarlier;
+  final String? goal;
+  final List<WorkflowRunInfo> workflowRuns;
+  final List<BackgroundWorkInfo> backgroundWorks;
+  final bool goalPaused;
   final String? error;
 
   ChatState copyWith({
@@ -45,6 +54,10 @@ class ChatState extends Equatable {
     List<PendingInteraction>? pendingInteractions,
     bool? hasMoreHistory,
     bool? isLoadingEarlier,
+    String? goal,
+    List<WorkflowRunInfo>? workflowRuns,
+    List<BackgroundWorkInfo>? backgroundWorks,
+    bool? goalPaused,
     Object? error = _sentinel,
   }) {
     return ChatState(
@@ -55,6 +68,10 @@ class ChatState extends Equatable {
           pendingInteractions ?? this.pendingInteractions,
       hasMoreHistory: hasMoreHistory ?? this.hasMoreHistory,
       isLoadingEarlier: isLoadingEarlier ?? this.isLoadingEarlier,
+      goal: goal ?? this.goal,
+      workflowRuns: workflowRuns ?? this.workflowRuns,
+      backgroundWorks: backgroundWorks ?? this.backgroundWorks,
+      goalPaused: goalPaused ?? this.goalPaused,
       error: error == _sentinel ? this.error : error as String?,
     );
   }
@@ -67,6 +84,10 @@ class ChatState extends Equatable {
         pendingInteractions,
         hasMoreHistory,
         isLoadingEarlier,
+        goal,
+        workflowRuns,
+        backgroundWorks,
+        goalPaused,
         error,
       ];
 }
@@ -224,6 +245,7 @@ class ChatCubit extends Cubit<ChatState> {
       case SessionEventType.snapshot:
         _store.applySnapshot(map['snapshot']);
         _applyPendingInteractionsFromSnapshot(map['snapshot']);
+        _applyActivityFromSnapshot(map['snapshot']);
         _emitNow();
       case SessionEventType.stateUpdated:
         _applyPendingInteractionsFromSnapshot(map);
@@ -258,6 +280,70 @@ class ChatCubit extends Cubit<ChatState> {
     _setPendingInteractions(
       PendingInteraction.fromList(snapshot['pendingInteractions']),
     );
+  }
+
+  void _applyActivityFromSnapshot(Object? raw) {
+    final map = asStringKeyedMap(raw);
+    if (map == null) return;
+    final snapshot = asStringKeyedMap(map['snapshot']) ?? map;
+    final goalRaw = snapshot['goal'];
+    String? goal;
+    if (goalRaw is String && goalRaw.trim().isNotEmpty) {
+      goal = goalRaw.trim();
+    } else {
+      final goalMap = asStringKeyedMap(goalRaw);
+      goal = goalMap?['objective']?.toString() ??
+          goalMap?['text']?.toString();
+    }
+    final runs = WorkflowRunInfo.fromJson(snapshot['workflowRuns']);
+    final works = BackgroundWorkInfo.fromJson(snapshot['backgroundWorks']);
+    final paused = asStringKeyedMap(snapshot['goal']) == null
+        ? false
+        : (asStringKeyedMap(snapshot['goal'])!['status'] == 'paused');
+    if (isClosed) return;
+    emit(state.copyWith(
+      goal: goal,
+      workflowRuns: runs,
+      backgroundWorks: works,
+      goalPaused: paused,
+    ));
+  }
+
+  /// Pauses or resumes the active goal (web `pauseGoal` / `resumeGoal`).
+  Future<bool> setGoalPaused(bool paused) async {
+    final bridge = _bridge;
+    if (bridge == null || !bridge.isChannelReady) return false;
+    final service = ConversationCommandService(
+      bridge: bridge,
+      workspacePath: task.workspacePath,
+      workspaceIdentity: workspaceIdentity,
+      sessionId: task.taskId,
+    );
+    final result = await (paused ? service.pauseGoal() : service.resumeGoal())
+        .timeout(_interactiveCallTimeout);
+    final accepted = ConversationCommandService.isAccepted(result);
+    if (accepted && !isClosed) emit(state.copyWith(goalPaused: paused));
+    return accepted;
+  }
+
+  /// Cancels one background work item (web `cancelBackgroundWork`).
+  Future<bool> cancelBackgroundWork(String workId) async {
+    final bridge = _bridge;
+    if (bridge == null || !bridge.isChannelReady) return false;
+    final result = await ConversationCommandService(
+      bridge: bridge,
+      workspacePath: task.workspacePath,
+      workspaceIdentity: workspaceIdentity,
+      sessionId: task.taskId,
+    ).cancelBackgroundWork(workId).timeout(_interactiveCallTimeout);
+    if (ConversationCommandService.isAccepted(result) && !isClosed) {
+      emit(state.copyWith(
+        backgroundWorks: state.backgroundWorks
+            .where((w) => w.workId != workId)
+            .toList(growable: false),
+      ));
+    }
+    return ConversationCommandService.isAccepted(result);
   }
 
   void _setPendingInteractions(List<PendingInteraction> interactions) {
@@ -344,6 +430,7 @@ class ChatCubit extends Cubit<ChatState> {
 
       _store.applySnapshot(snapshot);
       _applyPendingInteractionsFromSnapshot(snapshot);
+      _applyActivityFromSnapshot(snapshot);
       _emitNow();
     } catch (e) {
       if (isClosed) return;

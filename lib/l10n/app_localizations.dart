@@ -1725,6 +1725,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not edit the last request'**
   String get chatEditRequestFailed;
+
+  /// No description provided for @chatGoalPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause goal'**
+  String get chatGoalPause;
+
+  /// No description provided for @chatGoalResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume goal'**
+  String get chatGoalResume;
+
+  /// No description provided for @chatWorkflowRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Workflow run'**
+  String get chatWorkflowRun;
+
+  /// No description provided for @chatStatusCardFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update activity'**
+  String get chatStatusCardFailed;
 }
 
 class _AppLocalizationsDelegate

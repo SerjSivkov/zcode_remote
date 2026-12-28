@@ -436,5 +436,9 @@
   "chatFollowupMode": "Follow-up delivery",
   "chatFollowupQueue": "Queue while running",
   "chatFollowupGuide": "Wait for agent",
-  "chatEditRequestFailed": "Could not edit the last request"
+  "chatEditRequestFailed": "Could not edit the last request",
+  "chatGoalPause": "Pause goal",
+  "chatGoalResume": "Resume goal",
+  "chatWorkflowRun": "Workflow run",
+  "chatStatusCardFailed": "Could not update activity"
 }

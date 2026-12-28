@@ -270,5 +270,9 @@
   "chatFollowupMode": "后续消息模式",
   "chatFollowupQueue": "运行时排队",
   "chatFollowupGuide": "等待代理",
-  "chatEditRequestFailed": "无法编辑上一条请求"
+  "chatEditRequestFailed": "无法编辑上一条请求",
+  "chatGoalPause": "暂停目标",
+  "chatGoalResume": "恢复目标",
+  "chatWorkflowRun": "工作流运行",
+  "chatStatusCardFailed": "无法更新活动状态"
 }

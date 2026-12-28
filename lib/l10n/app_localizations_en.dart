@@ -959,4 +959,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatEditRequestFailed => 'Could not edit the last request';
+
+  @override
+  String get chatGoalPause => 'Pause goal';
+
+  @override
+  String get chatGoalResume => 'Resume goal';
+
+  @override
+  String get chatWorkflowRun => 'Workflow run';
+
+  @override
+  String get chatStatusCardFailed => 'Could not update activity';
 }

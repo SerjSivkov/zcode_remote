@@ -270,5 +270,9 @@
   "chatFollowupMode": "Режим очереди",
   "chatFollowupQueue": "В очередь во время работы",
   "chatFollowupGuide": "Ждать агента",
-  "chatEditRequestFailed": "Не удалось изменить последний запрос"
+  "chatEditRequestFailed": "Не удалось изменить последний запрос",
+  "chatGoalPause": "Пауза цели",
+  "chatGoalResume": "Продолжить цель",
+  "chatWorkflowRun": "Запуск workflow",
+  "chatStatusCardFailed": "Не удалось обновить активность"
 }

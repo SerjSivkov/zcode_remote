@@ -981,4 +981,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatEditRequestFailed => 'Не удалось изменить последний запрос';
+
+  @override
+  String get chatGoalPause => 'Пауза цели';
+
+  @override
+  String get chatGoalResume => 'Продолжить цель';
+
+  @override
+  String get chatWorkflowRun => 'Запуск workflow';
+
+  @override
+  String get chatStatusCardFailed => 'Не удалось обновить активность';
 }
