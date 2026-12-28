@@ -2,7 +2,34 @@
 
 ## Unreleased
 
-_Нет записей._
+- Feat: актуализация нативного протокола под веб-клиент v4.2.1
+  (`/remote/v4/4.2.1`) — `rpc-frame` транспорт, outbound replay/backpressure,
+  relay lifecycle и bootstrap.
+
+### Детали
+
+- **Frame-транспорт** (`rpc_frame_transport.dart`): строгий канонический
+  base64, проверки верхней границы `2^53-1` для `seq` / `messageSeq` /
+  `bridgeGeneration`, ранняя проверка `invalidBase64` / `envelopeTooLarge`,
+  актуальные константы и ссылки на схемы v4.2.1.
+- **Outbound replay** (`rpc_frame_session.dart`, `rpc_bridge.dart`): буфер
+  неподтверждённых фреймов, high/low watermark (1 MiB / 256 KiB),
+  «replayUnacknowledged» при reconnect, grace 45 с и деградация при
+  `futureAck` / `replayBufferExceeded` / `sendFailed`.
+- **Relay lifecycle** (`relay_client.dart`, `relay_backoff.dart`):
+  экспоненциальный reconnect backoff (0.5 → 10 с, jitter 20 %), heartbeat
+  `pair_status_query` с ACK-таймаутом 3 с, `waiting_terminal`,
+  `desktopOfflineGraceMs` (15 с), `waitingTimeoutMs` (30 с), защита от
+  устаревших сокетов по `socketGeneration`, лимит конверта 1 MiB, состояние
+  `RelayState.reconnecting`.
+- **Bootstrap / bridge-open** (`relay_requests.dart`, `rpc_bridge.dart`):
+  `terminalClientSessionId`, корреляция ответов по `requestId`,
+  `bootstrap-request` / `workspace-reconnect-request`, поля `recoveryId`,
+  `taskHostId`, `project` в `workspace-bridge-open`, «app-error» по
+  `requestId`.
+- Fix: таймауты RPC в `ChatCubit`: молчащий релей больше не подвешивает чат.
+- Docs: README (ru/en/zh) и TODO приведены в соответствие с `/remote/v4`
+  и v4.2.1; добавлен `PLAN_V4.md`.
 
 ## 1.1.0
 

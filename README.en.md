@@ -8,9 +8,10 @@ A native mobile client (Flutter) for monitoring and managing
 [zcode](https://zcode.z.ai) sessions broadcast from a device to the browser.
 
 > The web remote-control view opens via a link like
-> `https://zcode.z.ai/remote/v3?sid=…&hash=…&mid=…`, but it's awkward to use on
-> a phone. This app makes viewing comfortable and adds a **native Live mode**
-> built directly on top of zcode's real protocol.
+> `https://zcode.z.ai/remote/v4?sid=…&mid=…&name=…&app_version=4.2.1`
+> (older links may use `/remote/v3`), but it's awkward to use on a phone.
+> This app makes viewing comfortable and adds a **native Live mode** built
+> directly on top of zcode's real v4.2.1 protocol.
 
 > ⚠️ **Unofficial project.** Not affiliated with z.ai. The protocol was
 > reconstructed from the public web client and may change at any time.
@@ -51,7 +52,19 @@ The app talks to the zcode relay server over WebSocket:
 4. After `auth_ack`, the task list is requested over the `data` channel
    (`workspace-list-request`).
 5. To stream a specific task, an RPC bridge is opened
-   (`workspace-bridge-open`), carrying the VS Code IPC protocol on top.
+   (`workspace-bridge-open` with `terminalClientSessionId`, `requestId`,
+   `bridgeGeneration`, `recoveryId`), carrying the VS Code IPC protocol over
+   the reliable v4 `rpc-frame` transport.
+6. `rpc-frame` splits an IPC body into physical frames of at most 1 MiB
+   (up to 16 MiB per message, 64 fragments), verifies CRC-32, assigns global
+   `seq` / logical `messageSeq`, and acknowledges each completed message with
+   `rpc-frame-ack`. Outbound frames stay in a replay buffer and are resent on
+   reconnect; saturation (>1 MiB) applies backpressure, and sequence/checksum
+   violations or the 45 s grace timeout degrade the bridge with a clear reason.
+7. Relay lifecycle matches web v4.2.1: `pair_status_query` heartbeat every
+   10 s with a 3 s ACK timeout, exponential reconnect backoff (0.5 → 10 s,
+   20 % jitter), `waiting_terminal`, `desktopOfflineGraceMs` (15 s), and
+   `waitingTimeoutMs` (30 s).
 
 All key steps are verified against a live session. The `sid`/`hash`/`mid`
 parameters are access credentials — treat the link as a secret.
@@ -98,17 +111,21 @@ lib/
 ├── data/                     # SessionRepository (shared_preferences)
 ├── cubit/                    # SessionsCubit — session list
 ├── relay/                    # native protocol
-│   ├── relay_client.dart     #   WS + HMAC auth
-│   ├── rpc_bridge.dart       #   VS Code IPC tunnel
-│   ├── ipc_codec.dart        #   binary codec (varint + tags)
-│   ├── rpc_dictionary.dart   #   channel/event dictionary
+│   ├── relay_client.dart       #   WS + HMAC auth + v4 lifecycle
+│   ├── relay_backoff.dart      #   reconnect backoff + heartbeat ACK
+│   ├── relay_requests.dart     #   requestId correlation (bootstrap / bridge)
+│   ├── rpc_bridge.dart         #   VS Code IPC tunnel
+│   ├── rpc_frame_transport.dart#   v4 frames, CRC-32, fragmentation, assembler
+│   ├── rpc_frame_session.dart  #   outbound replay, ACK, backpressure, grace
+│   ├── ipc_codec.dart          #   binary codec (varint + tags)
+│   ├── rpc_dictionary.dart     #   channel/event dictionary
 │   ├── live_monitor_cubit.dart
-│   ├── chat_cubit.dart       #   chat stream / MessageStore
-│   ├── message_projection.dart # web-like history filtering
-│   ├── git_service.dart      #   branches, changes, diffs
-│   ├── task_service.dart     #   rename/archive/feedback RPC
-│   ├── session_service.dart  #   session fork
-│   └── models/               #   RemoteTask, WorkspaceGroup, ChatMessage…
+│   ├── chat_cubit.dart         #   chat stream / MessageStore
+│   ├── message_projection.dart #   web-like history filtering
+│   ├── git_service.dart        #   branches, changes, diffs
+│   ├── task_service.dart       #   rename/archive/feedback RPC
+│   ├── session_service.dart    #   session fork
+│   └── models/                 #   RemoteTask, WorkspaceGroup, ChatMessage…
 ├── screens/                  # sessions, Live, chat, new chat, WebView, QR
 ├── widgets/                  # composer, side pane, action bar, task menu…
 └── utils/                    # markdown, task_organize, update_checker…

@@ -8,9 +8,10 @@
 [zcode](https://zcode.z.ai), которые транслируются с устройства в браузер.
 
 > Веб-версия удалённого управления открывается по ссылке вида
-> `https://zcode.z.ai/remote/v3?sid=…&hash=…&mid=…`, но пользоваться ей с
-> телефона неудобно. Это приложение делает просмотр удобным и добавляет
-> **нативный Live-режим** прямо поверх реального протокола zcode.
+> `https://zcode.z.ai/remote/v4?sid=…&mid=…&name=…&app_version=4.2.1` (в
+> старых ссылках встречается `/remote/v3`), но пользоваться ей с телефона
+> неудобно. Это приложение делает просмотр удобным и добавляет
+> **нативный Live-режим** прямо поверх реального протокола zcode v4.2.1.
 
 > ⚠️ **Неофициальный проект.** Не аффилирован с z.ai. Протокол
 > реконструирован из публичного веб-клиента и может измениться в любой момент.
@@ -51,7 +52,20 @@
 4. После `auth_ack` по каналу `data` запрашивается список задач
    (`workspace-list-request`).
 5. Для стрима конкретной задачи открывается RPC-мост
-   (`workspace-bridge-open`), поверх которого идёт протокол VS Code IPC.
+   (`workspace-bridge-open` с `terminalClientSessionId`, `requestId`,
+   `bridgeGeneration`, `recoveryId`), поверх которого идёт протокол VS Code IPC,
+   инкапсулированный в надёжный транспорт `rpc-frame` v4.
+6. `rpc-frame` фрагментирует IPC-тело до 1 MiB на физический фрейм
+   (до 16 MiB на сообщение, до 64 фрагментов), проверяет CRC-32, нумерует
+   фреймы global `seq` / логическим `messageSeq` и подтверждает каждое
+   сообщение через `rpc-frame-ack`. Исходящие фреймы хранятся в replay-буфере
+   и переотправляются после reconnect; при насыщении (>1 MiB) включается
+   backpressure, при нарушении sequence/checksum или grace 45 с мост
+   деградирует с понятной ошибкой.
+7. Жизненный цикл соединения повторяет веб v4.2.1: heartbeat
+   `pair_status_query` каждые 10 с с ACK-таймаутом 3 с, экспоненциальный
+   reconnect backoff (0.5 → 10 с, jitter 20 %), `waiting_terminal`,
+   `desktopOfflineGraceMs` (15 с) и `waitingTimeoutMs` (30 с).
 
 Все ключевые шаги проверены на живой сессии. Параметры `sid`/`hash`/`mid` —
 это полномочия доступа: относитесь к ссылке как к секрету.
@@ -98,17 +112,21 @@ lib/
 ├── data/                     # SessionRepository (shared_preferences)
 ├── cubit/                    # SessionsCubit — список сессий
 ├── relay/                    # нативный протокол
-│   ├── relay_client.dart     #   WS + HMAC-аутентификация
-│   ├── rpc_bridge.dart       #   туннель VS Code IPC
-│   ├── ipc_codec.dart        #   бинарный кодек (varint + теги)
-│   ├── rpc_dictionary.dart   #   словарь каналов/событий
+│   ├── relay_client.dart       #   WS + HMAC-аутентификация + lifecycle v4
+│   ├── relay_backoff.dart      #   reconnect backoff + heartbeat ACK
+│   ├── relay_requests.dart     #   корреляция requestId (bootstrap / bridge)
+│   ├── rpc_bridge.dart         #   туннель VS Code IPC
+│   ├── rpc_frame_transport.dart#   v4 фреймы, CRC-32, фрагментация, ассемблер
+│   ├── rpc_frame_session.dart  #   outbound replay, ACK, backpressure, grace
+│   ├── ipc_codec.dart          #   бинарный кодек (varint + теги)
+│   ├── rpc_dictionary.dart     #   словарь каналов/событий
 │   ├── live_monitor_cubit.dart
-│   ├── chat_cubit.dart       #   стрим чата / MessageStore
-│   ├── message_projection.dart # фильтрация истории как на вебе
-│   ├── git_service.dart      #   ветки, изменения, диффы
-│   ├── task_service.dart     #   rename/archive/feedback RPC
-│   ├── session_service.dart  #   fork сессии
-│   └── models/               #   RemoteTask, WorkspaceGroup, ChatMessage…
+│   ├── chat_cubit.dart         #   стрим чата / MessageStore
+│   ├── message_projection.dart #   фильтрация истории как на вебе
+│   ├── git_service.dart        #   ветки, изменения, диффы
+│   ├── task_service.dart       #   rename/archive/feedback RPC
+│   ├── session_service.dart    #   fork сессии
+│   └── models/                 #   RemoteTask, WorkspaceGroup, ChatMessage…
 ├── screens/                  # сессии, Live, чат, new chat, WebView, QR
 ├── widgets/                  # composer, side pane, action bar, task menu…
 └── utils/                    # markdown, task_organize, update_checker…

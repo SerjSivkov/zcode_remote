@@ -8,9 +8,9 @@
 [zcode](https://zcode.z.ai) 会话。
 
 > 网页版远程控制通过类似
-> `https://zcode.z.ai/remote/v3?sid=…&hash=…&mid=…` 的链接打开，
-> 但在手机上使用并不方便。本应用让浏览更舒适，并在 zcode 真实协议之上
-> 增加了**原生 Live 模式**。
+> `https://zcode.z.ai/remote/v4?sid=…&mid=…&name=…&app_version=4.2.1` 的链接打开
+> （旧链接可能是 `/remote/v3`），但在手机上使用并不方便。本应用让浏览更舒适，
+> 并在 zcode 真实 v4.2.1 协议之上增加了**原生 Live 模式**。
 
 > ⚠️ **非官方项目。** 与 z.ai 无关联。协议是从公开的网页客户端逆向重建的，
 > 可能随时变化。
@@ -48,7 +48,18 @@
 4. `auth_ack` 之后，通过 `data` 通道请求任务列表
    （`workspace-list-request`）。
 5. 若要流式传输某个任务，会打开 RPC 桥接
-   （`workspace-bridge-open`），其上承载 VS Code IPC 协议。
+   （`workspace-bridge-open`，携带 `terminalClientSessionId`、`requestId`、
+   `bridgeGeneration`、`recoveryId`），其上通过可靠的 v4 `rpc-frame` 传输
+   VS Code IPC 协议。
+6. `rpc-frame` 将 IPC 消息拆分为不超过 1 MiB 的物理帧（单条消息最多 16 MiB，
+   最多 64 个分片），校验 CRC-32，分配全局 `seq` 与逻辑 `messageSeq`，并用
+   `rpc-frame-ack` 确认每条完整消息。已发送帧保存在重放缓冲区中，断线重连后
+   重发；缓冲超过 1 MiB 时启用背压，序列号/校验和错误或 45 秒宽限期超时会使
+   桥接降级并给出明确原因。
+7. 连接生命周期与网页 v4.2.1 一致：每 10 秒发送 `pair_status_query` 心跳
+   （3 秒 ACK 超时）、指数退避重连（0.5 → 10 秒，20% 抖动）、
+   `waiting_terminal`、`desktopOfflineGraceMs`（15 秒）与
+   `waitingTimeoutMs`（30 秒）。
 
 所有关键步骤均已在真实会话上验证。`sid`/`hash`/`mid` 参数是访问凭证 ——
 请将链接视为机密。
@@ -93,17 +104,21 @@ lib/
 ├── data/                     # SessionRepository（shared_preferences）
 ├── cubit/                    # SessionsCubit —— 会话列表
 ├── relay/                    # 原生协议
-│   ├── relay_client.dart     #   WS + HMAC 认证
-│   ├── rpc_bridge.dart       #   VS Code IPC 隧道
-│   ├── ipc_codec.dart        #   二进制编解码（varint + 标签）
-│   ├── rpc_dictionary.dart   #   通道/事件字典
+│   ├── relay_client.dart       #   WS + HMAC 认证 + v4 生命周期
+│   ├── relay_backoff.dart      #   退避重连 + 心跳 ACK
+│   ├── relay_requests.dart     #   requestId 关联（bootstrap / bridge）
+│   ├── rpc_bridge.dart         #   VS Code IPC 隧道
+│   ├── rpc_frame_transport.dart#   v4 帧、CRC-32、分片、重组器
+│   ├── rpc_frame_session.dart  #   出站重放、ACK、背压、宽限期
+│   ├── ipc_codec.dart          #   二进制编解码（varint + 标签）
+│   ├── rpc_dictionary.dart     #   通道/事件字典
 │   ├── live_monitor_cubit.dart
-│   ├── chat_cubit.dart       #   聊天流 / MessageStore
-│   ├── message_projection.dart # 与网页一致的历史过滤
-│   ├── git_service.dart      #   分支、变更、差异
-│   ├── task_service.dart     #   重命名/归档/反馈 RPC
-│   ├── session_service.dart  #   会话分叉
-│   └── models/               #   RemoteTask、WorkspaceGroup、ChatMessage…
+│   ├── chat_cubit.dart         #   聊天流 / MessageStore
+│   ├── message_projection.dart #   与网页一致的历史过滤
+│   ├── git_service.dart        #   分支、变更、差异
+│   ├── task_service.dart       #   重命名/归档/反馈 RPC
+│   ├── session_service.dart    #   会话分叉
+│   └── models/                 #   RemoteTask、WorkspaceGroup、ChatMessage…
 ├── screens/                  # 会话、Live、聊天、新聊天、WebView、扫码
 ├── widgets/                  # 编辑器、侧边栏、操作栏、任务菜单…
 └── utils/                    # markdown、task_organize、update_checker…

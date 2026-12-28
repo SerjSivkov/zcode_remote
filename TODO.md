@@ -5,7 +5,8 @@
 
 **Релиз 1.1.0** — тема/локализация, Live organize, новый чат, follow-up,
 боковая панель git, панель действий ассистента, проекция истории, фиксы
-модели композера и служебных сообщений. См. [CHANGELOG.md](CHANGELOG.md).
+модели композера и служебных сообщений. См. [CHANGELOG.md](CHANGELOG.md);
+план актуализации под v4.2.1 — [PLAN_V4.md](PLAN_V4.md).
 
 ## Легенда статуса протокола
 - ✅ Реализовано и проверено вживую
@@ -16,14 +17,15 @@
 
 ## RPC-bridge (нативный стрим сообщений/диффов)
 
-Статус: ✅ транспорт + словарь + нативный чат проверены вживую; остались
-исходящие команды (steer / interrupt / permission) и полировка UX.
+Статус: ✅ транспорт v4.2.1 + словарь + нативный чат проверены вживую;
+остались исходящие команды (steer / interrupt / permission) и полировка UX.
 
 Что уже сделано и **проверено на живой сессии**:
 - Хэндшейк relay (auth_init → HMAC proof → auth_ack). ✅
 - `workspace-list` (живой список задач/воркспейсов). ✅
-- `workspace-bridge-open` → `workspace-bridge-ready`. ✅
-- Приём IPC `Initialize` (первый rpc-frame). ✅
+- `workspace-bridge-open` → `workspace-bridge-ready` (с `requestId`,
+  `terminalClientSessionId`, `recoveryId`). ✅
+- Приём IPC `Initialize` (первый `rpc-frame`). ✅
 - **Формат подтверждён:** `rpc-frame.dataBase64` = сырое IPC-тело
   (header[] + data), без 13-байтного socket-заголовка. ✅
 - Dart-кодек IPC (value-теги + varint, reader/writer). ✅ (тесты)
@@ -32,6 +34,18 @@
   `onDynamicSessionEvent/TaskEvent/WorkspaceEvent`, типы событий. ✅
 - **Живая подписка `onDynamicSessionEvent`** на запущенную задачу: пришёл
   `snapshot` + непрерывные `session.event` (tool/text/reasoning/turn). ✅
+- **Транспорт rpc-frame v4.2.1** (`rpc_frame_transport.dart` +
+  `rpc_frame_session.dart`): фрагментация до 1 MiB / 16 MiB, CRC-32,
+  канонический base64, sequence/checksum/dedup, `rpc-frame-ack`,
+  replay-буфер, backpressure (1 MiB / 256 KiB), grace 45 с,
+  `replayUnacknowledged` при reconnect. ✅ (тесты)
+- **Relay lifecycle v4.2.1** (`relay_client.dart`, `relay_backoff.dart`):
+  backoff reconnect 0.5 → 10 с (jitter 20 %), heartbeat 10 с + ACK 3 с,
+  `waiting_terminal`, `desktopOfflineGraceMs` 15 с, `waitingTimeoutMs` 30 с,
+  `socketGeneration`, лимит конверта 1 MiB. ✅ (тесты)
+- **Корреляция запросов** (`relay_requests.dart`): `bootstrap-request`,
+  `workspace-reconnect-request`, `workspace-bridge-open` по `requestId`,
+  таймаут 10 с и `app-error` по `requestId`. ✅ (тесты)
 
 Осталось для полноценного UI:
 - [x] Модели входящих сообщений из `snapshot.messages` (text/reasoning/tool).
@@ -45,11 +59,12 @@
       событие. Снапшот-reconcile (каждые 20с при running) страхует от дрейфа.
 - [ ] Обработка `PromiseErrorObj` (203) и вложенных Uint8Array
       (`__zcode_rpc_nested_uint8array_v1` + base64) в object-тегах.
-- [x] **Реассемблинг по `seq`**: `RpcBridge` отслеживает порядковые номера
-      фреймов — `seq<=last` дроп (дубликат), `==last+1` доставка, `>last+1`
-      gap → `onGap` → `ChatCubit` тянет recovery-снапшот (каждый фрейм —
-      целое IPC-сообщение, поэтому не рвём мост, а добираем снапшотом).
-      `resyncFrom()` пере-базирует seq после recovery.
+- [x] **Надёжная доставка `rpc-frame` v4.2.1**: `RpcFrameAssembler` (порядок
+      `seq`/`messageSeq`, dedup по fingerprint, CRC-32, таймаут сборки 30 с) +
+      `RpcFrameSession` (replay-буфер, `rpc-frame-ack`, backpressure 1 MiB /
+      256 KiB, grace 45 с, `replayUnacknowledged` при reconnect). Терминальные
+      фолты деградируют мост и эмитят `onBridgeError`; `ChatCubit` тянет
+      recovery-снапшот вместо `resyncFrom` из старой схемы. ✅
 - [x] **Диффы с подсветкой**: `tool_diff.dart` строит построчный дифф из
       Edit (`old_string`/`new_string`), MultiEdit (`edits[]`), Write
       (`content` целиком как добавления) через LCS-выравнивание; для
@@ -77,9 +92,10 @@
       unread/report issue, пути session/log).
 - [ ] Пофиксить рендер очень длинных inline-диффов в сводке файлов (перенос
       строк уже есть; при тысячах строк нужна виртуализация — см. ниже).
-- [ ] **Таймаут подключения к bridge** — если `Initialize` не пришёл за N секунд,
-      эмитить `ChatStatus.error` и кнопку «Повторить» вместо бесконечного
-      спиннера (сейчас ветка ошибки в UI не задействована).
+- [x] **Таймаут подключения к bridge** — `ChatCubit` вооружает таймаут
+      инициализации (25 с), `RpcBridge` деградирует при терминальном фолте
+      фреймов, а relay request (`RelayRequestRegistry`) — при отсутствии
+      `workspace-bridge-ready` за 10 с.
 - [x] **Автопрокрутка** к последнему сообщению: `_MessageList` держит
       `ScrollController` с «прилипанием» к низу — при новом контенте/дельтах
       лента следует за последним сообщением, только если пользователь уже
@@ -121,7 +137,8 @@
       (`model-provider.getAll`), thoughtLevel — уходят в createTask.
       Верхняя полоса: выбор workspace + git branch (`git.getLocalBranches` /
       `switchBranch` / `createBranchAndSwitch`).
-- [ ] Экспоненциальный backoff при reconnect (сейчас ручной reconnect).
+- [x] Экспоненциальный backoff при reconnect — `RelayBackoff` (0.5 → 10 с,
+      jitter 20 %) + heartbeat ACK-таймаут, как в вебе v4.2.1.
 - [ ] Пуш-уведомления при смене статуса задачи (running → completed/error).
 - [ ] Открытие задачи из Live сразу в нужный воркспейс WebView.
 
@@ -159,14 +176,15 @@
 - [x] **О приложении / обновления**: диалог About (версия через
       `package_info_plus`, лицензия MIT, условия, GitHub, donate) и проверка
       обновлений по GitHub Releases (`update_checker.dart`).
-- [ ] README с описанием протокола (ценный артефакт реверса).
+- [x] README с описанием протокола (ценный артефакт реверса) — раздел
+      «Как это работает» в README.md / README.en.md / README.zh.md описывает
+      auth, `rpc-frame` v4.2.1, lifecycle и bootstrap.
 - [ ] **Graceful degradation при изменении протокола** — при неизвестном
       `zcode_type` или ошибке auth показывать «обновите приложение» + fallback
       в WebView (защита от поломки при обновлении zcode).
 - [ ] **Health-check relay** перед подключением — раннее сообщение «нет сети»
-      вместо зависшего `connecting`.
-- [ ] Удалить устаревший комментарий в `lib/relay/relay_client.dart` (строки
-      34–36) — RPC-bridge уже реализован.
+      вместо зависшего `connecting` (сейчас есть `handshakeTimeoutMs` 10 с и
+      `waitingTimeoutMs` 30 с, но нет отдельного пре-чекa).
 
 ## Безопасность
 
