@@ -168,9 +168,13 @@ class _ChatSidePaneState extends State<ChatSidePane> {
         color: Colors.transparent,
         child: Stack(
           children: [
-            GestureDetector(
-              onTap: widget.onClose,
-              child: Container(color: colors.background.withValues(alpha: 0.6)),
+            Semantics(
+              label: AppLocalizations.of(context).collapseSidePane,
+              button: true,
+              child: GestureDetector(
+                onTap: widget.onClose,
+                child: Container(color: colors.background.withValues(alpha: 0.6)),
+              ),
             ),
             Positioned(
               top: 0,
@@ -180,6 +184,7 @@ class _ChatSidePaneState extends State<ChatSidePane> {
               child: Material(
                 color: colors.background,
                 elevation: 8,
+                shadowColor: Colors.black26,
                 child: Container(
                   decoration: BoxDecoration(
                     border: Border(left: BorderSide(color: colors.border)),

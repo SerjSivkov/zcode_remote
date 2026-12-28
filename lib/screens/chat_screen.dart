@@ -697,7 +697,9 @@ class _ChatViewState extends State<_ChatView> {
       body: SafeArea(
         child: Stack(
           children: [
-            Column(
+            AbsorbPointer(
+              absorbing: _sidePaneOpen,
+              child: Column(
               children: [
                 _ChatTopBar(
                   title: l10n.taskChatTitle,
@@ -905,6 +907,7 @@ class _ChatViewState extends State<_ChatView> {
                   ),
                 ),
               ],
+              ),
             ),
             if (_sidePaneOpen)
               BlocBuilder<ChatCubit, ChatState>(
