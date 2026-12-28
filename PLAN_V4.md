@@ -3,70 +3,14 @@
 Источник истины: публичный бандл веб-клиента `/remote/v4/4.2.1/`
 (`https://zcode.z.ai/remote/v4?sid=…&mid=…&name=…&app_version=4.2.1`).
 
-## Что уже есть в проекте (по состоянию на d6796fa)
+Все пункты плана реализованы (коммиты `148abbf`, `45d7da2`, `d168942`,
+`d47783a`, `e0e3dd3`). Детали — в [CHANGELOG.md](CHANGELOG.md) и
+[README.md](README.md).
 
-- `lib/relay/rpc_frame_transport.dart` — почти точная копия v4-транспорта веба:
-  CRC-32 (ISO-HDLC), `rpc-frame` / `rpc-frame-ack`, фрагментация,
-  `BridgeIdentity` (`bridgeSessionId`, `bridgeGeneration`, `recoveryId`),
-  ассемблер с fingerprint-дубликатами и sequence-exhaustion. Константы
-  (`1 MiB`, `16 MiB`, `64` фрагмента, `30 s`, `256` символов) совпадают.
-- `lib/relay/rpc_bridge.dart` — интеграция фреймов, ACK, деградация при
-  терминальных фолтах, legacy bare-frames.
-- `lib/relay/chat_cubit.dart` — таймауты RPC (25 s bridge init, 30 s
-  resume/snapshot, 60 s интерактивные вызовы).
+## Что осталось за рамками плана (не из бандла веба / отдельные фичи)
 
-## Что отстаёт от v4.2.1
-
-1. **Relay-жизненный цикл** (`relay_client.dart`): нет экспоненциального
-   backoff reconnect (`500 ms → 10 s`, jitter 20 %), нет `waiting_terminal`,
-   heartbeat с ACK-таймаутом (10 s / 3 s), `desktopOfflineGraceMs` (15 s),
-   `waitingTimeoutMs` (30 s), `socketGeneration` (защита от гонок),
-   ignore oversize-сообщений > 1 MiB, status `reconnecting`.
-2. **Bridge-open / bootstrap v4**: нет `terminalClientSessionId`,
-   `recoveryId`, `taskHostId`, `project`, `bootstrap-request` / `platform-request`
-   / `workspace-reconnect-request` / `mobile-task-view-request`;
-   `workspace-bridge-open` не привязан к `requestId` ответа.
-3. **Backpressure и replay outbound** (`rpc_bridge.dart` + новый
-   `rpc_frame_session.dart`): в вебе `QTr` держит replay-буфер
-   (high watermark 1 MiB / low 256 KiB, max 2×16 MiB, grace 45 s),
-   повторно отсылает неподтверждённые фреймы при `onSendReady`, не шлёт
-   новые сообщения при насыщении и деградирует при превышении grace.
-   Сейчас `RpcBridge._sendBody()` отправляет фреймы один раз и забывает.
-4. **Протокольная точность `rpc_frame_transport.dart`**: `_isCanonicalBase64`
-   принимает неканоничный base64 (допускает не-нулевые младшие биты),
-   `bridgeGeneration` в `identityFieldValid` не проверяет верхнюю границу
-   `2^53-1`, `rpcEnvelopeBytes` не учитывает `server_ts` только при
-   presence; нет проверки `rpcEnvelopeBytes` в `accept` на уровне
-   `server_ts`; отстали комментарии со ссылками на старые имена из бандла.
-5. **Документация**: README до сих пор описывает `/remote/v3` и утверждает,
-   что `rpc-frame` «не реализован»; CHANGELOG `Unreleased` пуст; TODO
-   содержит устаревший пункт про `seq`-реассемблинг (`onGap`/`resyncFrom`),
-   ссылку на несуществующий код, и не описывает v4.2.1.
-
-## План по пунктам (каждый пункт = отдельный коммит + тесты + доки)
-
-- [x] **П.1. Точность v4 frame-транспорта**: канонический base64, границы
-      `2^53-1`, актуальные комментарии и юнит-тесты (`148abbf`).
-- [x] **П.2. Outbound replay / backpressure (`RpcFrameSession`)**: порт
-      `QTr` — replay-буфер, watermarks, grace-таймер, `replayUnacknowledged`,
-      деградация; интеграция в `RpcBridge`, тесты (`45d7da2`).
-- [x] **П.3. Relay lifecycle v4**: backoff reconnect, heartbeat ACK-таймаут,
-      `waiting_terminal`, `desktopOfflineGraceMs`, `waitingTimeoutMs`,
-      `socketGeneration`, oversize guard, состояние `reconnecting`, тесты
-      (`d168942`).
-- [x] **П.4. v4 bootstrap / bridge-open / requestId-корреляция**:
-      `terminalClientSessionId`, `recoveryId`, `bootstrap-request`,
-      `workspace-reconnect-request`, поля `taskHostId` / `project`,
-      привязка `workspace-bridge-ready` к `requestId`, тесты (`d47783a`).
-- [x] **П.5. Актуализация документации под v4.2.1**: README (ru/en/zh),
-      CHANGELOG (Unreleased), TODO (сняты устаревшие пункты,
-      зафиксированы v4.2.1), `PLAN_V4.md` (`e0e3dd3`).
-- [x] **П.6. Финальная проверка**: `flutter analyze` (0 ошибок, 12
-      info/warning в неизменённом коде), `flutter test` — 129/129 пройдено,
-      `git status` чистый.
-
-## Что остаётся за рамками (не из бандла веба / отдельные фичи)
-
-- [ ] `PromiseErrorObj` (203) и вложенные Uint8Array в `ipc_codec.dart`.
-- [ ] Inline permission approve/deny, steer/interrupt.
-- [ ] Виртуализация длинных диффов.
+- [ ] Виртуализация длинных inline-диффов.
+- [ ] Интерактивная панель терминала и браузера, Git Graph.
+- [ ] WebView: инъекция темы, сохранение cookies, pinch-to-zoom.
+- [ ] Безопасность: `flutter_secure_storage`, маскирование `hash`,
+      предупреждение перед Share.
