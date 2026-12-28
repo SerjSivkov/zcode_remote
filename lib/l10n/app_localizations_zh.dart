@@ -899,4 +899,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get durationFewSeconds => '几秒钟';
+
+  @override
+  String get chatPermissionRequired => '代理等待您的决定';
+
+  @override
+  String get chatInputRequired => '代理等待您的输入';
+
+  @override
+  String get chatPermissionResponseFailed => '无法发送响应，请重试。';
+
+  @override
+  String get chatPermissionFreeTextHint => '备注（可选）…';
+
+  @override
+  String get chatPermissionSubmit => '提交';
+
+  @override
+  String get chatPermissionSnooze => '稍后';
+
+  @override
+  String get chatStop => '停止';
 }

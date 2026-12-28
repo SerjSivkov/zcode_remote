@@ -16,10 +16,11 @@ import '../theme/zai_colors.dart';
 import '../utils/markdown.dart';
 import '../utils/message_timestamp.dart';
 import '../utils/task_feedback_template.dart';
-import '../widgets/chat_message_action_bar.dart';
 import '../widgets/chat_composer.dart';
+import '../widgets/chat_message_action_bar.dart';
 import '../widgets/chat_side_pane.dart';
 import '../widgets/chat_task_menu.dart';
+import '../widgets/pending_interaction_banner.dart';
 import '../widgets/composer_context_bar.dart';
 import '../widgets/lucide_icon.dart';
 import '../widgets/tool_diff_view.dart';
@@ -80,6 +81,7 @@ class _ChatViewState extends State<_ChatView> {
   final _composerController = TextEditingController();
   final _composerFocus = FocusNode();
   bool _sending = false;
+  bool _respondingToInteraction = false;
   String? _composerError;
 
   AgentMode _mode = AgentMode.yolo;
@@ -674,6 +676,36 @@ class _ChatViewState extends State<_ChatView> {
                                 ),
                               ),
                               if (state.status == ChatStatus.live) ...[
+                                if (state.pendingInteractions.isNotEmpty)
+                                  PendingInteractionBanner(
+                                    interaction:
+                                        state.pendingInteractions.first,
+                                    responding: _respondingToInteraction,
+                                    onRespond: (answer) async {
+                                      setState(() =>
+                                          _respondingToInteraction = true);
+                                      try {
+                                        return await context
+                                            .read<ChatCubit>()
+                                            .resolveInteraction(
+                                              state.pendingInteractions.first
+                                                  .interactionId,
+                                              answer,
+                                            );
+                                      } finally {
+                                        if (mounted) {
+                                          setState(() =>
+                                              _respondingToInteraction = false);
+                                        }
+                                      }
+                                    },
+                                    onSnooze: () => context
+                                        .read<ChatCubit>()
+                                        .snoozeInteractionAutoResolution(
+                                          state.pendingInteractions.first
+                                              .interactionId,
+                                        ),
+                                  ),
                                 if (_composerError != null)
                                   Padding(
                                     padding: const EdgeInsets.fromLTRB(
@@ -691,7 +723,8 @@ class _ChatViewState extends State<_ChatView> {
                                   controller: _composerController,
                                   focusNode: _composerFocus,
                                   sending: _sending,
-                                  canSend: canSend,
+                                  canSend: canSend &&
+                                      state.pendingInteractions.isEmpty,
                                   placeholder: l10n.chatPlaceholderFollowUp,
                                   mode: _mode,
                                   thoughtLevel: _thoughtLevel,

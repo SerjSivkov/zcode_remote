@@ -1647,6 +1647,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'a few seconds'**
   String get durationFewSeconds;
+
+  /// No description provided for @chatPermissionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent awaits your decision'**
+  String get chatPermissionRequired;
+
+  /// No description provided for @chatInputRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent awaits your input'**
+  String get chatInputRequired;
+
+  /// No description provided for @chatPermissionResponseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send your response. Try again.'**
+  String get chatPermissionResponseFailed;
+
+  /// No description provided for @chatPermissionFreeTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional note…'**
+  String get chatPermissionFreeTextHint;
+
+  /// No description provided for @chatPermissionSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get chatPermissionSubmit;
+
+  /// No description provided for @chatPermissionSnooze.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get chatPermissionSnooze;
+
+  /// No description provided for @chatStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get chatStop;
 }
 
 class _AppLocalizationsDelegate

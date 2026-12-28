@@ -919,4 +919,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get durationFewSeconds => 'a few seconds';
+
+  @override
+  String get chatPermissionRequired => 'Agent awaits your decision';
+
+  @override
+  String get chatInputRequired => 'Agent awaits your input';
+
+  @override
+  String get chatPermissionResponseFailed =>
+      'Could not send your response. Try again.';
+
+  @override
+  String get chatPermissionFreeTextHint => 'Optional note…';
+
+  @override
+  String get chatPermissionSubmit => 'Submit';
+
+  @override
+  String get chatPermissionSnooze => 'Later';
+
+  @override
+  String get chatStop => 'Stop';
 }

@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'ipc_codec.dart';
+import 'conversation_commands.dart';
 import 'git_service.dart';
 import 'message_store.dart';
 import 'model_provider_catalog.dart';
@@ -23,30 +24,36 @@ class ChatState extends Equatable {
     this.status = ChatStatus.connecting,
     this.messages = const [],
     this.isTaskRunning = false,
+    this.pendingInteractions = const [],
     this.error,
   });
 
   final ChatStatus status;
   final List<ChatMessage> messages;
   final bool isTaskRunning;
+  final List<PendingInteraction> pendingInteractions;
   final String? error;
 
   ChatState copyWith({
     ChatStatus? status,
     List<ChatMessage>? messages,
     bool? isTaskRunning,
+    List<PendingInteraction>? pendingInteractions,
     Object? error = _sentinel,
   }) {
     return ChatState(
       status: status ?? this.status,
       messages: messages ?? this.messages,
       isTaskRunning: isTaskRunning ?? this.isTaskRunning,
+      pendingInteractions:
+          pendingInteractions ?? this.pendingInteractions,
       error: error == _sentinel ? this.error : error as String?,
     );
   }
 
   @override
-  List<Object?> get props => [status, messages, isTaskRunning, error];
+  List<Object?> get props =>
+      [status, messages, isTaskRunning, pendingInteractions, error];
 }
 
 const Object _sentinel = Object();
@@ -85,6 +92,7 @@ class ChatCubit extends Cubit<ChatState> {
   static const _interactiveCallTimeout = Duration(seconds: 60);
 
   final MessageStore _store = MessageStore();
+  List<PendingInteraction> _pendingInteractions = const [];
   RpcBridge? _bridge;
   StreamSubscription<void>? _initSub;
   Timer? _emitDebounce;
@@ -197,17 +205,95 @@ class ChatCubit extends Cubit<ChatState> {
     final map = asStringKeyedMap(data);
     if (map == null) return;
 
-      switch (map['type']) {
-        case SessionEventType.snapshot:
-          _store.applySnapshot(map['snapshot']);
-          _emitNow();
+    switch (map['type']) {
+      case SessionEventType.snapshot:
+        _store.applySnapshot(map['snapshot']);
+        _applyPendingInteractionsFromSnapshot(map['snapshot']);
+        _emitNow();
+      case SessionEventType.stateUpdated:
+        _applyPendingInteractionsFromSnapshot(map);
+        _emitNow();
+      case SessionEventType.permissionRequest:
+      case SessionEventType.userInputRequest:
+        final interaction = PendingInteraction.fromJson(map);
+        if (interaction != null) {
+          _setPendingInteractions([interaction]);
+        }
       case SessionEventType.sessionEvent:
         final event = asStringKeyedMap(map['event']);
         if (event == null) return;
         _trackRunning(event['type']);
         final mutated = _store.applySessionEvent(event);
+        final pending = asStringKeyedMap(event['pendingInteractions']);
+        if (pending != null || event.containsKey('pendingInteractions')) {
+          _applyPendingInteractionsFromSnapshot(event);
+        } else if (event['type'] == 'permission_resolved' ||
+            event['type'] == 'elicitation_resolved') {
+          _setPendingInteractions(const []);
+        }
         if (mutated) _emitDebounced();
     }
+  }
+
+  void _applyPendingInteractionsFromSnapshot(Object? raw) {
+    final map = asStringKeyedMap(raw);
+    if (map == null) return;
+    final snapshot = asStringKeyedMap(map['snapshot']) ?? map;
+    if (!snapshot.containsKey('pendingInteractions')) return;
+    _setPendingInteractions(
+      PendingInteraction.fromList(snapshot['pendingInteractions']),
+    );
+  }
+
+  void _setPendingInteractions(List<PendingInteraction> interactions) {
+    _pendingInteractions = interactions;
+    if (!isClosed) {
+      emit(state.copyWith(pendingInteractions: interactions));
+    }
+  }
+
+  /// Answers a blocking permission / user-input interaction (web
+  /// `resolveInteraction`). On success the interaction is removed locally.
+  Future<bool> resolveInteraction(
+    String interactionId,
+    InteractionAnswer answer,
+  ) async {
+    final bridge = _bridge;
+    if (bridge == null || !bridge.isChannelReady) return false;
+    final service = ConversationCommandService(
+      bridge: bridge,
+      workspacePath: task.workspacePath,
+      workspaceIdentity: workspaceIdentity,
+      sessionId: task.taskId,
+    );
+    final result = await service
+        .resolveInteraction(interactionId, answer)
+        .timeout(_interactiveCallTimeout);
+    final accepted = ConversationCommandService.isAccepted(result);
+    if (accepted) {
+      _setPendingInteractions(
+        _pendingInteractions
+            .where((item) => item.interactionId != interactionId)
+            .toList(growable: false),
+      );
+    }
+    return accepted;
+  }
+
+  /// Pauses automatic resolution of an interaction (web
+  /// `snoozeInteractionAutoResolution`).
+  Future<bool> snoozeInteractionAutoResolution(String interactionId) async {
+    final bridge = _bridge;
+    if (bridge == null || !bridge.isChannelReady) return false;
+    final result = await ConversationCommandService(
+      bridge: bridge,
+      workspacePath: task.workspacePath,
+      workspaceIdentity: workspaceIdentity,
+      sessionId: task.taskId,
+    ).snoozeInteractionAutoResolution(interactionId).timeout(
+          _interactiveCallTimeout,
+        );
+    return ConversationCommandService.isAccepted(result);
   }
 
   /// Web client fallback: `readSession` / `getTaskSnapshot` when the event
@@ -242,6 +328,7 @@ class ChatCubit extends Cubit<ChatState> {
       }
 
       _store.applySnapshot(snapshot);
+      _applyPendingInteractionsFromSnapshot(snapshot);
       _emitNow();
     } catch (e) {
       if (isClosed) return;

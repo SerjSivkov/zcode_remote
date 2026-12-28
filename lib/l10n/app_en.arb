@@ -423,5 +423,12 @@
   "expandToolDetails": "Expand tool details",
   "toolExplore": "Explore",
   "toolEdited": "Edited",
-  "durationFewSeconds": "a few seconds"
+  "durationFewSeconds": "a few seconds",
+  "chatPermissionRequired": "Agent awaits your decision",
+  "chatInputRequired": "Agent awaits your input",
+  "chatPermissionResponseFailed": "Could not send your response. Try again.",
+  "chatPermissionFreeTextHint": "Optional note…",
+  "chatPermissionSubmit": "Submit",
+  "chatPermissionSnooze": "Later",
+  "chatStop": "Stop"
 }

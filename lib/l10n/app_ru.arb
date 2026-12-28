@@ -257,5 +257,12 @@
   "expandToolDetails": "Развернуть детали инструмента",
   "toolExplore": "Поиск",
   "toolEdited": "Изменено",
-  "durationFewSeconds": "несколько секунд"
+  "durationFewSeconds": "несколько секунд",
+  "chatPermissionRequired": "Агент ждёт вашего решения",
+  "chatInputRequired": "Агент ждёт вашего ответа",
+  "chatPermissionResponseFailed": "Не удалось отправить ответ. Попробуйте снова.",
+  "chatPermissionFreeTextHint": "Комментарий (необязательно)…",
+  "chatPermissionSubmit": "Отправить",
+  "chatPermissionSnooze": "Позже",
+  "chatStop": "Остановить"
 }

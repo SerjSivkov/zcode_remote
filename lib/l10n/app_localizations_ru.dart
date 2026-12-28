@@ -941,4 +941,26 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get durationFewSeconds => 'несколько секунд';
+
+  @override
+  String get chatPermissionRequired => 'Агент ждёт вашего решения';
+
+  @override
+  String get chatInputRequired => 'Агент ждёт вашего ответа';
+
+  @override
+  String get chatPermissionResponseFailed =>
+      'Не удалось отправить ответ. Попробуйте снова.';
+
+  @override
+  String get chatPermissionFreeTextHint => 'Комментарий (необязательно)…';
+
+  @override
+  String get chatPermissionSubmit => 'Отправить';
+
+  @override
+  String get chatPermissionSnooze => 'Позже';
+
+  @override
+  String get chatStop => 'Остановить';
 }

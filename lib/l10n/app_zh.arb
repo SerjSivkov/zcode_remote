@@ -257,5 +257,12 @@
   "expandToolDetails": "展开工具详情",
   "toolExplore": "探索",
   "toolEdited": "已编辑",
-  "durationFewSeconds": "几秒钟"
+  "durationFewSeconds": "几秒钟",
+  "chatPermissionRequired": "代理等待您的决定",
+  "chatInputRequired": "代理等待您的输入",
+  "chatPermissionResponseFailed": "无法发送响应，请重试。",
+  "chatPermissionFreeTextHint": "备注（可选）…",
+  "chatPermissionSubmit": "提交",
+  "chatPermissionSnooze": "稍后",
+  "chatStop": "停止"
 }
