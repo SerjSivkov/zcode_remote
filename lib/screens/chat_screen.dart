@@ -1323,6 +1323,7 @@ class _MessageList extends StatefulWidget {
 class _MessageListState extends State<_MessageList> {
   final _controller = ScrollController();
   int? _forkingTurnIndex;
+  DateTime? _runStartedAt;
 
   /// Whether the view is pinned to the bottom. While true, new content keeps
   /// the latest message in view; once the user scrolls up to read history we
@@ -1374,6 +1375,11 @@ class _MessageListState extends State<_MessageList> {
   @override
   void didUpdateWidget(_MessageList old) {
     super.didUpdateWidget(old);
+    if (widget.isRunning && !old.isRunning) {
+      _runStartedAt = DateTime.now();
+    } else if (!widget.isRunning) {
+      _runStartedAt = null;
+    }
     // New/updated content arrived: follow it only if the user was at bottom.
     if (_stuckToBottom) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToBottom());
@@ -1451,7 +1457,7 @@ class _MessageListState extends State<_MessageList> {
               }
               final turnIndex = index - 1;
               if (turnIndex >= turns.length) {
-                return const _RunningIndicator();
+                return _RunningIndicator(startedAt: _runStartedAt);
               }
               final isLastTurn = turnIndex == turns.length - 1;
               return Center(
@@ -2171,13 +2177,58 @@ class _ChangedFileRow extends StatelessWidget {
   }
 }
 
-class _RunningIndicator extends StatelessWidget {
-  const _RunningIndicator();
+class _RunningIndicator extends StatefulWidget {
+  const _RunningIndicator({this.startedAt});
+
+  final DateTime? startedAt;
+
+  @override
+  State<_RunningIndicator> createState() => _RunningIndicatorState();
+}
+
+class _RunningIndicatorState extends State<_RunningIndicator> {
+  Timer? _timer;
+  int _tick = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.startedAt != null) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() => _tick++);
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _RunningIndicator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.startedAt == null && _timer != null) {
+      _timer?.cancel();
+      _timer = null;
+    } else if (widget.startedAt != null && _timer == null) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() => _tick++);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
     final l10n = AppLocalizations.of(context);
+    final started = widget.startedAt;
+    // _tick forces a rebuild every second so the duration stays fresh.
+    final duration = started == null ? null : DateTime.now().difference(started);
+    final label = duration == null
+        ? l10n.agentWorking
+        : l10n.chatWorkingFor(formatWorkDuration(l10n, duration));
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
@@ -2192,7 +2243,7 @@ class _RunningIndicator extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Text(
-            l10n.agentWorking,
+            label,
             style: TextStyle(fontSize: 13, color: colors.foregroundSubtle),
           ),
         ],

@@ -173,9 +173,6 @@ viewport (бандл `/remote/v4/4.2.1/`, мобильная оболочка `b
       «переход» overlay (`z-40`, `backdrop-blur`, спиннер, `aria-busy`) пока
       `switchWorkspace` пересобирает bridge. В нативном при тапе по задаче
       из другого воркспейса загрузка идёт без индикатора переключения.
-- [ ] **Приветствие пустого чата по времени суток** (веб `chat.empty.greeting.*`:
-      morning / noon / afternoon / evening / lateNight, «It's late, take it easy»).
-      У нас статичный `_EmptyHero`; локализовать по en/ru/zh.
 - [ ] **Мобильный компактный режим шапки**: веб в `compactForRemoteControl`
       скрывает «Open with» / лишние действия, ограничивает ширину заголовка
       (`titleMaxWidth`), сворачивает branch picker. Проверить 320–360 px
@@ -246,9 +243,6 @@ viewport (бандл `/remote/v4/4.2.1/`, мобильная оболочка `b
       `AgentEventType` / `ProjectedType` из `rpc_dictionary.dart` объявлены,
       но не рендерятся): веб показывает прогресс шагов и плана, у нас —
       только text/reasoning/tool.
-- [ ] **Индикатор «Working for N» и таймер хода** в шапке turn
-      (`chat.history.workingFor`): у нас есть `formatWorkDuration`, но в
-      чате при running показывается только «Agent is working…».
 - [ ] **Виртуализация длинных сообщений и tool-выводов** (веб
       `subscriberBufferMaxOps` / `rowsRangeMaxLimit`, у нас `_maxDiffLines=600`
       и полный `ListView.builder` по turn-ам).

@@ -1071,4 +1071,24 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get viewerPinchZoomTooltip => 'Масштаб жестом';
+
+  @override
+  String get greetingMorning => 'Доброе утро';
+
+  @override
+  String get greetingNoon => 'Добрый день';
+
+  @override
+  String get greetingAfternoon => 'Хорошего дня';
+
+  @override
+  String get greetingEvening => 'Добрый вечер';
+
+  @override
+  String get greetingLateNight => 'Уже поздно — не торопись';
+
+  @override
+  String chatWorkingFor(Object duration) {
+    return 'Работает $duration';
+  }
 }

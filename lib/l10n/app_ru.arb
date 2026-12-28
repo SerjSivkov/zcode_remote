@@ -299,5 +299,11 @@
   "sessionShareFullLink": "Поделиться полной ссылкой",
   "sessionCopySafeIdentity": "Скопировать имя / sid",
   "sessionShareConfirm": "Поделиться",
-  "viewerPinchZoomTooltip": "Масштаб жестом"
+  "viewerPinchZoomTooltip": "Масштаб жестом",
+  "greetingMorning": "Доброе утро",
+  "greetingNoon": "Добрый день",
+  "greetingAfternoon": "Хорошего дня",
+  "greetingEvening": "Добрый вечер",
+  "greetingLateNight": "Уже поздно — не торопись",
+  "chatWorkingFor": "Работает {duration}"
 }

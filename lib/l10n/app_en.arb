@@ -465,5 +465,11 @@
   "sessionShareFullLink": "Share full link",
   "sessionCopySafeIdentity": "Copy name / sid",
   "sessionShareConfirm": "Share",
-  "viewerPinchZoomTooltip": "Pinch to zoom"
+  "viewerPinchZoomTooltip": "Pinch to zoom",
+  "greetingMorning": "Good morning",
+  "greetingNoon": "Good day",
+  "greetingAfternoon": "Good afternoon",
+  "greetingEvening": "Good evening",
+  "greetingLateNight": "It's late, take it easy",
+  "chatWorkingFor": "Working for {duration}"
 }

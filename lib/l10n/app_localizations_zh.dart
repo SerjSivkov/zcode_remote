@@ -1027,4 +1027,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get viewerPinchZoomTooltip => '手势缩放';
+
+  @override
+  String get greetingMorning => '早上好';
+
+  @override
+  String get greetingNoon => '中午好';
+
+  @override
+  String get greetingAfternoon => '下午好';
+
+  @override
+  String get greetingEvening => '晚上好';
+
+  @override
+  String get greetingLateNight => '夜深了，慢慢来';
+
+  @override
+  String chatWorkingFor(Object duration) {
+    return '已运行 $duration';
+  }
 }

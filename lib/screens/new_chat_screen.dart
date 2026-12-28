@@ -11,6 +11,7 @@ import '../relay/relay_client.dart';
 import '../relay/task_factory.dart';
 import '../relay/workspace_composer_session.dart';
 import '../theme/zai_colors.dart';
+import '../utils/message_timestamp.dart';
 import '../widgets/chat_composer.dart';
 import '../widgets/composer_context_bar.dart';
 import 'chat_screen.dart';
@@ -388,7 +389,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
             ),
             Expanded(
               child: _EmptyHero(
-                greeting: l10n.newChatGreeting,
+                greeting: timeOfDayGreeting(l10n),
               ),
             ),
             if (_error != null)

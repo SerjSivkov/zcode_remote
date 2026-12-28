@@ -1899,6 +1899,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pinch to zoom'**
   String get viewerPinchZoomTooltip;
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingNoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good day'**
+  String get greetingNoon;
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get greetingAfternoon;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetingEvening;
+
+  /// No description provided for @greetingLateNight.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s late, take it easy'**
+  String get greetingLateNight;
+
+  /// No description provided for @chatWorkingFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Working for {duration}'**
+  String chatWorkingFor(Object duration);
 }
 
 class _AppLocalizationsDelegate

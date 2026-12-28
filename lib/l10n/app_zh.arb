@@ -299,5 +299,11 @@
   "sessionShareFullLink": "分享完整链接",
   "sessionCopySafeIdentity": "复制名称 / sid",
   "sessionShareConfirm": "分享",
-  "viewerPinchZoomTooltip": "手势缩放"
+  "viewerPinchZoomTooltip": "手势缩放",
+  "greetingMorning": "早上好",
+  "greetingNoon": "中午好",
+  "greetingAfternoon": "下午好",
+  "greetingEvening": "晚上好",
+  "greetingLateNight": "夜深了，慢慢来",
+  "chatWorkingFor": "已运行 {duration}"
 }

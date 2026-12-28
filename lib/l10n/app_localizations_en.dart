@@ -1049,4 +1049,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewerPinchZoomTooltip => 'Pinch to zoom';
+
+  @override
+  String get greetingMorning => 'Good morning';
+
+  @override
+  String get greetingNoon => 'Good day';
+
+  @override
+  String get greetingAfternoon => 'Good afternoon';
+
+  @override
+  String get greetingEvening => 'Good evening';
+
+  @override
+  String get greetingLateNight => 'It\'s late, take it easy';
+
+  @override
+  String chatWorkingFor(Object duration) {
+    return 'Working for $duration';
+  }
 }
