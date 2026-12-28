@@ -43,6 +43,20 @@ class MessageStore {
     }
   }
 
+  /// Prepends older history messages (web `conversationRowsRangeV4` /
+  /// `historyFirst`), deduplicating by messageId while preserving order.
+  void prependOlderMessages(List<ChatMessage> older) {
+    for (final msg in older) {
+      if (msg.isEmpty) continue;
+      if (msg.messageId.isNotEmpty && _byId.containsKey(msg.messageId)) {
+        continue;
+      }
+      final b = _MsgBuilder.fromMessage(msg);
+      _messages.insert(0, b);
+      if (msg.messageId.isNotEmpty) _byId[msg.messageId] = b;
+    }
+  }
+
   /// Optimistic local user message while sendPrompt is in flight.
   void appendUserMessage(String text, {String? messageId}) {
     final trimmed = text.trim();

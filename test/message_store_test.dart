@@ -135,4 +135,29 @@ void main() {
       expect(text.text, 'Start end');
     });
   });
+  test('prependOlderMessages adds earlier history without duplicates', () {
+    final store = MessageStore();
+    store.applySnapshot({
+      'messages': [
+        {
+          'info': {'messageId': 'm2', 'role': 'assistant'},
+          'parts': [{'type': 'text', 'text': 'Newer'}],
+        },
+      ],
+    });
+    store.prependOlderMessages([
+      ChatMessage(
+        messageId: 'm1',
+        role: ChatRole.user,
+        parts: [TextPart('Older')],
+      ),
+      ChatMessage(
+        messageId: 'm2',
+        role: ChatRole.assistant,
+        parts: [TextPart('Duplicate')],
+      ),
+    ]);
+    expect(store.messages.map((m) => m.messageId).toList(), ['m1', 'm2']);
+    expect(store.messages.first.parts.whereType<TextPart>().single.text, 'Older');
+  });
 }

@@ -25,6 +25,8 @@ class ChatState extends Equatable {
     this.messages = const [],
     this.isTaskRunning = false,
     this.pendingInteractions = const [],
+    this.hasMoreHistory = true,
+    this.isLoadingEarlier = false,
     this.error,
   });
 
@@ -32,6 +34,8 @@ class ChatState extends Equatable {
   final List<ChatMessage> messages;
   final bool isTaskRunning;
   final List<PendingInteraction> pendingInteractions;
+  final bool hasMoreHistory;
+  final bool isLoadingEarlier;
   final String? error;
 
   ChatState copyWith({
@@ -39,6 +43,8 @@ class ChatState extends Equatable {
     List<ChatMessage>? messages,
     bool? isTaskRunning,
     List<PendingInteraction>? pendingInteractions,
+    bool? hasMoreHistory,
+    bool? isLoadingEarlier,
     Object? error = _sentinel,
   }) {
     return ChatState(
@@ -47,13 +53,22 @@ class ChatState extends Equatable {
       isTaskRunning: isTaskRunning ?? this.isTaskRunning,
       pendingInteractions:
           pendingInteractions ?? this.pendingInteractions,
+      hasMoreHistory: hasMoreHistory ?? this.hasMoreHistory,
+      isLoadingEarlier: isLoadingEarlier ?? this.isLoadingEarlier,
       error: error == _sentinel ? this.error : error as String?,
     );
   }
 
   @override
-  List<Object?> get props =>
-      [status, messages, isTaskRunning, pendingInteractions, error];
+  List<Object?> get props => [
+        status,
+        messages,
+        isTaskRunning,
+        pendingInteractions,
+        hasMoreHistory,
+        isLoadingEarlier,
+        error,
+      ];
 }
 
 const Object _sentinel = Object();
@@ -365,6 +380,73 @@ class ChatCubit extends Cubit<ChatState> {
   static String _describeError(Object e) => e is TimeoutException
       ? 'Timed out waiting for the desktop'
       : e.toString();
+
+  bool _hasMoreHistory = true;
+  bool _loadingEarlier = false;
+  String? _oldestRowId;
+
+  bool get hasMoreHistory => _hasMoreHistory;
+  bool get isLoadingEarlier => _loadingEarlier;
+
+  /// Loads an earlier page of messages (web `conversationRowsRangeV4`).
+  ///
+  /// Falls back to `zcode-session.readSession` when the desktop does not
+  /// expose the V4 rows-range method. Repeated calls with no new rows stop
+  /// the pagination gracefully.
+  Future<bool> loadEarlierMessages() async {
+    final bridge = _bridge;
+    if (bridge == null || _loadingEarlier || !_hasMoreHistory) return false;
+    _loadingEarlier = true;
+    if (!isClosed) emit(state.copyWith(isLoadingEarlier: true));
+    try {
+      final arg = <String, dynamic>{
+        'workspacePath': task.workspacePath,
+        'sessionId': task.taskId,
+        'limit': 60,
+        if (_oldestRowId != null) 'beforeRowId': _oldestRowId,
+      };
+      Object? raw;
+      try {
+        raw = await bridge.call(
+          RpcChannels.agent,
+          'conversationRowsRangeV4',
+          arg,
+        ).timeout(_rpcTimeout);
+      } catch (_) {
+        raw = await _readSession(bridge);
+      }
+      final map = asStringKeyedMap(raw);
+      final rows = (map?['rows'] ?? map?['messages'] ?? raw) as List<dynamic>?;
+      if (rows == null || rows.isEmpty) {
+        _hasMoreHistory = false;
+        if (!isClosed) emit(state.copyWith(hasMoreHistory: false));
+        return false;
+      }
+      final before = _store.messages.length;
+      final older = parseSnapshotMessages({'messages': rows});
+      _store.prependOlderMessages(older);
+      final after = _store.messages.length;
+      final firstRow = asStringKeyedMap(rows.first);
+      final firstRowId = firstRow?['rowId']?.toString();
+      if (firstRowId != null && firstRowId != _oldestRowId) {
+        _oldestRowId = firstRowId;
+      }
+      if (after == before) _hasMoreHistory = false;
+      if (!isClosed) {
+        emit(state.copyWith(hasMoreHistory: _hasMoreHistory));
+      } else {
+        _emitNow();
+      }
+      return after > before;
+    } catch (_) {
+      _hasMoreHistory = false;
+      if (!isClosed) emit(state.copyWith(hasMoreHistory: false));
+      return false;
+    } finally {
+      _loadingEarlier = false;
+      if (!isClosed) emit(state.copyWith(isLoadingEarlier: false));
+    }
+  }
 
   /// Sets the follow-up delivery mode (`queue` / `guide`) (web
   /// `setFollowupMode`).

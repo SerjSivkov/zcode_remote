@@ -1056,6 +1056,8 @@ class _Body extends StatelessWidget {
     required this.workspaces,
     this.workspaceIdentity,
     this.onEditUserMessage,
+    this.hasMoreHistory = true,
+    this.isLoadingEarlier = false,
   });
 
   final ChatState state;
@@ -1064,6 +1066,8 @@ class _Body extends StatelessWidget {
   final List<RemoteWorkspace> workspaces;
   final String? workspaceIdentity;
   final Future<void> Function(String text)? onEditUserMessage;
+  final bool hasMoreHistory;
+  final bool isLoadingEarlier;
 
   @override
   Widget build(BuildContext context) {
@@ -1106,6 +1110,8 @@ class _Body extends StatelessWidget {
           workspaces: workspaces,
           workspaceIdentity: workspaceIdentity,
           onEditUserMessage: onEditUserMessage,
+          hasMoreHistory: state.hasMoreHistory,
+          isLoadingEarlier: state.isLoadingEarlier,
         );
     }
   }
@@ -1193,6 +1199,8 @@ class _MessageList extends StatefulWidget {
     required this.workspaces,
     this.workspaceIdentity,
     this.onEditUserMessage,
+    this.hasMoreHistory = true,
+    this.isLoadingEarlier = false,
   });
 
   final List<ChatMessage> messages;
@@ -1202,6 +1210,8 @@ class _MessageList extends StatefulWidget {
   final List<RemoteWorkspace> workspaces;
   final String? workspaceIdentity;
   final Future<void> Function(String text)? onEditUserMessage;
+  final bool hasMoreHistory;
+  final bool isLoadingEarlier;
 
   @override
   State<_MessageList> createState() => _MessageListState();
@@ -1319,9 +1329,14 @@ class _MessageListState extends State<_MessageList> {
                   child: ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: maxWidth),
                     child: TextButton(
-                      onPressed: () {},
+                      onPressed: widget.hasMoreHistory &&
+                              !widget.isLoadingEarlier
+                          ? () => context.read<ChatCubit>().loadEarlierMessages()
+                          : null,
                       child: Text(
-                        l10n.loadEarlierMessages,
+                        widget.isLoadingEarlier
+                            ? '…'
+                            : l10n.loadEarlierMessages,
                         style: TextStyle(
                           fontSize: 13,
                           color: colors.foregroundSubtle,
