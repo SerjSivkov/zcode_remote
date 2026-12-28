@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import 'relay_health_check.dart';
+
 import 'models/remote_task.dart';
 import 'relay_backoff.dart';
 import 'relay_requests.dart';
@@ -71,6 +73,7 @@ class RelayClient {
     required this.deviceMid,
     required this.appVersion,
     this.config = const RelayClientConfig(),
+    this.healthCheck,
     double Function()? random,
   })  : _backoff = RelayBackoff(
           initialMs: config.backoffInitialMs,
@@ -121,6 +124,10 @@ class RelayClient {
   final String appVersion;
 
   final RelayClientConfig config;
+
+  /// Optional pre-connect reachability probe; when it fails the client goes
+  /// straight to `failed` with «no network» instead of hanging on `connecting`.
+  final Future<bool> Function(String host)? healthCheck;
   final RelayBackoff _backoff;
   late final RelayHeartbeat _heartbeat;
   late final RelayRequestRegistry _requests;
@@ -291,6 +298,24 @@ class RelayClient {
     _intentionallyClosed = false;
     _cancelReconnect();
     _backoff.reset();
+    final probe = healthCheck;
+    if (probe != null) {
+      _setState(RelayState.connecting);
+      probe(host).then((reachable) {
+        if (_disposed || _intentionallyClosed) return;
+        if (!reachable) {
+          _errorController.add('no-network: Relay host $host is unreachable');
+          _enterFailed('no-network', 'No network connection to $host');
+          return;
+        }
+        _connectSocket();
+      }).catchError((Object _) {
+        if (_disposed || _intentionallyClosed) return;
+        _errorController.add('no-network: Relay host $host is unreachable');
+        _enterFailed('no-network', 'No network connection to $host');
+      });
+      return;
+    }
     _connectSocket();
   }
 

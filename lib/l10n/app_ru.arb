@@ -305,5 +305,6 @@
   "greetingAfternoon": "Хорошего дня",
   "greetingEvening": "Добрый вечер",
   "greetingLateNight": "Уже поздно — не торопись",
-  "chatWorkingFor": "Работает {duration}"
+  "chatWorkingFor": "Работает {duration}",
+  "relayNoNetwork": "Нет сети для подключения к relay"
 }

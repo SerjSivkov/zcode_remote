@@ -1069,4 +1069,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatWorkingFor(Object duration) {
     return 'Working for $duration';
   }
+
+  @override
+  String get relayNoNetwork => 'No network connection to the relay';
 }

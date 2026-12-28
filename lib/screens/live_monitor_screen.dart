@@ -8,6 +8,7 @@ import '../data/snapshot_cache.dart';
 import '../main.dart' show routeObserver;
 import '../models/zcode_session.dart';
 import '../relay/live_monitor_cubit.dart';
+import '../relay/relay_health_check.dart';
 import '../relay/models/remote_task.dart';
 import '../relay/relay_client.dart';
 import '../theme/zai_colors.dart';

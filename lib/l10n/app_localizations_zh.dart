@@ -1047,4 +1047,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String chatWorkingFor(Object duration) {
     return '已运行 $duration';
   }
+
+  @override
+  String get relayNoNetwork => '无法连接到中继服务器（无网络）';
 }

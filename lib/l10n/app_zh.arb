@@ -305,5 +305,6 @@
   "greetingAfternoon": "下午好",
   "greetingEvening": "晚上好",
   "greetingLateNight": "夜深了，慢慢来",
-  "chatWorkingFor": "已运行 {duration}"
+  "chatWorkingFor": "已运行 {duration}",
+  "relayNoNetwork": "无法连接到中继服务器（无网络）"
 }

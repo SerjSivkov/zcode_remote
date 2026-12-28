@@ -1091,4 +1091,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String chatWorkingFor(Object duration) {
     return 'Работает $duration';
   }
+
+  @override
+  String get relayNoNetwork => 'Нет сети для подключения к relay';
 }

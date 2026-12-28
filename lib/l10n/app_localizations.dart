@@ -1935,6 +1935,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Working for {duration}'**
   String chatWorkingFor(Object duration);
+
+  /// No description provided for @relayNoNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No network connection to the relay'**
+  String get relayNoNetwork;
 }
 
 class _AppLocalizationsDelegate
