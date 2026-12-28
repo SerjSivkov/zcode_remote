@@ -275,5 +275,8 @@
   "chatGoalResume": "恢复目标",
   "chatWorkflowRun": "工作流运行",
   "chatStatusCardFailed": "无法更新活动状态",
-  "chatUsageTooltip": "任务用量"
+  "chatUsageTooltip": "任务用量",
+  "chatAddAttachment": "添加附件",
+  "chatAttachmentTooLarge": "文件超过 20 MiB",
+  "chatAttachmentUploadFailed": "附件上传失败"
 }

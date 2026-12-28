@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -23,6 +25,9 @@ class ChatComposer extends StatelessWidget {
     required this.onChanged,
     required this.onSend,
     this.onStop,
+    this.onPickAttachment,
+    this.attachments = const [],
+    this.onRemoveAttachment,
     this.isTaskRunning = false,
     required this.onInsertToken,
     required this.onModeChanged,
@@ -46,6 +51,10 @@ class ChatComposer extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback onSend;
   final VoidCallback? onStop;
+  final Future<void> Function(String path, String name, String mime)?
+      onPickAttachment;
+  final List<String> attachments;
+  final ValueChanged<int>? onRemoveAttachment;
   final bool isTaskRunning;
   final ValueChanged<String> onInsertToken;
   final ValueChanged<AgentMode> onModeChanged;
@@ -75,7 +84,29 @@ class ChatComposer extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (header != null) header!,
+              ?header,
+              if (attachments.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (var i = 0; i < attachments.length; i++)
+                        InputChip(
+                          label: Text(
+                            attachments[i],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12),
+                          ),
+                          onDeleted: onRemoveAttachment == null
+                              ? null
+                              : () => onRemoveAttachment!(i),
+                        ),
+                    ],
+                  ),
+                ),
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: colors.input,
@@ -124,6 +155,7 @@ class ChatComposer extends StatelessWidget {
                         canSend: canSend,
                         isTaskRunning: isTaskRunning,
                         onStop: onStop,
+                        onPickAttachment: onPickAttachment,
                         mode: mode,
                         thoughtLevel: thoughtLevel,
                         model: model,
@@ -155,6 +187,7 @@ class _ComposerToolbar extends StatelessWidget {
     required this.canSend,
     required this.isTaskRunning,
     this.onStop,
+    this.onPickAttachment,
     required this.mode,
     required this.thoughtLevel,
     required this.model,
@@ -173,6 +206,8 @@ class _ComposerToolbar extends StatelessWidget {
   final bool canSend;
   final bool isTaskRunning;
   final VoidCallback? onStop;
+  final Future<void> Function(String path, String name, String mime)?
+      onPickAttachment;
   final AgentMode mode;
   final ThoughtLevel thoughtLevel;
   final ModelSelection? model;
@@ -197,6 +232,7 @@ class _ComposerToolbar extends StatelessWidget {
               _AddContextButton(
                 enabled: !sending,
                 onInsertToken: onInsertToken,
+                onPickAttachment: onPickAttachment,
               ),
               Flexible(
                 child: _ModeButton(
@@ -248,10 +284,13 @@ class _AddContextButton extends StatelessWidget {
   const _AddContextButton({
     required this.enabled,
     required this.onInsertToken,
+    this.onPickAttachment,
   });
 
   final bool enabled;
   final ValueChanged<String> onInsertToken;
+  final Future<void> Function(String path, String name, String mime)?
+      onPickAttachment;
 
   @override
   Widget build(BuildContext context) {
@@ -276,6 +315,8 @@ class _AddContextButton extends StatelessWidget {
             onInsertToken('#');
           case _ContextAction.command:
             onInsertToken('/');
+          case _ContextAction.attachment:
+            if (onPickAttachment != null) _pickFile(context, onPickAttachment!);
         }
       },
       itemBuilder: (context) => [
@@ -297,6 +338,13 @@ class _AddContextButton extends StatelessWidget {
           icon: Icons.terminal_rounded,
           label: l10n.insertSlashCommand,
         ),
+        if (onPickAttachment != null)
+          _contextItem(
+            context,
+            value: _ContextAction.attachment,
+            icon: Icons.attach_file_rounded,
+            label: l10n.chatAddAttachment,
+          ),
       ],
       child: SizedBox(
         width: 28,
@@ -336,7 +384,72 @@ class _AddContextButton extends StatelessWidget {
   }
 }
 
-enum _ContextAction { mention, session, command }
+enum _ContextAction { mention, session, command, attachment }
+
+Future<void> _pickFile(
+  BuildContext context,
+  Future<void> Function(String path, String name, String mime) onPick,
+) async {
+  final picker = await showDialog<_PickedAttachment>(
+    context: context,
+    builder: (dialogContext) => _AttachmentPathDialog(),
+  );
+  if (picker != null) {
+    await onPick(picker.path, picker.name, picker.mime);
+  }
+}
+
+class _PickedAttachment {
+  const _PickedAttachment(this.path, this.name, this.mime);
+  final String path;
+  final String name;
+  final String mime;
+}
+
+class _AttachmentPathDialog extends StatefulWidget {
+  const _AttachmentPathDialog();
+
+  @override
+  State<_AttachmentPathDialog> createState() => _AttachmentPathDialogState();
+}
+
+class _AttachmentPathDialogState extends State<_AttachmentPathDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.chatAddAttachment),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(hintText: '/path/to/file'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(
+          onPressed: () {
+            final path = _controller.text.trim();
+            if (path.isEmpty) return;
+            final name = path.split(Platform.pathSeparator).last;
+            Navigator.of(context).pop(_PickedAttachment(path, name, 'application/octet-stream'));
+          },
+          child: Text(l10n.save),
+        ),
+      ],
+    );
+  }
+}
 
 class _ModeButton extends StatelessWidget {
   const _ModeButton({

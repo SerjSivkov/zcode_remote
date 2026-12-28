@@ -275,5 +275,8 @@
   "chatGoalResume": "Продолжить цель",
   "chatWorkflowRun": "Запуск workflow",
   "chatStatusCardFailed": "Не удалось обновить активность",
-  "chatUsageTooltip": "Расход задачи"
+  "chatUsageTooltip": "Расход задачи",
+  "chatAddAttachment": "Прикрепить файл",
+  "chatAttachmentTooLarge": "Файл больше 20 МиБ",
+  "chatAttachmentUploadFailed": "Не удалось загрузить вложение"
 }

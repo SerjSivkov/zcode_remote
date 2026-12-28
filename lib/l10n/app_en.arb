@@ -441,5 +441,8 @@
   "chatGoalResume": "Resume goal",
   "chatWorkflowRun": "Workflow run",
   "chatStatusCardFailed": "Could not update activity",
-  "chatUsageTooltip": "Task usage"
+  "chatUsageTooltip": "Task usage",
+  "chatAddAttachment": "Attach file",
+  "chatAttachmentTooLarge": "File is larger than 20 MiB",
+  "chatAttachmentUploadFailed": "Attachment upload failed"
 }

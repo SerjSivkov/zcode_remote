@@ -599,6 +599,8 @@ class ChatCubit extends Cubit<ChatState> {
     return accepted;
   }
 
+  RpcBridge? get bridgeForAttachments => _bridge;
+
   /// Wraps [RpcBridge.call] with [_interactiveCallTimeout] so a silent
   /// relay surfaces an error instead of hanging the calling screen.
   RpcBridgeCall _timedCall(RpcBridge bridge) =>

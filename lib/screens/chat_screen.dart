@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
+import '../relay/attachment_upload.dart';
 import '../relay/chat_cubit.dart';
 import '../relay/model_provider_catalog.dart';
 import '../relay/git_service.dart';
@@ -83,6 +85,8 @@ class _ChatViewState extends State<_ChatView> {
   final _composerFocus = FocusNode();
   bool _sending = false;
   bool _stopping = false;
+  final List<String> _attachmentNames = [];
+  final List<String> _attachmentRefs = [];
   bool _respondingToInteraction = false;
   String? _composerError;
 
@@ -230,6 +234,47 @@ class _ChatViewState extends State<_ChatView> {
       });
       // Roll back optimistic message on failure.
       context.read<ChatCubit>().refresh();
+    }
+  }
+
+  Future<void> _pickAttachment(
+    String path,
+    String name,
+    String mime,
+  ) async {
+    final file = File(path);
+    if (!file.existsSync()) {
+      _showBranchError('File not found: $path');
+      return;
+    }
+    final bytes = await file.readAsBytes();
+    if (bytes.length > attachmentMaxBytes) {
+      _showBranchError(AppLocalizations.of(context).chatAttachmentTooLarge);
+      return;
+    }
+    final cubit = context.read<ChatCubit>();
+    final bridge = cubit.bridgeForAttachments;
+    if (bridge == null) {
+      _showBranchError(AppLocalizations.of(context).chatBridgeNotReady);
+      return;
+    }
+    try {
+      final ref = await AttachmentUploadService(
+        bridge: bridge,
+        workspacePath: _workspacePath,
+        workspaceIdentity: widget.workspaceIdentity,
+        sessionId: widget.task.taskId,
+      ).upload(bytes: bytes, fileName: name, mime: mime);
+      if (!mounted) return;
+      setState(() {
+        _attachmentNames.add(name);
+        _attachmentRefs.add(ref.ref);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      _showBranchError(
+        '${AppLocalizations.of(context).chatAttachmentUploadFailed}: $e',
+      );
     }
   }
 
@@ -782,6 +827,12 @@ class _ChatViewState extends State<_ChatView> {
                                   sending: _sending || _stopping,
                                   isTaskRunning: state.isTaskRunning,
                                   onStop: _stopGeneration,
+                                  onPickAttachment: _pickAttachment,
+                                  attachments: _attachmentNames,
+                                  onRemoveAttachment: (index) => setState(() {
+                                    _attachmentNames.removeAt(index);
+                                    _attachmentRefs.removeAt(index);
+                                  }),
                                   canSend: canSend &&
                                       state.pendingInteractions.isEmpty,
                                   placeholder: l10n.chatPlaceholderFollowUp,

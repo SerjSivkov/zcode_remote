@@ -953,4 +953,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatUsageTooltip => '任务用量';
+
+  @override
+  String get chatAddAttachment => '添加附件';
+
+  @override
+  String get chatAttachmentTooLarge => '文件超过 20 MiB';
+
+  @override
+  String get chatAttachmentUploadFailed => '附件上传失败';
 }

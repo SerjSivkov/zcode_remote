@@ -996,4 +996,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatUsageTooltip => 'Расход задачи';
+
+  @override
+  String get chatAddAttachment => 'Прикрепить файл';
+
+  @override
+  String get chatAttachmentTooLarge => 'Файл больше 20 МиБ';
+
+  @override
+  String get chatAttachmentUploadFailed => 'Не удалось загрузить вложение';
 }

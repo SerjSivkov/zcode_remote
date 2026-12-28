@@ -974,4 +974,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatUsageTooltip => 'Task usage';
+
+  @override
+  String get chatAddAttachment => 'Attach file';
+
+  @override
+  String get chatAttachmentTooLarge => 'File is larger than 20 MiB';
+
+  @override
+  String get chatAttachmentUploadFailed => 'Attachment upload failed';
 }

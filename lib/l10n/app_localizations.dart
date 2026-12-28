@@ -1755,6 +1755,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Task usage'**
   String get chatUsageTooltip;
+
+  /// No description provided for @chatAddAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach file'**
+  String get chatAddAttachment;
+
+  /// No description provided for @chatAttachmentTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'File is larger than 20 MiB'**
+  String get chatAttachmentTooLarge;
+
+  /// No description provided for @chatAttachmentUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment upload failed'**
+  String get chatAttachmentUploadFailed;
 }
 
 class _AppLocalizationsDelegate
