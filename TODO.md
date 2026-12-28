@@ -1,12 +1,14 @@
 # TODO — zcode_remote
 
-Идеи по улучшению. Сгруппировано по приоритету. Отмечай `[x]` по мере
-реализации.
+Открытые задачи и идеи по улучшению. Сгруппировано по приоритету.
+Выполненные пункты удаляются после реализации; история — в `git log` и
+[CHANGELOG.md](CHANGELOG.md).
 
 **Релиз 1.1.0** — тема/локализация, Live organize, новый чат, follow-up,
 боковая панель git, панель действий ассистента, проекция истории, фиксы
 модели композера и служебных сообщений. См. [CHANGELOG.md](CHANGELOG.md);
-план актуализации под v4.2.1 — [PLAN_V4.md](PLAN_V4.md).
+планы актуализации — [PLAN_V4.md](PLAN_V4.md),
+[PLAN_WEB_FEATURES.md](PLAN_WEB_FEATURES.md).
 
 ## Легенда статуса протокола
 - ✅ Реализовано и проверено вживую
@@ -156,3 +158,128 @@
 - [ ] Динамические цвета Material You (поверх zai-палитры).
 - [ ] Поддержка accessibility: семантика, labels, контраст, масштабирование.
 - [ ] Настраиваемый размер шрифта в чате.
+
+## Улучшения по анализу мобильного веб-клиента v4.2.1
+
+Источник: `/remote/v4?app_version=4.2.1&sid=…&mid=…&name=…` в мобильном
+viewport (бандл `/remote/v4/4.2.1/`, мобильная оболочка `b2n`, репортёры
+`jUt` / `RDr`, композер `Een` / `Uyn`). Ниже — расхождения между тем, как
+веб ведёт себя на телефоне, и текущим нативным приложением.
+
+### Приоритет 1 — мобильный UX и навигация
+
+- [ ] **Мобильная оболочка «home ↔ chat» с историей Back**: в вебе
+      `b2n` держит два экрана (`data-mobile-page=home|chat`), upper bar 44 px
+      с кнопкой «назад домой», `window.history.pushState({zcodeMobilePage:'chat'})`
+      и обработкой `popstate`: системный Back с чата возвращает к списку задач,
+      а не закрывает приложение. В нативном `ChatScreen` — отдельный route,
+      Back всегда выходит из чата; нет «возврата к Live с сохранением скролла».
+- [ ] **Отложенный фокус композера на мобильном**: веб `npn` при
+      `isMobileViewport` возвращает `skip` (не вызывает `focus()` авто-матом),
+      чтобы не всплывала клавиатура при открытии чата. Проверить/зафиксировать
+      поведение `ChatComposer` (сейчас `autofocus` нет, но при refactoring легко
+      сломать) и добавить regain-фокус только по явному тапу.
+- [ ] **Оверлей боковой панели как полноэкранный слой с `inert`**: в вебе
+      при открытом side pane основной чат получает `inert` + `aria-hidden`,
+      панель — `w-[min(88vw,28rem)]`, backdrop с blur и анимацией 200 ms.
+      В нативном `ChatSidePane` — drawer 88% / max 448 без блокировки
+      фокуса/вводов под ним; на узких экранах возможны касания сквозь оверлей.
+- [ ] **Скелетон переключения workspace / задачи**: веб показывает
+      «переход» overlay (`z-40`, `backdrop-blur`, спиннер, `aria-busy`) пока
+      `switchWorkspace` пересобирает bridge. В нативном при тапе по задаче
+      из другого воркспейса загрузка идёт без индикатора переключения.
+- [ ] **Приветствие пустого чата по времени суток** (веб `chat.empty.greeting.*`:
+      morning / noon / afternoon / evening / lateNight, «It's late, take it easy»).
+      У нас статичный `_EmptyHero`; локализовать по en/ru/zh.
+- [ ] **Мобильный компактный режим шапки**: веб в `compactForRemoteControl`
+      скрывает «Open with» / лишние действия, ограничивает ширину заголовка
+      (`titleMaxWidth`), сворачивает branch picker. Проверить 320–360 px
+      (`_ChatWorkspaceHeader` + `ComposerContextBar` + `ChatTaskMenu`) на
+      переполнение.
+
+### Приоритет 2 — синхронизация состояния просмотра с десктопом
+
+- [ ] **`mobile-task-view-request` → `mobile-task-view-update`**: веб отвечает
+      на запрос десктопа `{epoch, seq, bridgeSessionId, bridgeGeneration, view}`
+      и при `suspend` / `pagehide` / `freeze` отправляет `view: null`.
+      Сейчас `RelayClient` игнорирует `mobile-task-view-request`, а
+      `mobile-view-state-update` шлётся только при открытии bridge и follow-up.
+      Нужно: хранить `{epoch, seq, view}`, отвечать по запросу, слать
+      `mobile-task-view-update` при смене чата/задачи и при уходе в фон.
+- [ ] **Расширить `deviceInfo` в `mobile-view-state-update`** до веб-схемы
+      `fDr`: `platform`, `version`, `name`, `viewport{width,height,devicePixelRatio}`,
+      `screen`, `language`, `languages`, `timezone`, `online`, `updatedAt`.
+      Сейчас шлётся минимальный `{platform,version,name}` — десктоп не знает
+      мобильный viewport и не адаптирует подсказки.
+- [ ] **Отправка `mobile-diagnostic`** (события socket/state/pair-status/failure
+      с `visibilityState`, `online`, `hiddenDurationMs`) — в вебе это основной
+      канал диагностики десктопом состояния телефона; у нас логируются только
+      локальные ошибки.
+- [ ] **Пауза heartbeat/refresh в фоне + resume при возврате**: веб слушает
+      `visibilitychange` / `freeze` / `resume` / `pagehide` / `pageshow` и
+      вызывает `suspend()` / `recoverConnection()`. В нативном
+      `RelayClient` продолжает слать `pair_status_query` и
+      `workspace-list-request` каждые 5 с в фоне (см. также пункт про
+      RouteAware в Live).
+
+### Приоритет 3 — композер и очереди сообщений (веб-парность)
+
+- [ ] **UI очереди сообщений (`followupMode`)**: веб при `followupMode=queue`
+      показывает кнопку «Enqueue» и панель confirmation
+      (`clearQueueAndSend` / `keepQueueAndSend`), а также «Run now» для
+      элементов очереди. У нас `setFollowupMode` реализован в протоколе,
+      но в композере нет переключателя и отображения очереди.
+- [ ] **UI редактирования элемента очереди (`editQueueItem`)**: веб умеет
+      редактировать и очередь, и последний user query; у нас реализован только
+      `editUserQuery` для последнего сообщения.
+- [ ] **Режимы ввода с клавиатуры/модификаторов**: веб `Een` даёт
+      `Ctrl/Cmd+Enter` для enqueue/startNow в зависимости от `followupMode`.
+      На телефоне заменить на явную кнопку-переключатель «В очередь /
+      Отправить сейчас» в панели композера.
+- [ ] **Полноценное превью вложений + выбор файла через системный picker**:
+      веб поддерживает `attachmentReadV4` / `attachmentPreviewSourceV4` и
+      превью медиа; у нас загрузка идёт по введённому пути, нет выбора файла
+      и нет превью миниатюр/размера/прогресса загрузки.
+- [ ] **Индикатор `usage` прямо в композере** (веб передаёт `usage`
+      в `ConversationComposer` — токены/контекст видны до отправки).
+      У нас `TaskUsage` показывается в чипе поверх чата и скрывается при
+      скролле.
+
+### Приоритет 4 — живой чат и медиа
+
+- [ ] **Полноэкранный оверлей blocking-взаимодействий**: веб для
+      `userInput` / `elicitation` показывает модальный dialog
+      (`fixed inset-0 z-[100]`, `IQn`), а для permission — карточку с
+      нумерацией вариантов, горячими клавишами и description к каждому
+      варианту. У нас `PendingInteractionBanner` — компактная inline-карточка
+      без описаний опций и без отдельного полноэкранного режима.
+- [ ] **Авто-пауза auto-resolution при первом действии** (`snoozeInteractionAutoResolution`
+      в вебе вызывается при первом взаимодействии с AskUserQuestion /
+      ExitPlanMode, чтобы таймер не закрыл запрос). У нас вызывается только
+      по явной кнопке «Позже».
+- [ ] **Todos / Steps в ленте чата** (`messageStreamShowTodos`,
+      `AgentEventType` / `ProjectedType` из `rpc_dictionary.dart` объявлены,
+      но не рендерятся): веб показывает прогресс шагов и плана, у нас —
+      только text/reasoning/tool.
+- [ ] **Индикатор «Working for N» и таймер хода** в шапке turn
+      (`chat.history.workingFor`): у нас есть `formatWorkDuration`, но в
+      чате при running показывается только «Agent is working…».
+- [ ] **Виртуализация длинных сообщений и tool-выводов** (веб
+      `subscriberBufferMaxOps` / `rowsRangeMaxLimit`, у нас `_maxDiffLines=600`
+      и полный `ListView.builder` по turn-ам).
+- [ ] **Переключение темы и языка из чата** (веб на мобильном имеет
+      быстрый доступ к настройкам из оболочки; у нас только на экране сессий).
+
+### Приоритет 5 — надёжность и диагностика
+
+- [ ] **Bridge rebuild retry ladder при деградации** (`RelayBackoff.bridgeRebuildDelay`
+      `[1s, 2s, 5s]` уже реализован, но не подключён к `ChatCubit`):
+      веб при `onDegraded` пересобирает bridge с recoveryId и лимитом
+      попыток, а не просто показывает ошибку.
+- [ ] **Переподключение при смене сети (Wi-Fi ↔ LTE)** с сохранением
+      `terminalClientSessionId` и `recoveryId`, без сброса подписки чата.
+- [ ] **Файловая диагностика relay/bridge** (уровень `traceRelayMessages`
+      в вебе): экспорт лога из меню About для репортов.
+- [ ] **ONBOARDING: подсказка «обновить токен» при `session-expired` /
+      `session-conflict`** — веб показывает отдельные экраны с понятными
+      шагами (`UDr` в бандле), у нас общий `relayConnectionLost` + text.
