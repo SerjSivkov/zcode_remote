@@ -15,22 +15,27 @@ import 'dart:typed_data';
 ///    acknowledges the logical message with `rpc-frame-ack`
 ///    (`ackMessageSeq`).
 ///
-/// Reconstructed from the official web client bundle (`/remote/v4`,
-/// `src-wmk2orCZ.js`: encoder `uh`, assembler `hh`, schemas `Xm`/`Zm`).
+/// Reconstructed from the official web client bundle (`/remote/v4/4.2.1`):
+/// constants `Wg`, identity schema `Jg`, frame schema `Zg`, ack schema `Qg`,
+/// encoder `d_`, assembler `g_`, CRC-32 `_r` / `Bg`, canonical base64 `Xg`/`Hg`/`Ug`.
 
-/// Physical frame envelope limit (web `Y.maxPhysicalFrameBytes`).
+/// Largest safe JS integer (`2**53 - 1`); all seq / generation fields are
+/// validated against it so Dart and the web client agree on valid envelopes.
+const int rpcMaxSafeInt = 9007199254740991;
+
+/// Physical frame envelope limit (web `Wg.maxPhysicalFrameBytes`).
 const rpcMaxPhysicalFrameBytes = 1024 * 1024;
 
-/// Logical message size limit (web `Y.maxMessageBytes`).
+/// Logical message size limit (web `Wg.maxMessageBytes`).
 const rpcMaxMessageBytes = 16 * 1024 * 1024;
 
-/// Fragment count limit (web `Y.maxFragments`).
+/// Fragment count limit (web `Wg.maxFragments`).
 const rpcMaxFragments = 64;
 
-/// Inbound assembly timeout (web `Y.assemblyTimeoutMs`).
+/// Inbound assembly timeout (web `Wg.assemblyTimeoutMs`).
 const rpcAssemblyTimeoutMs = 30000;
 
-/// Identity id length limit (web `Y.transportIdMaxChars`).
+/// Identity id length limit (web `Wg.transportIdMaxChars`).
 const rpcTransportIdMaxChars = 256;
 
 final _idPattern = RegExp(r'^[A-Za-z0-9._~-]+$');
@@ -49,7 +54,7 @@ class RpcFrameEncodingError implements Exception {
 /// Bridge identity echoed by the relay in `workspace-bridge-ready`.
 ///
 /// Every `rpc-frame` / `rpc-frame-ack` in both directions must carry exactly
-/// these fields (web `g0t`/`fh` identity match).
+/// these fields (web `f_`/`p_` identity match).
 class BridgeIdentity {
   const BridgeIdentity({
     required this.bridgeSessionId,
@@ -68,7 +73,7 @@ class BridgeIdentity {
       return false;
     }
     if (bridgeGeneration != null &&
-        (bridgeGeneration! < 0 || bridgeGeneration! > 9007199254740991)) {
+        (bridgeGeneration! < 0 || bridgeGeneration! > rpcMaxSafeInt)) {
       return false;
     }
     final recovery = recoveryId;
@@ -87,14 +92,14 @@ class BridgeIdentity {
         if (recoveryId != null) 'recoveryId': recoveryId,
       };
 
-  /// Exact field match against a payload (web `g0t`: undefined === undefined).
+  /// Exact field match against a payload (web `f_`: undefined === undefined).
   bool matchesPayload(Map<String, dynamic> payload) =>
       payload['bridgeSessionId'] == bridgeSessionId &&
       payload['bridgeGeneration'] == bridgeGeneration &&
       payload['recoveryId'] == recoveryId;
 
   /// True when the payload carries at least one identity key but not all of
-  /// them match (web `fh`).
+  /// them match (web `p_`).
   bool isForeignPayload(Map<String, dynamic> payload) {
     final hasAny = payload.containsKey('bridgeSessionId') ||
         payload.containsKey('bridgeGeneration') ||
@@ -104,7 +109,7 @@ class BridgeIdentity {
 }
 
 /// CRC-32 (ISO-HDLC, reflected 0xEDB88320) as a lowercase 8-char hex —
-/// byte-for-byte the web client's `Bm`.
+/// byte-for-byte the web client's `Bg`.
 String rpcCrc32Hex(List<int> bytes) {
   var crc = 0xFFFFFFFF;
   for (final byte in bytes) {
@@ -120,23 +125,24 @@ String rpcCrc32Hex(List<int> bytes) {
 
 /// Envelope size in bytes as measured by the web client for capacity
 /// accounting: `{type:'data', payload, client_ts, server_ts}` with both
-/// timestamps at their worst case (`2**53-1`, web `th`/`eh`).
-int rpcEnvelopeBytes(Map<String, dynamic> payload) {
-  final envelope = <String, Object?>{
-    'type': 'data',
-    'payload': payload,
-    'client_ts': 9007199254740991,
-    'server_ts': 9007199254740991,
-  };
-  return utf8.encode(jsonEncode(envelope)).length;
-}
+/// timestamps at their worst case (`2**53-1`, web `n_`/`t_`).
+int rpcEnvelopeBytes(Map<String, dynamic> payload) => utf8.encode(jsonEncode({
+      'type': 'data',
+      'payload': payload,
+      'client_ts': rpcMaxSafeInt,
+      'server_ts': rpcMaxSafeInt,
+    })).length;
 
+/// Strict canonical base64 check matching the web client's `Xg`:
+/// min 4 chars, max [rpcMaxPhysicalFrameBytes], valid padding, no whitespace,
+/// and re-encoding the decoded bytes yields the exact original string.
 bool _isCanonicalBase64(String value) {
   if (value.length < 4 || value.length > rpcMaxPhysicalFrameBytes) {
     return false;
   }
   try {
-    return base64.encode(base64.decode(value)) == value;
+    final decoded = base64.decode(value);
+    return decoded.isNotEmpty && base64.encode(decoded) == value;
   } on FormatException {
     return false;
   }
@@ -165,7 +171,7 @@ Map<String, dynamic> _framePayload({
     };
 
 /// Maximum message bytes per fragment so the worst-case envelope still fits
-/// into [rpcMaxPhysicalFrameBytes] (web `lh` binary search).
+/// into [rpcMaxPhysicalFrameBytes] (web `u_` binary search).
 int _maxChunkBytes({
   required BridgeIdentity identity,
   required int endSeq,
@@ -199,7 +205,7 @@ int _maxChunkBytes({
 }
 
 /// Encodes one IPC message body into physical `rpc-frame` payloads
-/// (web `uh`).
+/// (web `d_`).
 List<Map<String, dynamic>> encodeRpcFrames(
   Uint8List message, {
   required BridgeIdentity identity,
@@ -209,10 +215,10 @@ List<Map<String, dynamic>> encodeRpcFrames(
   if (!identity.isValid) {
     throw RpcFrameEncodingError('remote.rpcFrame.invalidIdentity');
   }
-  if (firstPhysicalSeq <= 0 || firstPhysicalSeq > 9007199254740991) {
+  if (firstPhysicalSeq <= 0 || firstPhysicalSeq > rpcMaxSafeInt) {
     throw RpcFrameEncodingError('remote.rpcFrame.invalidPhysicalSeq');
   }
-  if (messageSeq <= 0 || messageSeq > 9007199254740991) {
+  if (messageSeq <= 0 || messageSeq > rpcMaxSafeInt) {
     throw RpcFrameEncodingError('remote.rpcFrame.invalidMessageSeq');
   }
   if (message.isEmpty) {
@@ -227,6 +233,9 @@ List<Map<String, dynamic>> encodeRpcFrames(
   var chunkBytes = 0;
   for (;;) {
     final endSeq = firstPhysicalSeq + fragmentCount - 1;
+    if (endSeq > rpcMaxSafeInt) {
+      throw RpcFrameEncodingError('remote.rpcFrame.sequenceOverflow');
+    }
     chunkBytes = _maxChunkBytes(
       identity: identity,
       endSeq: endSeq,
@@ -270,7 +279,7 @@ List<Map<String, dynamic>> encodeRpcFrames(
   return frames;
 }
 
-/// Schema check for an inbound physical frame (web `Xm.safeParse`).
+/// Schema check for an inbound physical frame (web `Zg.safeParse`).
 bool isValidRpcFrame(Map<String, dynamic> payload) {
   if (payload['zcode_type'] != 'rpc-frame') return false;
   final sessionId = payload['bridgeSessionId'];
@@ -287,8 +296,10 @@ bool isValidRpcFrame(Map<String, dynamic> payload) {
   final fragmentIndex = payload['fragmentIndex'];
   final fragmentCount = payload['fragmentCount'];
   final messageBytes = payload['messageBytes'];
-  if (seq is! int || seq <= 0) return false;
-  if (messageSeq is! int || messageSeq <= 0) return false;
+  if (seq is! int || seq <= 0 || seq > rpcMaxSafeInt) return false;
+  if (messageSeq is! int || messageSeq <= 0 || messageSeq > rpcMaxSafeInt) {
+    return false;
+  }
   if (fragmentIndex is! int || fragmentIndex < 0 || fragmentIndex >= rpcMaxFragments) {
     return false;
   }
@@ -315,7 +326,7 @@ bool isValidRpcFrame(Map<String, dynamic> payload) {
   return true;
 }
 
-/// Schema check for an inbound `rpc-frame-ack` (web `Zm`).
+/// Schema check for an inbound `rpc-frame-ack` (web `Qg`).
 bool isValidRpcFrameAck(Map<String, dynamic> payload) {
   if (payload['zcode_type'] != 'rpc-frame-ack') return false;
   final sessionId = payload['bridgeSessionId'];
@@ -327,12 +338,13 @@ bool isValidRpcFrameAck(Map<String, dynamic> payload) {
   }
   if (!identityFieldValid(payload)) return false;
   final ack = payload['ackMessageSeq'];
-  return ack is int && ack > 0;
+  return ack is int && ack > 0 && ack <= rpcMaxSafeInt;
 }
 
 bool identityFieldValid(Map<String, dynamic> payload) {
   final generation = payload['bridgeGeneration'];
-  if (generation != null && (generation is! int || generation < 0)) {
+  if (generation != null &&
+      (generation is! int || generation < 0 || generation > rpcMaxSafeInt)) {
     return false;
   }
   final recovery = payload['recoveryId'];
@@ -385,7 +397,7 @@ class RpcFrameFault extends RpcFrameResult {
 }
 
 /// Reassembles inbound physical frames into logical IPC message bodies
-/// (web `hh`).
+/// (web `g_`).
 class RpcFrameAssembler {
   RpcFrameAssembler({required this.identity});
 
@@ -427,8 +439,17 @@ class RpcFrameAssembler {
     final expired = _expire(ts);
     if (expired != null) return expired;
 
+    final rawBase64 = payload['dataBase64'];
+    if (rawBase64 is! String ||
+        rawBase64.length > rpcMaxPhysicalFrameBytes ||
+        !_isCanonicalBase64(rawBase64)) {
+      return _fault('remote.rpcFrame.invalidBase64', terminal: true);
+    }
     if (!isValidRpcFrame(payload)) {
       return _fault('remote.rpcFrame.invalidMetadata', terminal: true);
+    }
+    if (rpcEnvelopeBytes(payload) > rpcMaxPhysicalFrameBytes) {
+      return _fault('remote.rpcFrame.envelopeTooLarge', terminal: true);
     }
     if (!identity.matchesPayload(payload)) {
       return _fault('remote.rpcFrame.identityMismatch', terminal: false);

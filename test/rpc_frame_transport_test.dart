@@ -264,8 +264,47 @@ void main() {
         identity.isForeignPayload({'bridgeSessionId': 'br_other'}),
         isTrue,
       );
-      // No identity keys at all → not foreign (web `fh`).
+      // No identity keys at all → not foreign (web `p_`).
       expect(identity.isForeignPayload({'seq': 1}), isFalse);
+    });
+
+    test('rejects non-canonical base64 and out-of-range seq/generation', () {
+      final frame = encode('hello').single;
+      // "aGVsbG8=" has 4 unused low bits in the last sextet: "aGVsbG9=" decodes
+      // to the same bytes but is not canonical.
+      final nonCanonical = Map<String, dynamic>.from(frame)
+        ..['dataBase64'] = 'aGVsbG9=';
+      expect(isValidRpcFrame(nonCanonical), isFalse);
+      expect(
+        const BridgeIdentity(
+          bridgeSessionId: 'br_test',
+          bridgeGeneration: rpcMaxSafeInt + 1,
+        ).isValid,
+        isFalse,
+      );
+      expect(
+        isValidRpcFrameAck({
+          'zcode_type': 'rpc-frame-ack',
+          'bridgeSessionId': 'br_test',
+          'ackMessageSeq': rpcMaxSafeInt + 1,
+        }),
+        isFalse,
+      );
+    });
+
+    test('encoder rejects physical sequence overflow on multi-fragment messages', () {
+      final payload = Uint8List.fromList(
+        List<int>.generate(rpcMaxPhysicalFrameBytes + 65536, (i) => i % 251),
+      );
+      expect(
+        () => encodeRpcFrames(
+          payload,
+          identity: identity,
+          firstPhysicalSeq: rpcMaxSafeInt,
+          messageSeq: 1,
+        ),
+        throwsA(isA<RpcFrameEncodingError>()),
+      );
     });
   });
 }
