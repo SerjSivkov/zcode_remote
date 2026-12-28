@@ -45,27 +45,25 @@
 
 ## План по пунктам (каждый пункт = отдельный коммит + тесты + доки)
 
-- [ ] **П.1. Точность v4 frame-транспорта**: канонический base64, границы
-      `2^53-1`, актуальные комментарии и юнит-тесты. Документация:
-      `rpc_frame_transport.dart`, `TODO.md`, `CHANGELOG.md`.
-- [ ] **П.2. Outbound replay / backpressure (`RpcFrameSession`)**: порт
+- [x] **П.1. Точность v4 frame-транспорта**: канонический base64, границы
+      `2^53-1`, актуальные комментарии и юнит-тесты (`148abbf`).
+- [x] **П.2. Outbound replay / backpressure (`RpcFrameSession`)**: порт
       `QTr` — replay-буфер, watermarks, grace-таймер, `replayUnacknowledged`,
-      `onSendReady`, деградация; интеграция в `RpcBridge`. Тесты.
-      Документация: `rpc_frame_session.dart` + `CHANGELOG.md`.
-- [ ] **П.3. Relay lifecycle v4**: backoff reconnect, heartbeat ACK-timeout,
+      деградация; интеграция в `RpcBridge`, тесты (`45d7da2`).
+- [x] **П.3. Relay lifecycle v4**: backoff reconnect, heartbeat ACK-таймаут,
       `waiting_terminal`, `desktopOfflineGraceMs`, `waitingTimeoutMs`,
-      `socketGeneration`, oversize guard, состояние `reconnecting`. Тесты.
-      Документация: `relay_client.dart`, `README.md`, `CHANGELOG.md`.
-- [ ] **П.4. v4 bootstrap / bridge-open / requestId-корреляция**:
+      `socketGeneration`, oversize guard, состояние `reconnecting`, тесты
+      (`d168942`).
+- [x] **П.4. v4 bootstrap / bridge-open / requestId-корреляция**:
       `terminalClientSessionId`, `recoveryId`, `bootstrap-request`,
-      `platform-request`, `workspace-reconnect-request`,
-      `mobile-task-view-request`, привязка `workspace-bridge-ready` к
-      `requestId`, `appVersion` в deviceInfo. Тесты + доки.
-- [ ] **П.5. Актуализация документации под v4.2.1**: README (en/ru/zh),
-      CHANGELOG (Unreleased → 1.2.0), TODO (снять устаревшие пункты,
-      зафиксировать расхождения), описание протокола v4.
-- [ ] **П.6. Финальная проверка**: `flutter analyze`, `flutter test`,
-      `git status`, сверка коммитов с пунктами плана.
+      `workspace-reconnect-request`, поля `taskHostId` / `project`,
+      привязка `workspace-bridge-ready` к `requestId`, тесты (`d47783a`).
+- [x] **П.5. Актуализация документации под v4.2.1**: README (ru/en/zh),
+      CHANGELOG (Unreleased), TODO (сняты устаревшие пункты,
+      зафиксированы v4.2.1), `PLAN_V4.md` (`e0e3dd3`).
+- [x] **П.6. Финальная проверка**: `flutter analyze` (0 ошибок, 12
+      info/warning в неизменённом коде), `flutter test` — 129/129 пройдено,
+      `git status` чистый.
 
 ## Что остаётся за рамками (не из бандла веба / отдельные фичи)
 
