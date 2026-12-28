@@ -197,10 +197,12 @@ class ChatUserMessageFooter extends StatelessWidget {
     super.key,
     required this.timestamp,
     this.onCopy,
+    this.onEdit,
   });
 
   final String timestamp;
   final VoidCallback? onCopy;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -210,6 +212,12 @@ class ChatUserMessageFooter extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
+        if (onEdit != null)
+          _GhostIconButton(
+            tooltip: l10n.chatEditLastRequest,
+            onPressed: onEdit,
+            child: Icon(Icons.edit_outlined, size: 15, color: colors.foreground),
+          ),
         if (onCopy != null)
           _GhostIconButton(
             tooltip: l10n.copyMessageTooltip,

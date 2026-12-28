@@ -265,5 +265,10 @@
   "chatPermissionSubmit": "提交",
   "chatPermissionSnooze": "稍后",
   "chatStop": "停止",
-  "chatStopFailed": "无法停止代理"
+  "chatStopFailed": "无法停止代理",
+  "chatEditLastRequest": "编辑上一条请求",
+  "chatFollowupMode": "后续消息模式",
+  "chatFollowupQueue": "运行时排队",
+  "chatFollowupGuide": "等待代理",
+  "chatEditRequestFailed": "无法编辑上一条请求"
 }

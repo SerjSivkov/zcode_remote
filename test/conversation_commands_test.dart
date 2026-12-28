@@ -150,6 +150,44 @@ void main() {
       expect(sent.single['workspacePath'], '/ws');
       expect(sent.single['workspaceIdentity'], 'ws-1');
     });
+
+    test('editUserQuery builds CAS envelope with target and newText', () async {
+      final sent = <Map<String, dynamic>>[];
+      final service = ConversationCommandService(
+        bridge: _FakeCommandBridge(sent),
+        workspacePath: '/ws',
+        sessionId: 'sess_1',
+      );
+      await service.editUserQuery(
+        target: {'rowId': 'row_7'},
+        newText: 'Fix the bug',
+        baseRevision: 3,
+        baseLogEpoch: 'log_1',
+        mode: 'build',
+      );
+      final envelope = sent.single['envelope'] as Map<String, dynamic>;
+      expect(envelope['type'], 'editUserQuery');
+      expect(envelope['baseRevision'], 3);
+      expect(envelope['baseLogEpoch'], 'log_1');
+      expect(envelope['payload']['target'], {'rowId': 'row_7'});
+      expect(envelope['payload']['newText'], 'Fix the bug');
+      expect(envelope['payload']['config']['mode'], 'build');
+    });
+
+    test('setFollowupMode sends mode envelope', () async {
+      final sent = <Map<String, dynamic>>[];
+      final service = ConversationCommandService(
+        bridge: _FakeCommandBridge(sent),
+        workspacePath: '/ws',
+        sessionId: 'sess_1',
+      );
+      await service.setFollowupMode('queue');
+      final envelope = ConversationCommandService.decodeEnvelope(
+        sent.single['envelope'],
+      )!;
+      expect(envelope.type, 'setFollowupMode');
+      expect(envelope.payload, {'mode': 'queue'});
+    });
   });
 }
 

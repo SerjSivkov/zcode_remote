@@ -1695,6 +1695,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not stop the agent'**
   String get chatStopFailed;
+
+  /// No description provided for @chatEditLastRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit last request'**
+  String get chatEditLastRequest;
+
+  /// No description provided for @chatFollowupMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up delivery'**
+  String get chatFollowupMode;
+
+  /// No description provided for @chatFollowupQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue while running'**
+  String get chatFollowupQueue;
+
+  /// No description provided for @chatFollowupGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for agent'**
+  String get chatFollowupGuide;
+
+  /// No description provided for @chatEditRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not edit the last request'**
+  String get chatEditRequestFailed;
 }
 
 class _AppLocalizationsDelegate

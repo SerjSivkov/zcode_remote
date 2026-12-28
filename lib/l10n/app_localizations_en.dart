@@ -944,4 +944,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatStopFailed => 'Could not stop the agent';
+
+  @override
+  String get chatEditLastRequest => 'Edit last request';
+
+  @override
+  String get chatFollowupMode => 'Follow-up delivery';
+
+  @override
+  String get chatFollowupQueue => 'Queue while running';
+
+  @override
+  String get chatFollowupGuide => 'Wait for agent';
+
+  @override
+  String get chatEditRequestFailed => 'Could not edit the last request';
 }

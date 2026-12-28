@@ -265,5 +265,10 @@
   "chatPermissionSubmit": "Отправить",
   "chatPermissionSnooze": "Позже",
   "chatStop": "Остановить",
-  "chatStopFailed": "Не удалось остановить агента"
+  "chatStopFailed": "Не удалось остановить агента",
+  "chatEditLastRequest": "Изменить последний запрос",
+  "chatFollowupMode": "Режим очереди",
+  "chatFollowupQueue": "В очередь во время работы",
+  "chatFollowupGuide": "Ждать агента",
+  "chatEditRequestFailed": "Не удалось изменить последний запрос"
 }

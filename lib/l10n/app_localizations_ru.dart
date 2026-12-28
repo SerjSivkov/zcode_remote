@@ -966,4 +966,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatStopFailed => 'Не удалось остановить агента';
+
+  @override
+  String get chatEditLastRequest => 'Изменить последний запрос';
+
+  @override
+  String get chatFollowupMode => 'Режим очереди';
+
+  @override
+  String get chatFollowupQueue => 'В очередь во время работы';
+
+  @override
+  String get chatFollowupGuide => 'Ждать агента';
+
+  @override
+  String get chatEditRequestFailed => 'Не удалось изменить последний запрос';
 }

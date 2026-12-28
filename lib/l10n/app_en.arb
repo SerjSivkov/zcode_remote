@@ -431,5 +431,10 @@
   "chatPermissionSubmit": "Submit",
   "chatPermissionSnooze": "Later",
   "chatStop": "Stop",
-  "chatStopFailed": "Could not stop the agent"
+  "chatStopFailed": "Could not stop the agent",
+  "chatEditLastRequest": "Edit last request",
+  "chatFollowupMode": "Follow-up delivery",
+  "chatFollowupQueue": "Queue while running",
+  "chatFollowupGuide": "Wait for agent",
+  "chatEditRequestFailed": "Could not edit the last request"
 }

@@ -332,7 +332,96 @@ class ConversationCommandService {
     ));
   }
 
-  /// Stops the active generation (web `Mi('stop', ...)`).
+  /// Sets the follow-up delivery mode (`queue` / `guide`), web
+  /// `setFollowupMode`.
+  Future<Object?> setFollowupMode(String mode, {String? targetSessionId}) {
+    final sid = targetSessionId ?? sessionId;
+    if (sid == null || sid.isEmpty) {
+      return Future.error(StateError('Missing sessionId for setFollowupMode'));
+    }
+    return send(ConversationCommandEnvelope(
+      sessionId: sid,
+      type: 'setFollowupMode',
+      payload: {'mode': mode},
+    ));
+  }
+
+  /// Sends a text message via the V4 command envelope (web `sendText`).
+  Future<Object?> sendText(
+    String text, {
+    Map<String, dynamic>? extra,
+    String? targetSessionId,
+  }) {
+    final sid = targetSessionId ?? sessionId;
+    if (sid == null || sid.isEmpty) {
+      return Future.error(StateError('Missing sessionId for sendText'));
+    }
+    return send(ConversationCommandEnvelope(
+      sessionId: sid,
+      type: 'sendText',
+      payload: {'text': text, ...?extra},
+    ));
+  }
+
+  /// Edits and re-sends a previously submitted user query (web
+  /// `editUserQuery`).
+  ///
+  /// [target] is the row target `{rowId, ...}`; [replacementKind] is usually
+  /// `sendText` or `resumeGoal`; [baseRevision] / [baseLogEpoch] are optional
+  /// CAS fields returned by the desktop snapshot.
+  Future<Object?> editUserQuery({
+    required Map<String, dynamic> target,
+    required String newText,
+    String replacementKind = 'sendText',
+    int? baseRevision,
+    String? baseLogEpoch,
+    Map<String, dynamic>? modelSelection,
+    String? mode,
+    bool? planEnabled,
+    int? contextAttachmentCount,
+    String? targetSessionId,
+  }) {
+    final sid = targetSessionId ?? sessionId;
+    if (sid == null || sid.isEmpty) {
+      return Future.error(StateError('Missing sessionId for editUserQuery'));
+    }
+    final envelope = ConversationCommandEnvelope(
+      sessionId: sid,
+      type: 'editUserQuery',
+      payload: {
+        'target': target,
+        'newText': newText,
+        'replacementKind': replacementKind,
+        'contextAttachmentCount': ?contextAttachmentCount,
+        if (modelSelection != null || mode != null || planEnabled != null)
+          'config': {
+            'modelSelection': ?modelSelection,
+            'mode': ?mode,
+            'planEnabled': ?planEnabled,
+          },
+      },
+    );
+    if (baseRevision != null || baseLogEpoch != null) {
+      final json = envelope.toJson();
+      if (baseRevision != null) json['baseRevision'] = baseRevision;
+      if (baseLogEpoch != null) json['baseLogEpoch'] = baseLogEpoch;
+      return sendEnvelopeJson(json);
+    }
+    return send(envelope);
+  }
+
+  /// Sends a pre-built envelope JSON map (for CAS commands with extra fields).
+  Future<Object?> sendEnvelopeJson(Map<String, dynamic> envelope) {
+    final arg = <String, dynamic>{
+      'workspacePath': workspacePath,
+      if (workspaceIdentity != null && workspaceIdentity!.trim().isNotEmpty)
+        'workspaceIdentity': workspaceIdentity!.trim(),
+      'envelope': envelope,
+    };
+    return bridge.call(RpcChannels.agent, 'sendConversationCommandV4', arg);
+  }
+
+  /// Pauses the active generation (web `Mi('stop', ...)`).
   ///
   /// `expectedForegroundExecutionId` is optional; when known, the desktop
   /// rejects a stale stop request rather than stopping a newer turn.

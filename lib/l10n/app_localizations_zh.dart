@@ -923,4 +923,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatStopFailed => '无法停止代理';
+
+  @override
+  String get chatEditLastRequest => '编辑上一条请求';
+
+  @override
+  String get chatFollowupMode => '后续消息模式';
+
+  @override
+  String get chatFollowupQueue => '运行时排队';
+
+  @override
+  String get chatFollowupGuide => '等待代理';
+
+  @override
+  String get chatEditRequestFailed => '无法编辑上一条请求';
 }

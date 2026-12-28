@@ -366,6 +366,45 @@ class ChatCubit extends Cubit<ChatState> {
       ? 'Timed out waiting for the desktop'
       : e.toString();
 
+  /// Sets the follow-up delivery mode (`queue` / `guide`) (web
+  /// `setFollowupMode`).
+  Future<bool> setFollowupMode(String mode) async {
+    final bridge = _bridge;
+    if (bridge == null || !bridge.isChannelReady) return false;
+    final result = await ConversationCommandService(
+      bridge: bridge,
+      workspacePath: task.workspacePath,
+      workspaceIdentity: workspaceIdentity,
+      sessionId: task.taskId,
+    ).setFollowupMode(mode).timeout(_interactiveCallTimeout);
+    return ConversationCommandService.isAccepted(result);
+  }
+
+  /// Edits and re-sends the last user query (web `editUserQuery`).
+  Future<bool> editLastUserQuery(String newText) async {
+    final bridge = _bridge;
+    if (bridge == null || !bridge.isChannelReady) return false;
+    final lastUser = _store.messages
+        .where((m) => m.role == ChatRole.user)
+        .where((m) => !m.messageId.startsWith('local_'))
+        .lastWhere((_) => true, orElse: () => _store.messages.last);
+    final target = <String, dynamic>{
+      if (lastUser.messageId.isNotEmpty) 'messageId': lastUser.messageId,
+      'rowId': lastUser.messageId,
+    };
+    final result = await ConversationCommandService(
+      bridge: bridge,
+      workspacePath: task.workspacePath,
+      workspaceIdentity: workspaceIdentity,
+      sessionId: task.taskId,
+    ).editUserQuery(target: target, newText: newText.trim()).timeout(
+          _interactiveCallTimeout,
+        );
+    final accepted = ConversationCommandService.isAccepted(result);
+    if (accepted) refresh();
+    return accepted;
+  }
+
   /// Stops the active generation (web `stop` command).
   Future<bool> stopGeneration() async {
     final bridge = _bridge;

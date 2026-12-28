@@ -695,6 +695,20 @@ class _ChatViewState extends State<_ChatView> {
                                   relay: widget.relay,
                                   workspaces: _availableWorkspaces,
                                   workspaceIdentity: widget.workspaceIdentity,
+                                  onEditUserMessage: (text) async {
+                                    final ok = await context
+                                        .read<ChatCubit>()
+                                        .editLastUserQuery(text);
+                                    if (!ok && mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(AppLocalizations.of(
+                                                  context)
+                                              .chatEditRequestFailed),
+                                        ),
+                                      );
+                                    }
+                                  },
                                 ),
                               ),
                               if (state.status == ChatStatus.live) ...[
@@ -1041,6 +1055,7 @@ class _Body extends StatelessWidget {
     required this.relay,
     required this.workspaces,
     this.workspaceIdentity,
+    this.onEditUserMessage,
   });
 
   final ChatState state;
@@ -1048,6 +1063,7 @@ class _Body extends StatelessWidget {
   final RelayClient relay;
   final List<RemoteWorkspace> workspaces;
   final String? workspaceIdentity;
+  final Future<void> Function(String text)? onEditUserMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -1089,6 +1105,7 @@ class _Body extends StatelessWidget {
           task: task,
           workspaces: workspaces,
           workspaceIdentity: workspaceIdentity,
+          onEditUserMessage: onEditUserMessage,
         );
     }
   }
@@ -1175,6 +1192,7 @@ class _MessageList extends StatefulWidget {
     required this.task,
     required this.workspaces,
     this.workspaceIdentity,
+    this.onEditUserMessage,
   });
 
   final List<ChatMessage> messages;
@@ -1183,6 +1201,7 @@ class _MessageList extends StatefulWidget {
   final RemoteTask task;
   final List<RemoteWorkspace> workspaces;
   final String? workspaceIdentity;
+  final Future<void> Function(String text)? onEditUserMessage;
 
   @override
   State<_MessageList> createState() => _MessageListState();
@@ -1334,6 +1353,9 @@ class _MessageListState extends State<_MessageList> {
                             feedback: feedback,
                           ),
                       onFork: (messageId) => _forkTurn(turnIndex, messageId),
+                      onEditUser: isLastTurn && turns[turnIndex].user != null
+                          ? widget.onEditUserMessage
+                          : null,
                     ),
                   ),
                 ),
@@ -1373,6 +1395,7 @@ class _ChatTurnView extends StatelessWidget {
     required this.forking,
     required this.onFeedback,
     required this.onFork,
+    this.onEditUser,
   });
 
   final _ChatTurn turn;
@@ -1381,13 +1404,15 @@ class _ChatTurnView extends StatelessWidget {
   final bool forking;
   final Future<void> Function(String? feedback) onFeedback;
   final Future<void> Function(String messageId) onFork;
+  final Future<void> Function(String text)? onEditUser;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (turn.user != null) _UserMessageTile(message: turn.user!),
+        if (turn.user != null)
+          _UserMessageTile(message: turn.user!, onEdit: onEditUser),
         if (turn.user != null && turn.assistants.isNotEmpty)
           const SizedBox(height: 20),
         if (turn.assistants.isNotEmpty)
@@ -1404,9 +1429,10 @@ class _ChatTurnView extends StatelessWidget {
 }
 
 class _UserMessageTile extends StatelessWidget {
-  const _UserMessageTile({required this.message});
+  const _UserMessageTile({required this.message, this.onEdit});
 
   final ChatMessage message;
+  final Future<void> Function(String text)? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -1453,6 +1479,19 @@ class _UserMessageTile extends StatelessWidget {
         const SizedBox(height: 8),
         ChatUserMessageFooter(
           timestamp: formatMessageTimestamp(l10n, message.createdAt),
+          onEdit: onEdit == null || text.isEmpty
+              ? null
+              : () async {
+                    final edited = await showDialog<String>(
+                      context: context,
+                      builder: (dialogContext) => _EditRequestDialog(
+                        initialText: text,
+                      ),
+                    );
+                    if (edited != null && edited.trim().isNotEmpty) {
+                      await onEdit!(edited.trim());
+                    }
+                  },
           onCopy: text.isEmpty
               ? null
               : () => Clipboard.setData(ClipboardData(text: text)),
@@ -2099,6 +2138,54 @@ class _CreateBranchDialogState extends State<_CreateBranchDialog> {
         TextButton(
           onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
           child: Text(l10n.createAction),
+        ),
+      ],
+    );
+  }
+}
+
+class _EditRequestDialog extends StatefulWidget {
+  const _EditRequestDialog({required this.initialText});
+
+  final String initialText;
+
+  @override
+  State<_EditRequestDialog> createState() => _EditRequestDialogState();
+}
+
+class _EditRequestDialogState extends State<_EditRequestDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialText);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.chatEditLastRequest),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLines: 6,
+        style: TextStyle(fontSize: 14, color: colors.foreground),
+        decoration: InputDecoration(
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          child: Text(l10n.save),
         ),
       ],
     );
