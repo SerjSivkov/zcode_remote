@@ -353,5 +353,7 @@
   "biometricUnlockSubtitle": "验证身份以访问远程会话",
   "biometricUnlockButton": "解锁",
   "voiceInput": "语音输入",
-  "voiceListening": "正在聆听…"
+  "voiceListening": "正在聆听…",
+  "chatSearchHistory": "搜索聊天记录",
+  "chatShareMessage": "分享消息"
 }

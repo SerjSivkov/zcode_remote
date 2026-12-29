@@ -1198,4 +1198,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voiceListening => '正在聆听…';
+
+  @override
+  String get chatSearchHistory => '搜索聊天记录';
+
+  @override
+  String get chatShareMessage => '分享消息';
 }

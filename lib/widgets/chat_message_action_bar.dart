@@ -20,6 +20,7 @@ class ChatMessageActionBar extends StatefulWidget {
     this.forking = false,
     this.bookmarked = false,
     this.onToggleBookmark,
+    this.onShare,
   });
 
   final String timestamp;
@@ -31,6 +32,7 @@ class ChatMessageActionBar extends StatefulWidget {
   final bool forking;
   final bool bookmarked;
   final VoidCallback? onToggleBookmark;
+  final VoidCallback? onShare;
 
   @override
   State<ChatMessageActionBar> createState() => _ChatMessageActionBarState();
@@ -85,6 +87,13 @@ class _ChatMessageActionBarState extends State<ChatMessageActionBar> {
               size: 14,
               color: _copied ? colors.success : colors.foreground,
             ),
+          ),
+        if (widget.onShare != null)
+          _GhostIconButton(
+            tooltip: AppLocalizations.of(context).chatShareMessage,
+            onPressed: widget.onShare,
+            child: Icon(Icons.share_outlined,
+                size: 15, color: colors.foreground),
           ),
         if (widget.onToggleBookmark != null)
           _GhostIconButton(
@@ -219,11 +228,13 @@ class ChatUserMessageFooter extends StatelessWidget {
     required this.timestamp,
     this.onCopy,
     this.onEdit,
+    this.onShare,
   });
 
   final String timestamp;
   final VoidCallback? onCopy;
   final VoidCallback? onEdit;
+  final VoidCallback? onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -233,6 +244,13 @@ class ChatUserMessageFooter extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
+        if (onShare != null)
+          _GhostIconButton(
+            tooltip: l10n.chatShareMessage,
+            onPressed: onShare,
+            child: Icon(Icons.share_outlined,
+                size: 15, color: colors.foreground),
+          ),
         if (onEdit != null)
           _GhostIconButton(
             tooltip: l10n.chatEditLastRequest,

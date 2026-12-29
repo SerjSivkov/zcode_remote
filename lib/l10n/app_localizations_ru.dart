@@ -1245,4 +1245,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get voiceListening => 'Слушаю…';
+
+  @override
+  String get chatSearchHistory => 'Поиск по чату';
+
+  @override
+  String get chatShareMessage => 'Поделиться сообщением';
 }

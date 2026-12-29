@@ -353,5 +353,7 @@
   "biometricUnlockSubtitle": "Подтвердите личность для доступа к сессиям",
   "biometricUnlockButton": "Разблокировать",
   "voiceInput": "Голосовой ввод",
-  "voiceListening": "Слушаю…"
+  "voiceListening": "Слушаю…",
+  "chatSearchHistory": "Поиск по чату",
+  "chatShareMessage": "Поделиться сообщением"
 }

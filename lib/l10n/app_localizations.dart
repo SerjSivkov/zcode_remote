@@ -2223,6 +2223,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Listening…'**
   String get voiceListening;
+
+  /// No description provided for @chatSearchHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in chat'**
+  String get chatSearchHistory;
+
+  /// No description provided for @chatShareMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Share message'**
+  String get chatShareMessage;
 }
 
 class _AppLocalizationsDelegate

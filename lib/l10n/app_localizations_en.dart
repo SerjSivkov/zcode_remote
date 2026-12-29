@@ -1223,4 +1223,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceListening => 'Listening…';
+
+  @override
+  String get chatSearchHistory => 'Search in chat';
+
+  @override
+  String get chatShareMessage => 'Share message';
 }

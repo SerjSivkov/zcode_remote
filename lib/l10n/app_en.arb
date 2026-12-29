@@ -519,5 +519,7 @@
   "biometricUnlockSubtitle": "Authenticate to access your remote sessions",
   "biometricUnlockButton": "Unlock",
   "voiceInput": "Voice input",
-  "voiceListening": "Listening…"
+  "voiceListening": "Listening…",
+  "chatSearchHistory": "Search in chat",
+  "chatShareMessage": "Share message"
 }

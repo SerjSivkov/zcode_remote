@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -102,6 +103,8 @@ class _ChatViewState extends State<_ChatView> {
   final List<String> _attachmentNames = [];
   final List<String> _attachmentRefs = [];
   final Set<String> _bookmarks = {};
+  String _chatQuery = '';
+  bool _searchOpen = false;
   final Map<String, double> _attachmentProgress = {};
   bool _respondingToInteraction = false;
   String? _composerError;
@@ -885,6 +888,8 @@ class _ChatViewState extends State<_ChatView> {
                       ),
                       onToggleSidePane: () =>
                           setState(() => _sidePaneOpen = !_sidePaneOpen),
+                      onToggleSearch: () =>
+                          setState(() => _searchOpen = !_searchOpen),
                       onShareConversation: _shareConversation,
                       sidePaneOpen: _sidePaneOpen,
                     );
@@ -907,6 +912,35 @@ class _ChatViewState extends State<_ChatView> {
                         children: [
                           Column(
                             children: [
+                              if (_searchOpen)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                                  child: TextField(
+                                    autofocus: true,
+                                    onChanged: (v) =>
+                                        setState(() => _chatQuery = v),
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      hintText: AppLocalizations.of(context)
+                                          .chatSearchHistory,
+                                      prefixIcon: const Icon(
+                                          Icons.search_rounded, size: 18),
+                                      suffixIcon: IconButton(
+                                        visualDensity: VisualDensity.compact,
+                                        icon: const Icon(Icons.close_rounded,
+                                            size: 16),
+                                        onPressed: () => setState(() {
+                                          _searchOpen = false;
+                                          _chatQuery = '';
+                                        }),
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               Expanded(
                                 child: _Body(
                                   state: state,
@@ -916,6 +950,7 @@ class _ChatViewState extends State<_ChatView> {
                                   workspaceIdentity: widget.workspaceIdentity,
                                   bookmarks: _bookmarks,
                                   onToggleBookmark: _toggleBookmark,
+                                  searchQuery: _chatQuery,
                                   onEditUserMessage: (text) async {
                                     final ok = await context
                                         .read<ChatCubit>()
@@ -1347,6 +1382,7 @@ class _ChatWorkspaceHeader extends StatelessWidget {
     required this.onToggleSidePane,
     required this.sidePaneOpen,
     this.onShareConversation,
+    this.onToggleSearch,
   });
 
   final String taskTitle;
@@ -1355,6 +1391,7 @@ class _ChatWorkspaceHeader extends StatelessWidget {
   final VoidCallback onToggleSidePane;
   final bool sidePaneOpen;
   final VoidCallback? onShareConversation;
+  final VoidCallback? onToggleSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -1411,6 +1448,14 @@ class _ChatWorkspaceHeader extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: 4),
+          if (onToggleSearch != null)
+            _HeaderGhostIconButton(
+              tooltip: AppLocalizations.of(context).chatSearchHistory,
+              onPressed: onToggleSearch,
+              child: Icon(Icons.search_rounded,
+                  size: 16, color: colors.foreground),
+            ),
           const SizedBox(width: 4),
           if (onShareConversation != null)
             _HeaderGhostIconButton(
@@ -1530,6 +1575,7 @@ class _Body extends StatelessWidget {
     this.onEditUserMessage,
     this.bookmarks = const {},
     this.onToggleBookmark,
+    this.searchQuery = '',
   });
 
   final ChatState state;
@@ -1540,6 +1586,7 @@ class _Body extends StatelessWidget {
   final Future<void> Function(String text)? onEditUserMessage;
   final Set<String> bookmarks;
   final Future<void> Function(String messageId)? onToggleBookmark;
+  final String searchQuery;
 
   @override
   Widget build(BuildContext context) {
@@ -1584,6 +1631,7 @@ class _Body extends StatelessWidget {
           onEditUserMessage: onEditUserMessage,
           bookmarks: bookmarks,
           onToggleBookmark: onToggleBookmark,
+          searchQuery: searchQuery,
           hasMoreHistory: state.hasMoreHistory,
           isLoadingEarlier: state.isLoadingEarlier,
         );
@@ -1675,6 +1723,7 @@ class _MessageList extends StatefulWidget {
     this.onEditUserMessage,
     this.bookmarks = const {},
     this.onToggleBookmark,
+    this.searchQuery = '',
     this.hasMoreHistory = true,
     this.isLoadingEarlier = false,
   });
@@ -1688,6 +1737,7 @@ class _MessageList extends StatefulWidget {
   final Future<void> Function(String text)? onEditUserMessage;
   final Set<String> bookmarks;
   final Future<void> Function(String messageId)? onToggleBookmark;
+  final String searchQuery;
   final bool hasMoreHistory;
   final bool isLoadingEarlier;
 
@@ -1795,7 +1845,18 @@ class _MessageListState extends State<_MessageList> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = ZaiColors.of(context);
-    final turns = _groupTurns(widget.messages);
+    final query = widget.searchQuery.trim().toLowerCase();
+    final messages = query.isEmpty
+        ? widget.messages
+        : widget.messages
+            .where((m) => m.parts.any((p) =>
+                (p is TextPart && p.text.toLowerCase().contains(query)) ||
+                (p is ReasoningPart && p.text.toLowerCase().contains(query)) ||
+                (p is ToolPart &&
+                    (p.toolName.toLowerCase().contains(query) ||
+                        (p.output ?? '').toLowerCase().contains(query)))))
+            .toList();
+    final turns = _groupTurns(messages);
     final maxWidth = MediaQuery.sizeOf(context).width.clamp(0, 768).toDouble();
 
     return Stack(
@@ -2136,6 +2197,10 @@ class _AssistantTurnTileState extends State<_AssistantTurnTile> {
             forking: widget.forking,
             bookmarked: widget.bookmarked,
             onToggleBookmark: widget.onToggleBookmark,
+            onShare: latestText.isEmpty
+                ? null
+                : () => SharePlus.instance.share(
+                    ShareParams(text: latestText)),
           ),
         ],
       ],
