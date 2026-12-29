@@ -923,6 +923,7 @@ class _ChatViewState extends State<_ChatView> {
                                 ),
                                 if (state.pendingInteractions.isNotEmpty)
                                   PendingInteractionBanner(
+                                    numberedOptions: true,
                                     interaction:
                                         state.pendingInteractions.first,
                                     responding: _respondingToInteraction,
@@ -1070,6 +1071,38 @@ class _ChatViewState extends State<_ChatView> {
                               ],
                             ],
                           ),
+                          if (state.status == ChatStatus.live &&
+                              state.pendingInteractions.isNotEmpty &&
+                              (state.pendingInteractions.first.kind ==
+                                      'userInput' ||
+                                  state.pendingInteractions.first.kind ==
+                                      'elicitation'))
+                            Builder(builder: (dialogContext) {
+                              PendingInteractionDialog.show(
+                                dialogContext,
+                              interaction: state.pendingInteractions.first,
+                              responding: _respondingToInteraction,
+                              onRespond: (answer) async {
+                                setState(() =>
+                                    _respondingToInteraction = true);
+                                try {
+                                  return await context
+                                      .read<ChatCubit>()
+                                      .resolveInteraction(
+                                        state.pendingInteractions.first
+                                            .interactionId,
+                                        answer,
+                                      );
+                                } finally {
+                                  if (mounted) {
+                                    setState(() =>
+                                        _respondingToInteraction = false);
+                                  }
+                                }
+                              },
+                              );
+                              return const SizedBox.shrink();
+                            }),
                           if (state.status == ChatStatus.live &&
                               !state.isTaskRunning &&
                               (task.status == TaskStatus.completed ||
