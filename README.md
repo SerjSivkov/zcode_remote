@@ -169,9 +169,9 @@ CI (`.github/workflows/ci.yml`) на каждый push в `master` и pull reque
 
 ### Подготовка окружения
 
-- Flutter SDK 3.44+ (stable), `flutter doctor` без критичных ошибок.
-- JDK 17.
-- Android SDK как в `flutter doctor`.
+- Flutter SDK 3.47.9+ (stable), `flutter doctor` без критичных ошибок.
+- JDK 21.
+- Android SDK (platform 37, build-tools 37, NDK 28.2.13676358) как в `flutter doctor`.
 - Для iOS/macOS: Xcode + CocoaPods (`cd ios && pod install`).
 
 ### Подпись Android
