@@ -2187,6 +2187,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I own this device'**
   String get foreignLinkConfirm;
+
+  /// No description provided for @biometricLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric lock'**
+  String get biometricLock;
+
+  /// No description provided for @biometricUnlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock ZCode Remote'**
+  String get biometricUnlockTitle;
+
+  /// No description provided for @biometricUnlockSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticate to access your remote sessions'**
+  String get biometricUnlockSubtitle;
+
+  /// No description provided for @biometricUnlockButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get biometricUnlockButton;
 }
 
 class _AppLocalizationsDelegate

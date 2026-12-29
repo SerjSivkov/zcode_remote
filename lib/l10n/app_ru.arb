@@ -347,5 +347,9 @@
   "dynamicColors": "Динамические цвета (Material You)",
   "foreignLinkWarningTitle": "Полный доступ к устройству",
   "foreignLinkWarningBody": "Эта ссылка даёт полное удалённое управление устройством. Добавляйте только свои ссылки или ссылки с явного разрешения владельца. Продолжить?",
-  "foreignLinkConfirm": "Это моё устройство"
+  "foreignLinkConfirm": "Это моё устройство",
+  "biometricLock": "Биометрическая блокировка",
+  "biometricUnlockTitle": "Разблокировать ZCode Remote",
+  "biometricUnlockSubtitle": "Подтвердите личность для доступа к сессиям",
+  "biometricUnlockButton": "Разблокировать"
 }

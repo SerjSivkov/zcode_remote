@@ -16,7 +16,9 @@ import 'screens/sessions_screen.dart';
 import 'theme/display_preferences.dart';
 import 'theme/theme_controller.dart';
 import 'theme/zai_colors.dart';
+import 'utils/biometric_lock.dart';
 import 'utils/incoming_links.dart';
+import 'l10n/app_localizations.dart';
 import 'utils/update_checker.dart';
 import 'widgets/update_dialog.dart';
 
@@ -65,6 +67,7 @@ class ZcodeRemoteApp extends StatefulWidget {
 
 class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
+  bool _unlocked = false;
   IncomingLinks? _incomingLinks;
   StreamSubscription<String>? _incomingSub;
 
@@ -73,6 +76,22 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdate());
     _startIncomingLinks();
+    _authenticateOnStart();
+  }
+
+  Future<void> _authenticateOnStart() async {
+    final lock = BiometricLock(widget.prefs);
+    if (!lock.enabled) {
+      _unlocked = true;
+      return;
+    }
+    final ctx = _navigatorKey.currentContext;
+    final l10n = ctx != null ? AppLocalizations.of(ctx) : null;
+    final ok = await lock.authenticate(
+      title: l10n?.biometricUnlockTitle ?? 'Unlock ZCode Remote',
+      subtitle: l10n?.biometricUnlockSubtitle ?? 'Authenticate',
+    );
+    _unlocked = ok;
   }
 
   Future<void> _startIncomingLinks() async {
@@ -151,16 +170,76 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: SessionsScreen(
+            home: _unlocked
+                ? SessionsScreen(
               themeController: widget.themeController,
               localeController: widget.localeController,
-              displayPreferences: widget.displayPreferences,
-            ),
+                  displayPreferences: widget.displayPreferences,
+                )
+                : _BiometricGate(
+                    lock: BiometricLock(widget.prefs),
+                    onUnlocked: () => setState(() => _unlocked = true),
+                  ),
           );
         },
         ),
         ),
       ),
+      ),
+    );
+  }
+}
+
+class _BiometricGate extends StatelessWidget {
+  const _BiometricGate({required this.lock, required this.onUnlocked});
+
+  final BiometricLock lock;
+  final VoidCallback onUnlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = ZaiColors.of(context);
+    return Scaffold(
+      backgroundColor: colors.background,
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.lock_outline_rounded, size: 48, color: colors.primary),
+              const SizedBox(height: 16),
+              Text(
+                l10n.biometricUnlockTitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: colors.foreground,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.biometricUnlockSubtitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: colors.foregroundSubtle),
+              ),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: () async {
+                  final ok = await lock.authenticate(
+                    title: l10n.biometricUnlockTitle,
+                    subtitle: l10n.biometricUnlockSubtitle,
+                  );
+                  if (ok) onUnlocked();
+                },
+                icon: const Icon(Icons.fingerprint_rounded, size: 18),
+                label: Text(l10n.biometricUnlockButton),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

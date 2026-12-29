@@ -1226,4 +1226,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get foreignLinkConfirm => 'Это моё устройство';
+
+  @override
+  String get biometricLock => 'Биометрическая блокировка';
+
+  @override
+  String get biometricUnlockTitle => 'Разблокировать ZCode Remote';
+
+  @override
+  String get biometricUnlockSubtitle =>
+      'Подтвердите личность для доступа к сессиям';
+
+  @override
+  String get biometricUnlockButton => 'Разблокировать';
 }

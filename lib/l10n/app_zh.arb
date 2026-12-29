@@ -347,5 +347,9 @@
   "dynamicColors": "动态颜色 (Material You)",
   "foreignLinkWarningTitle": "完整远程控制权限",
   "foreignLinkWarningBody": "此链接授予对设备的完整远程控制权。请仅添加自己的链接或获得明确授权的链接。是否继续？",
-  "foreignLinkConfirm": "这是我的设备"
+  "foreignLinkConfirm": "这是我的设备",
+  "biometricLock": "生物识别锁定",
+  "biometricUnlockTitle": "解锁 ZCode Remote",
+  "biometricUnlockSubtitle": "验证身份以访问远程会话",
+  "biometricUnlockButton": "解锁"
 }

@@ -1204,4 +1204,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get foreignLinkConfirm => 'I own this device';
+
+  @override
+  String get biometricLock => 'Biometric lock';
+
+  @override
+  String get biometricUnlockTitle => 'Unlock ZCode Remote';
+
+  @override
+  String get biometricUnlockSubtitle =>
+      'Authenticate to access your remote sessions';
+
+  @override
+  String get biometricUnlockButton => 'Unlock';
 }

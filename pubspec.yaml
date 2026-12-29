@@ -65,6 +65,7 @@ dependencies:
   receive_sharing_intent: ^1.8.1
   app_links: ^6.4.1
   connectivity_plus: ^6.1.5
+  local_auth: ^2.3.0
 
   # Pick attachment files from the device
   file_picker: ^11.0.3

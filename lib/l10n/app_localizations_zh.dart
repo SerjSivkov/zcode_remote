@@ -1180,4 +1180,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get foreignLinkConfirm => '这是我的设备';
+
+  @override
+  String get biometricLock => '生物识别锁定';
+
+  @override
+  String get biometricUnlockTitle => '解锁 ZCode Remote';
+
+  @override
+  String get biometricUnlockSubtitle => '验证身份以访问远程会话';
+
+  @override
+  String get biometricUnlockButton => '解锁';
 }

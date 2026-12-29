@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../utils/biometric_lock.dart';
 import '../utils/relay_diagnostic_log.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -659,6 +660,8 @@ class _SessionsHeader extends StatelessWidget {
                 const SizedBox(width: 4),
                 _DisplayMenuButton(displayPreferences: displayPreferences),
                 const SizedBox(width: 4),
+                _BiometricToggleButton(),
+                const SizedBox(width: 4),
                 _ThemeMenuButton(themeController: themeController),
                 const SizedBox(width: 4),
                 IconButton(
@@ -1256,6 +1259,59 @@ class _DisplayMenuButton extends StatelessWidget {
               size: 16, color: colors.foreground),
         ),
       ),
+    );
+  }
+}
+
+class _BiometricToggleButton extends StatefulWidget {
+  const _BiometricToggleButton();
+
+  @override
+  State<_BiometricToggleButton> createState() => _BiometricToggleButtonState();
+}
+
+class _BiometricToggleButtonState extends State<_BiometricToggleButton> {
+  bool _enabled = false;
+  bool _available = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final lock = BiometricLock(prefs);
+    final available = await lock.isAvailable();
+    if (!mounted) return;
+    setState(() {
+      _available = available;
+      _enabled = lock.enabled;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_available) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final colors = ZaiColors.of(context);
+    return IconButton(
+      tooltip: l10n.biometricLock,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 24, height: 24),
+      icon: Icon(
+        _enabled ? Icons.fingerprint_rounded : Icons.fingerprint_outlined,
+        size: 16,
+        color: _enabled ? colors.primary : colors.foreground,
+      ),
+      onPressed: () async {
+        final prefs = await SharedPreferences.getInstance();
+        final lock = BiometricLock(prefs);
+        await lock.setEnabled(!_enabled);
+        if (mounted) setState(() => _enabled = lock.enabled);
+      },
     );
   }
 }
