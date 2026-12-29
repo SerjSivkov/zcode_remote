@@ -10,6 +10,10 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  # Flutter 3.47+ splits material/cupertino into separate packages and marks
+  # the old re-exports deprecated; the project targets Flutter 3.44+.
+  errors:
+    deprecated_member_use: ignore
   exclude:
     # Manual diagnostic script; uses print() intentionally.
     - tool/**
