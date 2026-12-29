@@ -1035,6 +1035,7 @@ class _ChatViewState extends State<_ChatView> {
                                   onPickAttachment: _pickAttachment,
                                   attachments: _attachmentNames,
                                   attachmentProgress: _attachmentProgress,
+                                  usageSummary: state.usage?.formatSummary(),
                                   onRemoveAttachment: (index) => setState(() {
                                     final removed = _attachmentNames.removeAt(index);
                                     _attachmentRefs.removeAt(index);

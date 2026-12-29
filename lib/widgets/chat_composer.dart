@@ -30,6 +30,7 @@ class ChatComposer extends StatelessWidget {
     this.onPickAttachment,
     this.attachments = const [],
     this.attachmentProgress,
+    this.usageSummary,
     this.onRemoveAttachment,
     this.isTaskRunning = false,
     required this.onInsertToken,
@@ -60,6 +61,7 @@ class ChatComposer extends StatelessWidget {
       onPickAttachment;
   final List<String> attachments;
   final Map<String, double>? attachmentProgress;
+  final String? usageSummary;
   final ValueChanged<int>? onRemoveAttachment;
   final bool isTaskRunning;
   final ValueChanged<String> onInsertToken;
@@ -91,6 +93,17 @@ class ChatComposer extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ?header,
+              if (usageSummary != null && usageSummary!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                  child: Text(
+                    usageSummary!,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: colors.foregroundSubtlest,
+                    ),
+                  ),
+                ),
               if (attachments.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
