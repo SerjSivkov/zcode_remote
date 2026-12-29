@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+
+import '../utils/voice_input.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
@@ -25,6 +27,7 @@ class ChatComposer extends StatelessWidget {
     required this.onChanged,
     required this.onSend,
     this.onStop,
+    this.onVoiceResult,
     this.deliveryMode = 'sendNow',
     this.onToggleDeliveryMode,
     this.onPickAttachment,
@@ -55,6 +58,7 @@ class ChatComposer extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback onSend;
   final VoidCallback? onStop;
+  final ValueChanged<String>? onVoiceResult;
   final String deliveryMode;
   final VoidCallback? onToggleDeliveryMode;
   final Future<void> Function(String path, String name, String mime)?
@@ -185,6 +189,7 @@ class ChatComposer extends StatelessWidget {
                         canSend: canSend,
                         isTaskRunning: isTaskRunning,
                         onStop: onStop,
+                        onVoiceResult: onVoiceResult,
                         deliveryMode: deliveryMode,
                         onToggleDeliveryMode: onToggleDeliveryMode,
                         onPickAttachment: onPickAttachment,
@@ -219,6 +224,7 @@ class _ComposerToolbar extends StatelessWidget {
     required this.canSend,
     required this.isTaskRunning,
     this.onStop,
+    this.onVoiceResult,
     this.deliveryMode = 'sendNow',
     this.onToggleDeliveryMode,
     this.onPickAttachment,
@@ -240,6 +246,7 @@ class _ComposerToolbar extends StatelessWidget {
   final bool canSend;
   final bool isTaskRunning;
   final VoidCallback? onStop;
+  final ValueChanged<String>? onVoiceResult;
   final String deliveryMode;
   final VoidCallback? onToggleDeliveryMode;
   final Future<void> Function(String path, String name, String mime)?
@@ -271,6 +278,11 @@ class _ComposerToolbar extends StatelessWidget {
                 onInsertToken: onInsertToken,
                 onPickAttachment: onPickAttachment,
               ),
+              if (onVoiceResult != null)
+                _VoiceInputButton(
+                  enabled: !sending,
+                  onResult: onVoiceResult!,
+                ),
               Flexible(
                 child: _ModeButton(
                   mode: mode,
@@ -1026,3 +1038,54 @@ String _mimeFromExtension(String? ext) => switch (ext?.toLowerCase()) {
       'zip' => 'application/zip',
       _ => 'application/octet-stream',
     };
+
+class _VoiceInputButton extends StatefulWidget {
+  const _VoiceInputButton({required this.enabled, required this.onResult});
+
+  final bool enabled;
+  final ValueChanged<String> onResult;
+
+  @override
+  State<_VoiceInputButton> createState() => _VoiceInputButtonState();
+}
+
+class _VoiceInputButtonState extends State<_VoiceInputButton> {
+  final _voice = VoiceInputController();
+  bool _listening = false;
+
+  @override
+  void dispose() {
+    _voice.stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
+    final l10n = AppLocalizations.of(context);
+    return IconButton(
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+      tooltip: _listening ? l10n.voiceListening : l10n.voiceInput,
+      icon: Icon(
+        _listening ? Icons.mic_rounded : Icons.mic_none_rounded,
+        size: 16,
+        color: _listening ? colors.destructive : colors.foreground,
+      ),
+      onPressed: widget.enabled
+          ? () async {
+              if (_listening) {
+                await _voice.stop();
+                if (mounted) setState(() => _listening = false);
+                return;
+              }
+              final started = await _voice.start((text) {
+                if (text.isNotEmpty) widget.onResult(text);
+              });
+              if (mounted && started) setState(() => _listening = true);
+            }
+          : null,
+    );
+  }
+}

@@ -1217,4 +1217,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get biometricUnlockButton => 'Unlock';
+
+  @override
+  String get voiceInput => 'Voice input';
+
+  @override
+  String get voiceListening => 'Listening…';
 }

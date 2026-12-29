@@ -1192,4 +1192,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get biometricUnlockButton => '解锁';
+
+  @override
+  String get voiceInput => '语音输入';
+
+  @override
+  String get voiceListening => '正在聆听…';
 }

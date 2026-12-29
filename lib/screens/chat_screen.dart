@@ -1059,6 +1059,18 @@ class _ChatViewState extends State<_ChatView> {
                                   sending: _sending || _stopping,
                                   isTaskRunning: state.isTaskRunning,
                                   onStop: _stopGeneration,
+                                  onVoiceResult: (text) {
+                                    final current = _composerController.text;
+                                    final next = current.trim().isEmpty
+                                        ? text
+                                        : '$current $text';
+                                    _composerController.value = TextEditingValue(
+                                      text: next,
+                                      selection: TextSelection.collapsed(
+                                          offset: next.length),
+                                    );
+                                    setState(() {});
+                                  },
                                   deliveryMode: _deliveryMode,
                                   onToggleDeliveryMode: () => setState(() {
                                     _deliveryMode = _deliveryMode == 'enqueue'

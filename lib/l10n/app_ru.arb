@@ -351,5 +351,7 @@
   "biometricLock": "Биометрическая блокировка",
   "biometricUnlockTitle": "Разблокировать ZCode Remote",
   "biometricUnlockSubtitle": "Подтвердите личность для доступа к сессиям",
-  "biometricUnlockButton": "Разблокировать"
+  "biometricUnlockButton": "Разблокировать",
+  "voiceInput": "Голосовой ввод",
+  "voiceListening": "Слушаю…"
 }

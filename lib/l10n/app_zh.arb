@@ -351,5 +351,7 @@
   "biometricLock": "生物识别锁定",
   "biometricUnlockTitle": "解锁 ZCode Remote",
   "biometricUnlockSubtitle": "验证身份以访问远程会话",
-  "biometricUnlockButton": "解锁"
+  "biometricUnlockButton": "解锁",
+  "voiceInput": "语音输入",
+  "voiceListening": "正在聆听…"
 }

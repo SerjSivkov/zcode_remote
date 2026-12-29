@@ -517,5 +517,7 @@
   "biometricLock": "Biometric lock",
   "biometricUnlockTitle": "Unlock ZCode Remote",
   "biometricUnlockSubtitle": "Authenticate to access your remote sessions",
-  "biometricUnlockButton": "Unlock"
+  "biometricUnlockButton": "Unlock",
+  "voiceInput": "Voice input",
+  "voiceListening": "Listening…"
 }

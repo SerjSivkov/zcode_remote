@@ -1239,4 +1239,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get biometricUnlockButton => 'Разблокировать';
+
+  @override
+  String get voiceInput => 'Голосовой ввод';
+
+  @override
+  String get voiceListening => 'Слушаю…';
 }
