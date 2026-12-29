@@ -1247,6 +1247,7 @@ class _TaskRow extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: () => _openChat(context, task),
+          onLongPress: () => _showTaskOpenMenu(context, task),
           borderRadius: BorderRadius.circular(8),
           hoverColor: colors.surfaceHover,
           splashColor: colors.surfaceHover,
@@ -1467,6 +1468,61 @@ class _TaskStatusBadge extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Long-press menu: open the task in native chat or in the WebView workspace.
+void _showTaskOpenMenu(BuildContext context, RemoteTask task) {
+  final l10n = AppLocalizations.of(context);
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (sheetContext) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.chat_bubble_outline_rounded),
+            title: Text(l10n.openWebInterface == ''
+                ? l10n.taskChatTitle
+                : l10n.taskChatTitle),
+            subtitle: Text(task.title.isEmpty ? l10n.untitledTask : task.title),
+            onTap: () {
+              Navigator.of(sheetContext).pop();
+              _openChat(context, task);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.public_rounded),
+            title: Text(l10n.openWebInterface),
+            subtitle: Text(task.workspaceLabel.isNotEmpty
+                ? task.workspaceLabel
+                : task.workspacePath),
+            onTap: () {
+              Navigator.of(sheetContext).pop();
+              _openTaskInWebView(context, task);
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+void _openTaskInWebView(BuildContext context, RemoteTask task) {
+  final cubit = context.read<LiveMonitorCubit>();
+  final workspaceKey = task.workspaceKind == 'local'
+      ? task.workspacePath
+      : (_workspaceIdentityFor(task, cubit.state.snapshot) ?? task.workspacePath);
+  final url = Uri.parse(cubit.session.url)
+      .replace(queryParameters: {
+        ...Uri.parse(cubit.session.url).queryParameters,
+        'workspace': workspaceKey,
+        'taskId': task.taskId,
+      })
+      .toString();
+  final session = cubit.session.copyWith(url: url);
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => ViewerScreen(session: session)),
+  );
 }
 
 void _openChat(BuildContext context, RemoteTask task) {

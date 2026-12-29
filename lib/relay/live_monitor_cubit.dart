@@ -79,6 +79,8 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
         super(const LiveMonitorState());
 
   ZcodeSession _session;
+
+  ZcodeSession get session => _session;
   final SessionRepository _repository;
   final SnapshotCache? _cache;
   RelayClient? _client;
@@ -89,6 +91,8 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
   /// The active relay client (shared with the chat screen so it reuses the
   /// same authenticated connection). Null until [start] is called.
   RelayClient? get relay => _client;
+
+  /// Session link for this monitor (used to open the WebView workspace).
 
   /// Initializes local push notifications with the current locale and binds
   /// them to status transitions from [TaskNotificationTracker].
