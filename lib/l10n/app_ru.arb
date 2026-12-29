@@ -355,5 +355,7 @@
   "voiceInput": "Голосовой ввод",
   "voiceListening": "Слушаю…",
   "chatSearchHistory": "Поиск по чату",
-  "chatShareMessage": "Поделиться сообщением"
+  "chatShareMessage": "Поделиться сообщением",
+  "crashReportingOptIn": "Отчёты о сбоях (по желанию)",
+  "anonymousAnalyticsOptIn": "Анонимная статистика (по желанию)"
 }

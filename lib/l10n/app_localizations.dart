@@ -2235,6 +2235,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share message'**
   String get chatShareMessage;
+
+  /// No description provided for @crashReportingOptIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting (opt-in)'**
+  String get crashReportingOptIn;
+
+  /// No description provided for @anonymousAnalyticsOptIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymous usage stats (opt-in)'**
+  String get anonymousAnalyticsOptIn;
 }
 
 class _AppLocalizationsDelegate

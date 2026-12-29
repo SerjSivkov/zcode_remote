@@ -1204,4 +1204,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatShareMessage => '分享消息';
+
+  @override
+  String get crashReportingOptIn => '崩溃报告（自愿）';
+
+  @override
+  String get anonymousAnalyticsOptIn => '匿名使用统计（自愿）';
 }

@@ -521,5 +521,7 @@
   "voiceInput": "Voice input",
   "voiceListening": "Listening…",
   "chatSearchHistory": "Search in chat",
-  "chatShareMessage": "Share message"
+  "chatShareMessage": "Share message",
+  "crashReportingOptIn": "Crash reporting (opt-in)",
+  "anonymousAnalyticsOptIn": "Anonymous usage stats (opt-in)"
 }

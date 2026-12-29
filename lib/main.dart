@@ -17,6 +17,7 @@ import 'theme/display_preferences.dart';
 import 'theme/theme_controller.dart';
 import 'theme/zai_colors.dart';
 import 'utils/biometric_lock.dart';
+import 'utils/diagnostics_collector.dart';
 import 'utils/incoming_links.dart';
 import 'l10n/app_localizations.dart';
 import 'utils/update_checker.dart';
@@ -30,6 +31,8 @@ Future<void> main() async {
   final themeController = ThemeController.create(prefs);
   final localeController = LocaleController.create(prefs);
   final displayPreferences = DisplayPreferences(prefs);
+  final diagnostics = DiagnosticsCollector(prefs)
+    ..installHandlers();
   runApp(
     ZcodeRemoteApp(
       repository: repository,
@@ -37,6 +40,7 @@ Future<void> main() async {
       themeController: themeController,
       localeController: localeController,
       displayPreferences: displayPreferences,
+      diagnostics: diagnostics,
     ),
   );
 }
@@ -53,6 +57,7 @@ class ZcodeRemoteApp extends StatefulWidget {
     required this.themeController,
     required this.localeController,
     required this.displayPreferences,
+    required this.diagnostics,
   });
 
   final SecureSessionRepository repository;
@@ -60,6 +65,7 @@ class ZcodeRemoteApp extends StatefulWidget {
   final ThemeController themeController;
   final LocaleController localeController;
   final DisplayPreferences displayPreferences;
+  final DiagnosticsCollector diagnostics;
 
   @override
   State<ZcodeRemoteApp> createState() => _ZcodeRemoteAppState();
@@ -131,6 +137,7 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
         ChangeNotifierProvider<ThemeController>.value(value: widget.themeController),
         ChangeNotifierProvider<LocaleController>.value(value: widget.localeController),
         ChangeNotifierProvider<DisplayPreferences>.value(value: widget.displayPreferences),
+        ChangeNotifierProvider<DiagnosticsCollector>.value(value: widget.diagnostics),
       ],
       child: BlocProvider(
       create: (_) => SessionsCubit(widget.repository)..loadSessions(),
@@ -175,6 +182,7 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
               themeController: widget.themeController,
               localeController: widget.localeController,
                   displayPreferences: widget.displayPreferences,
+                  diagnostics: widget.diagnostics,
                 )
                 : _BiometricGate(
                     lock: BiometricLock(widget.prefs),

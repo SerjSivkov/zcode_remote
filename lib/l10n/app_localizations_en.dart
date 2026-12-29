@@ -1229,4 +1229,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatShareMessage => 'Share message';
+
+  @override
+  String get crashReportingOptIn => 'Crash reporting (opt-in)';
+
+  @override
+  String get anonymousAnalyticsOptIn => 'Anonymous usage stats (opt-in)';
 }

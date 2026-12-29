@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../utils/biometric_lock.dart';
+import '../utils/diagnostics_collector.dart';
 import '../utils/relay_diagnostic_log.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -34,11 +35,13 @@ class SessionsScreen extends StatefulWidget {
     required this.themeController,
     required this.localeController,
     required this.displayPreferences,
+    required this.diagnostics,
   });
 
   final ThemeController themeController;
   final LocaleController localeController;
   final DisplayPreferences displayPreferences;
+  final DiagnosticsCollector diagnostics;
 
   @override
   State<SessionsScreen> createState() => _SessionsScreenState();
@@ -71,6 +74,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
               themeController: widget.themeController,
               localeController: widget.localeController,
               displayPreferences: widget.displayPreferences,
+              diagnostics: widget.diagnostics,
             ),
             Expanded(
               child: BlocBuilder<SessionsCubit, SessionsState>(
@@ -426,6 +430,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
   }
 
   Future<void> _showAbout(BuildContext context) async {
+    final diagnostics = context.read<DiagnosticsCollector>();
     final packageInfo = await PackageInfo.fromPlatform();
     if (!context.mounted) return;
     final version = '${packageInfo.version}+${packageInfo.buildNumber}';
@@ -473,6 +478,27 @@ class _SessionsScreenState extends State<SessionsScreen> {
                   onTap: () => _checkUpdate(context),
                 ),
                 const SizedBox(height: 8),
+                ListenableBuilder(
+                  listenable: diagnostics,
+                  builder: (context, _) => Column(
+                    children: [
+                      CheckboxListTile(
+                        dense: true,
+                        value: diagnostics.crashReportingEnabled,
+                        onChanged: (v) => diagnostics
+                            .setCrashReportingEnabled(v ?? false),
+                        title: Text(l10n.crashReportingOptIn),
+                      ),
+                      CheckboxListTile(
+                        dense: true,
+                        value: diagnostics.telemetryEnabled,
+                        onChanged: (v) =>
+                            diagnostics.setTelemetryEnabled(v ?? false),
+                        title: Text(l10n.anonymousAnalyticsOptIn),
+                      ),
+                    ],
+                  ),
+                ),
                 _AboutLink(
                   icon: Icons.bug_report_outlined,
                   label: l10n.exportDiagnosticLog,
@@ -601,12 +627,14 @@ class _SessionsHeader extends StatelessWidget {
     required this.themeController,
     required this.localeController,
     required this.displayPreferences,
+    required this.diagnostics,
   });
 
   final VoidCallback onAbout;
   final ThemeController themeController;
   final LocaleController localeController;
   final DisplayPreferences displayPreferences;
+  final DiagnosticsCollector diagnostics;
 
   @override
   Widget build(BuildContext context) {

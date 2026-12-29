@@ -1251,4 +1251,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatShareMessage => 'Поделиться сообщением';
+
+  @override
+  String get crashReportingOptIn => 'Отчёты о сбоях (по желанию)';
+
+  @override
+  String get anonymousAnalyticsOptIn => 'Анонимная статистика (по желанию)';
 }
