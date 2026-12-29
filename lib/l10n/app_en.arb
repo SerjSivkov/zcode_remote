@@ -531,5 +531,10 @@
   "feedbackNoMail": "No mail app available",
   "inAppUpdateAvailable": "An update is ready to install",
   "inAppUpdateInstall": "Install update",
-  "shortcutOpenSession": "Open {name}"
+  "shortcutOpenSession": "Open {name}",
+  "terminalStart": "Start terminal",
+  "terminalInputHint": "Command…",
+  "terminalExited": "Terminal exited",
+  "terminalSend": "Send",
+  "browserOpenExternal": "Open in external browser"
 }

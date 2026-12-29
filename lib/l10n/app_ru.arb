@@ -365,5 +365,10 @@
   "feedbackNoMail": "Почтовое приложение не найдено",
   "inAppUpdateAvailable": "Обновление готово к установке",
   "inAppUpdateInstall": "Установить обновление",
-  "shortcutOpenSession": "Открыть {name}"
+  "shortcutOpenSession": "Открыть {name}",
+  "terminalStart": "Запустить терминал",
+  "terminalInputHint": "Команда…",
+  "terminalExited": "Терминал завершён",
+  "terminalSend": "Отправить",
+  "browserOpenExternal": "Открыть во внешнем браузере"
 }

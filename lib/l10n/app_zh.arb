@@ -365,5 +365,10 @@
   "feedbackNoMail": "未找到邮件应用",
   "inAppUpdateAvailable": "更新已就绪",
   "inAppUpdateInstall": "安装更新",
-  "shortcutOpenSession": "打开 {name}"
+  "shortcutOpenSession": "打开 {name}",
+  "terminalStart": "启动终端",
+  "terminalInputHint": "命令…",
+  "terminalExited": "终端已退出",
+  "terminalSend": "发送",
+  "browserOpenExternal": "在外部浏览器中打开"
 }

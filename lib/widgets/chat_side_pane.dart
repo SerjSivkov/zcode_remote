@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../relay/git_service.dart';
+import '../relay/remote_terminal.dart';
+import '../relay/rpc_bridge.dart';
 import '../relay/models/tool_diff.dart';
 import '../theme/zai_colors.dart';
 import 'tool_diff_view.dart';
@@ -20,6 +23,8 @@ class ChatSidePane extends StatefulWidget {
     required this.git,
     required this.bridgeReady,
     required this.onClose,
+    required this.bridge,
+    required this.sessionUrl,
     this.initialTab,
   });
 
@@ -29,6 +34,8 @@ class ChatSidePane extends StatefulWidget {
   final bool bridgeReady;
   final VoidCallback onClose;
   final SidePaneTabKind? initialTab;
+  final RpcBridge? bridge;
+  final String sessionUrl;
 
   @override
   State<ChatSidePane> createState() => _ChatSidePaneState();
@@ -241,8 +248,13 @@ class _ChatSidePaneState extends State<ChatSidePane> {
       SidePaneTabKind.terminal => _TerminalPane(
           workspaceLabel: widget.workspaceLabel,
           bridgeReady: widget.bridgeReady,
+          bridge: widget.bridge,
+          cwd: widget.workspacePath,
         ),
-      SidePaneTabKind.browser => const _BrowserPane(),
+      SidePaneTabKind.browser => _BrowserPane(
+          workspaceLabel: widget.workspaceLabel,
+          sessionUrl: widget.sessionUrl,
+        ),
       null => const SizedBox.shrink(),
     };
   }
@@ -863,21 +875,88 @@ class _GitChangeRow extends StatelessWidget {
   }
 }
 
-class _TerminalPane extends StatelessWidget {
+class _TerminalPane extends StatefulWidget {
   const _TerminalPane({
     required this.workspaceLabel,
     required this.bridgeReady,
+    required this.bridge,
+    required this.cwd,
   });
 
   final String workspaceLabel;
   final bool bridgeReady;
+  final RpcBridge? bridge;
+  final String cwd;
+
+  @override
+  State<_TerminalPane> createState() => _TerminalPaneState();
+}
+
+class _TerminalPaneState extends State<_TerminalPane> {
+  RemoteTerminal? _terminal;
+  final _output = TextEditingController();
+  final _input = TextEditingController();
+  String? _error;
+  bool _starting = false;
+  bool _exited = false;
+
+  @override
+  void dispose() {
+    _terminal?.dispose();
+    _output.dispose();
+    _input.dispose();
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    final bridge = widget.bridge;
+    if (bridge == null || _starting) return;
+    setState(() {
+      _starting = true;
+      _error = null;
+      _exited = false;
+      _output.clear();
+    });
+    final terminal = RemoteTerminal(bridge: bridge, cwd: widget.cwd);
+    try {
+      await terminal.start(
+        onData: (data) {
+          if (!mounted) return;
+          _output.text += data;
+        },
+        onExit: (code) {
+          if (mounted) setState(() => _exited = true);
+        },
+      );
+      if (!mounted) {
+        terminal.dispose();
+        return;
+      }
+      setState(() => _terminal = terminal);
+    } catch (e) {
+      terminal.dispose();
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _starting = false);
+    }
+  }
+
+  Future<void> _send() async {
+    final text = _input.text;
+    if (text.isEmpty) return;
+    _input.clear();
+    try {
+      await _terminal?.write('$text\r');
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
     final l10n = AppLocalizations.of(context);
-
-    if (!bridgeReady) {
+    if (!widget.bridgeReady) {
       return Center(
         child: Text(
           l10n.chatBridgeNotReady,
@@ -885,55 +964,149 @@ class _TerminalPane extends StatelessWidget {
         ),
       );
     }
-
+    final terminal = _terminal;
     return Padding(
       padding: const EdgeInsets.all(12),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: colors.border),
-        ),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              l10n.terminalNativeComingSoon,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: colors.foregroundSubtle,
-                height: 1.4,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.workspaceLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: colors.foregroundSubtle),
+                ),
+              ),
+              if (terminal == null)
+                FilledButton(
+                  onPressed: _starting ? null : _start,
+                  child: Text(l10n.terminalStart),
+                )
+              else
+                TextButton(
+                  onPressed: () {
+                    terminal.dispose();
+                    setState(() => _terminal = null);
+                  },
+                  child: Text(l10n.terminalExited),
+                ),
+            ],
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _error!,
+                style: TextStyle(fontSize: 12, color: colors.destructive),
+              ),
+            ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: colors.border),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: TextField(
+                  controller: _output,
+                  readOnly: true,
+                  maxLines: null,
+                  expands: true,
+                  style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 12,
+                    color: colors.foreground,
+                  ),
+                ),
               ),
             ),
           ),
-        ),
+          if (terminal != null && !_exited) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    onSubmitted: (_) => _send(),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: l10n.terminalInputHint,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  onPressed: _send,
+                  icon: const Icon(Icons.send_rounded, size: 16),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
 }
 
 class _BrowserPane extends StatelessWidget {
-  const _BrowserPane();
+  const _BrowserPane({
+    required this.workspaceLabel,
+    required this.sessionUrl,
+  });
+
+  final String workspaceLabel;
+  final String sessionUrl;
 
   @override
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
     final l10n = AppLocalizations.of(context);
-
+    final uri = Uri.tryParse(sessionUrl);
+    final workspaceUrl = uri == null
+        ? null
+        : uri.replace(queryParameters: {
+            ...uri.queryParameters,
+            'workspace': workspaceLabel,
+          });
     return ColoredBox(
       color: colors.surface,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Text(
-            l10n.browserDesktopOnly,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: colors.foregroundSubtle,
-              height: 1.4,
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.browserDesktopOnly,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: colors.foregroundSubtle,
+                  height: 1.4,
+                ),
+              ),
+              if (workspaceUrl != null) ...[
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () => launchUrl(
+                    workspaceUrl,
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.open_in_browser_rounded, size: 16),
+                  label: Text(l10n.browserOpenExternal),
+                ),
+              ],
+            ],
           ),
         ),
       ),

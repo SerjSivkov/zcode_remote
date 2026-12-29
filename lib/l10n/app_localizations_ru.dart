@@ -1283,4 +1283,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String shortcutOpenSession(Object name) {
     return 'Открыть $name';
   }
+
+  @override
+  String get terminalStart => 'Запустить терминал';
+
+  @override
+  String get terminalInputHint => 'Команда…';
+
+  @override
+  String get terminalExited => 'Терминал завершён';
+
+  @override
+  String get terminalSend => 'Отправить';
+
+  @override
+  String get browserOpenExternal => 'Открыть во внешнем браузере';
 }

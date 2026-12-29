@@ -1213,6 +1213,12 @@ class _ChatViewState extends State<_ChatView> {
                     workspacePath: _workspacePath,
                     workspaceLabel: _workspaceLabel,
                     git: _git(context.read<ChatCubit>()),
+                    bridge: chatState.status == ChatStatus.live
+                        ? context.read<ChatCubit>().bridgeForAttachments
+                        : null,
+                    sessionUrl: widget.relay.host.isEmpty
+                        ? ''
+                        : 'https://${widget.relay.host}/remote/v4?sid=${widget.relay.deviceSid}&mid=${widget.relay.deviceMid}&app_version=${widget.relay.appVersion}',
                     bridgeReady: chatState.status == ChatStatus.live,
                     initialTab: _sidePaneInitialTab,
                     onClose: () => setState(() {

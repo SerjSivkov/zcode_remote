@@ -2295,6 +2295,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open {name}'**
   String shortcutOpenSession(Object name);
+
+  /// No description provided for @terminalStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start terminal'**
+  String get terminalStart;
+
+  /// No description provided for @terminalInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Command…'**
+  String get terminalInputHint;
+
+  /// No description provided for @terminalExited.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal exited'**
+  String get terminalExited;
+
+  /// No description provided for @terminalSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get terminalSend;
+
+  /// No description provided for @browserOpenExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in external browser'**
+  String get browserOpenExternal;
 }
 
 class _AppLocalizationsDelegate

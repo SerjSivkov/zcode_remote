@@ -1261,4 +1261,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String shortcutOpenSession(Object name) {
     return 'Open $name';
   }
+
+  @override
+  String get terminalStart => 'Start terminal';
+
+  @override
+  String get terminalInputHint => 'Command…';
+
+  @override
+  String get terminalExited => 'Terminal exited';
+
+  @override
+  String get terminalSend => 'Send';
+
+  @override
+  String get browserOpenExternal => 'Open in external browser';
 }

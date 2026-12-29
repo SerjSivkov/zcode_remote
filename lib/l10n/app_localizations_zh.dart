@@ -1236,4 +1236,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String shortcutOpenSession(Object name) {
     return '打开 $name';
   }
+
+  @override
+  String get terminalStart => '启动终端';
+
+  @override
+  String get terminalInputHint => '命令…';
+
+  @override
+  String get terminalExited => '终端已退出';
+
+  @override
+  String get terminalSend => '发送';
+
+  @override
+  String get browserOpenExternal => '在外部浏览器中打开';
 }
