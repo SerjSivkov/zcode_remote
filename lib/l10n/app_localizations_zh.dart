@@ -1094,4 +1094,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get diagnosticLogEmpty => '暂无诊断事件';
+
+  @override
+  String get sessionExpiredTitle => '会话已过期';
+
+  @override
+  String get sessionExpiredBody =>
+      '此远程控制链接已失效。请在电脑上重新开启远程控制并复制新链接，然后在此粘贴——会话历史会被保留。';
+
+  @override
+  String get sessionConflictTitle => '已被其他设备接管';
+
+  @override
+  String get sessionConflictBody => '另一台设备已连接到同一台电脑。如果是您本人，请从电脑复制新链接以重新取得控制权。';
+
+  @override
+  String get refreshTokenAction => '更新令牌';
 }

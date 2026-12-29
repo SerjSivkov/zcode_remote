@@ -1116,4 +1116,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diagnosticLogEmpty => 'No diagnostic events yet';
+
+  @override
+  String get sessionExpiredTitle => 'Session expired';
+
+  @override
+  String get sessionExpiredBody =>
+      'This remote-control link has expired. On the desktop, reopen Web Remote Control and copy the fresh link, then paste it here — your session history will be kept.';
+
+  @override
+  String get sessionConflictTitle => 'Taken over by another device';
+
+  @override
+  String get sessionConflictBody =>
+      'Another device connected to the same desktop. If this is you, paste a fresh link from the desktop to take control back.';
+
+  @override
+  String get refreshTokenAction => 'Refresh token';
 }

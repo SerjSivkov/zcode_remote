@@ -486,5 +486,10 @@
   "chatQueueEmpty": "Queue is empty",
   "chatTodoSteps": "Steps ({done}/{total})",
   "exportDiagnosticLog": "Export diagnostic log",
-  "diagnosticLogEmpty": "No diagnostic events yet"
+  "diagnosticLogEmpty": "No diagnostic events yet",
+  "sessionExpiredTitle": "Session expired",
+  "sessionExpiredBody": "This remote-control link has expired. On the desktop, reopen Web Remote Control and copy the fresh link, then paste it here — your session history will be kept.",
+  "sessionConflictTitle": "Taken over by another device",
+  "sessionConflictBody": "Another device connected to the same desktop. If this is you, paste a fresh link from the desktop to take control back.",
+  "refreshTokenAction": "Refresh token"
 }

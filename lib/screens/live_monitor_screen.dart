@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
+import '../data/session_repository.dart';
 import '../data/snapshot_cache.dart';
 import '../main.dart' show routeObserver;
 import '../models/zcode_session.dart';
+import '../widgets/add_session_sheet.dart';
 import '../relay/live_monitor_cubit.dart';
 import '../relay/relay_health_check.dart';
 import '../relay/models/remote_task.dart';
@@ -32,6 +34,7 @@ class LiveMonitorScreen extends StatelessWidget {
         final cubit = LiveMonitorCubit(
           session,
           cache: context.read<SnapshotCache>(),
+          repository: context.read<SessionRepository>(),
         )..start();
         // Web v4.2.1 checks `bootstrap-response.desktopAppVersion` and
         // redirects to the canonical web URL when the app version changes.
@@ -241,6 +244,7 @@ class _LiveMonitorViewState extends State<_LiveMonitorView>
               child: BlocBuilder<LiveMonitorCubit, LiveMonitorState>(
                 builder: (context, state) {
                   return _RemoteBody(
+                    session: widget.session,
                     state: state,
                     organizeMode: _organizeMode,
                     sortBy: _sortBy,
@@ -401,6 +405,7 @@ class _ConnectionSubtitleState extends State<_ConnectionSubtitle> {
 
 class _RemoteBody extends StatelessWidget {
   const _RemoteBody({
+    required this.session,
     required this.state,
     required this.organizeMode,
     required this.sortBy,
@@ -416,6 +421,7 @@ class _RemoteBody extends StatelessWidget {
     this.scrollController,
   });
 
+  final ZcodeSession session;
   final LiveMonitorState state;
   final TaskOrganizeMode organizeMode;
   final TaskSortBy sortBy;
@@ -445,6 +451,23 @@ class _RemoteBody extends StatelessWidget {
     }
 
     if (!state.hasData) {
+      final error = state.error ?? '';
+      if (error.contains('session-expired') ||
+          error.contains('session-conflict') ||
+          error.contains('device-not-owned')) {
+        final conflict = error.contains('session-conflict');
+        return _TokenRefreshPrompt(
+          title: conflict ? l10n.sessionConflictTitle : l10n.sessionExpiredTitle,
+          body: conflict ? l10n.sessionConflictBody : l10n.sessionExpiredBody,
+          actionLabel: l10n.refreshTokenAction,
+          onRefresh: () async {
+            final link = await AddSessionSheet.show(context);
+            if (link != null && context.mounted) {
+              await context.read<LiveMonitorCubit>().refreshToken(link);
+            }
+          },
+        );
+      }
       if (state.relayState == RelayState.waiting) {
         return _StatusMessage(
           icon: Icons.desktop_access_disabled_rounded,
@@ -1518,6 +1541,68 @@ class _StatusMessage extends StatelessWidget {
                 child: Text(actionLabel!),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TokenRefreshPrompt extends StatelessWidget {
+  const _TokenRefreshPrompt({
+    required this.title,
+    required this.body,
+    required this.actionLabel,
+    required this.onRefresh,
+  });
+
+  final String title;
+  final String body;
+  final String actionLabel;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
+    final l10n = AppLocalizations.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.vpn_key_rounded, size: 44, color: colors.warning),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: colors.foreground,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.5,
+                color: colors.foregroundSubtle,
+              ),
+            ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: onRefresh,
+              icon: const Icon(Icons.refresh_rounded, size: 16),
+              label: Text(actionLabel),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () => context.read<LiveMonitorCubit>().reconnect(),
+              child: Text(l10n.retry),
+            ),
           ],
         ),
       ),

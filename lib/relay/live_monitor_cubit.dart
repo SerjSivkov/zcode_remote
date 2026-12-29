@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../cubit/sessions_cubit.dart';
+import '../data/session_repository.dart';
 import '../data/snapshot_cache.dart';
+import '../models/zcode_session.dart';
 import '../models/zcode_session.dart';
 import 'models/remote_task.dart';
 import 'relay_client.dart';
@@ -69,10 +72,12 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
   LiveMonitorCubit(
     this._session, {
     SnapshotCache? cache,
+    required this._repository,
   })  : _cache = cache,
         super(const LiveMonitorState());
 
-  final ZcodeSession _session;
+  ZcodeSession _session;
+  final SessionRepository _repository;
   final SnapshotCache? _cache;
   RelayClient? _client;
   final _notifications = TaskNotificationTracker();
@@ -125,6 +130,31 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
     if (!isClosed) {
       emit(state.copyWith(protocolMismatchVersion: version));
     }
+  }
+
+  /// Refreshes the token-bearing link for this session without losing
+  /// cached history, then restarts the relay connection.
+  Future<AddOutcome> refreshToken(String link) async {
+    final refreshed = _session.refreshedFrom(
+      ZcodeSession.tryParse(link) ?? _session,
+    );
+    final sessions = _repository.load();
+    final parsed = ZcodeSession.tryParse(link);
+    if (parsed == null) return AddOutcome.invalid;
+    final index = sessions.indexWhere((s) => s.sid == parsed.sid);
+    final AddOutcome outcome;
+    if (index >= 0) {
+      sessions[index] = sessions[index].refreshedFrom(parsed);
+      outcome = AddOutcome.refreshed;
+    } else {
+      sessions.insert(0, parsed);
+      outcome = AddOutcome.added;
+    }
+    await _repository.save(sessions);
+    if (outcome == AddOutcome.invalid) return outcome;
+    _session = refreshed;
+    start();
+    return outcome;
   }
 
   void refresh() => _client?.refresh();

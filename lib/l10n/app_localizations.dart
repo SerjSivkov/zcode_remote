@@ -2025,6 +2025,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No diagnostic events yet'**
   String get diagnosticLogEmpty;
+
+  /// No description provided for @sessionExpiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session expired'**
+  String get sessionExpiredTitle;
+
+  /// No description provided for @sessionExpiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This remote-control link has expired. On the desktop, reopen Web Remote Control and copy the fresh link, then paste it here — your session history will be kept.'**
+  String get sessionExpiredBody;
+
+  /// No description provided for @sessionConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken over by another device'**
+  String get sessionConflictTitle;
+
+  /// No description provided for @sessionConflictBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device connected to the same desktop. If this is you, paste a fresh link from the desktop to take control back.'**
+  String get sessionConflictBody;
+
+  /// No description provided for @refreshTokenAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh token'**
+  String get refreshTokenAction;
 }
 
 class _AppLocalizationsDelegate

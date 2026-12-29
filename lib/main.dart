@@ -83,7 +83,9 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
       ],
       child: BlocProvider(
       create: (_) => SessionsCubit(widget.repository)..loadSessions(),
-      child: RepositoryProvider<SnapshotCache>(
+      child: RepositoryProvider<SessionRepository>(
+        create: (_) => widget.repository,
+        child: RepositoryProvider<SnapshotCache>(
         create: (_) => SnapshotCache(widget.prefs),
         child: ListenableBuilder(
         listenable: Listenable.merge([
@@ -114,6 +116,7 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
             ),
           );
         },
+        ),
         ),
       ),
       ),

@@ -1138,4 +1138,21 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get diagnosticLogEmpty => 'Событий диагностики пока нет';
+
+  @override
+  String get sessionExpiredTitle => 'Сессия истекла';
+
+  @override
+  String get sessionExpiredBody =>
+      'Ссылка удалённого управления устарела. На компьютере заново откройте веб-трансляцию и скопируйте новую ссылку, затем вставьте её здесь — история сессии сохранится.';
+
+  @override
+  String get sessionConflictTitle => 'Сессию перехватило другое устройство';
+
+  @override
+  String get sessionConflictBody =>
+      'К тому же компьютеру подключилось другое устройство. Если это вы — скопируйте новую ссылку с компьютера, чтобы вернуть управление.';
+
+  @override
+  String get refreshTokenAction => 'Обновить токен';
 }
