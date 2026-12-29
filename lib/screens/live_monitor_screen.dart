@@ -136,9 +136,15 @@ class _LiveMonitorViewState extends State<_LiveMonitorView>
   bool _appActive = true;
 
   void _syncPolling() {
-    context.read<LiveMonitorCubit>().relay?.setAutoRefreshEnabled(
-          _routeVisible && _appActive,
-        );
+    final relay = context.read<LiveMonitorCubit>().relay;
+    if (relay == null) return;
+    final visible = _routeVisible && _appActive;
+    relay.setAutoRefreshEnabled(visible);
+    if (visible) {
+      relay.resumeFromBackground();
+    } else {
+      relay.suspendForBackground();
+    }
   }
 
   @override

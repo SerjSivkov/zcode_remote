@@ -152,6 +152,7 @@ class RelayClient {
   bool _disposed = false;
   bool _intentionallyClosed = false;
   bool _authenticated = false;
+  bool _suspended = false;
   bool _wasPaired = false;
   bool _hadPairedSession = false;
   int _socketGeneration = 0;
@@ -434,6 +435,7 @@ class RelayClient {
   }
 
   void _applyPairStatus(String? status) {
+    if (_suspended) return;
     _diagnostics.pairStatus(
       state: _stateName(_state),
       pairStatus: status ?? 'unknown',
@@ -447,12 +449,12 @@ class RelayClient {
         _setState(RelayState.paired);
         _wasPaired = true;
         _hadPairedSession = true;
-        _heartbeat.start();
+        if (!_suspended) _heartbeat.start();
         if (wasReconnect) _replayBridges();
       }
     } else if (status == 'waiting' || status == 'waiting_terminal') {
       _setState(RelayState.waiting);
-      _heartbeat.start();
+      if (!_suspended) _heartbeat.start();
       if (!_wasPaired) _startWaitingTimer();
     } else {
       _setState(RelayState.waiting);
@@ -676,6 +678,32 @@ class RelayClient {
   void reportVisibility(bool visible) =>
       _diagnostics.setVisibility(visible, state: _stateName(_state));
 
+  /// Suspends relay polling, heartbeat and view reporting when the app goes
+  /// to the background (web `suspend()` on `visibilitychange`/`pagehide`).
+  void suspendForBackground() {
+    _suspended = true;
+    _heartbeat.stop();
+    _refreshTimer?.cancel();
+    _refreshTimer = null;
+    _taskViewReporter.suspend();
+    _diagnostics.setVisibility(false, state: _stateName(_state));
+  }
+
+  /// Resumes polling and recovers the connection when the app returns to the
+  /// foreground (web `recoverConnection()` on `resume`/`pageshow`).
+  void resumeFromBackground() {
+    if (!_suspended) return;
+    _suspended = false;
+    _diagnostics.setVisibility(true, state: _stateName(_state));
+    if (!_intentionallyClosed && _authenticated && _state != RelayState.paired) {
+      _cancelReconnect();
+      _connectSocket();
+    } else if (_authenticated) {
+      _startAutoRefresh();
+      _heartbeat.start();
+    }
+  }
+
   /// Suspends the reported mobile view (background / app paused).
   void suspendMobileView() => _taskViewReporter.suspend();
 
@@ -719,7 +747,7 @@ class RelayClient {
 
   void _startAutoRefresh() {
     _refreshTimer?.cancel();
-    if (!_autoRefreshEnabled) return;
+    if (!_autoRefreshEnabled || _suspended) return;
     _refreshTimer = Timer.periodic(
       const Duration(seconds: 5),
       (_) => _requestWorkspaceList(),

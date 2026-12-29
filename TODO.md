@@ -150,12 +150,6 @@ viewport (бандл `/remote/v4/4.2.1/`, мобильная оболочка `b
 
 ### Приоритет 2 — синхронизация состояния просмотра с десктопом
 
-- [ ] **Пауза heartbeat/refresh в фоне + resume при возврате**: веб слушает
-      `visibilitychange` / `freeze` / `resume` / `pagehide` / `pageshow` и
-      вызывает `suspend()` / `recoverConnection()`. В нативном
-      `RelayClient` продолжает слать `pair_status_query` и
-      `workspace-list-request` каждые 5 с в фоне (см. также пункт про
-      RouteAware в Live).
 
 ### Приоритет 3 — композер и очереди сообщений (веб-парность)
 
