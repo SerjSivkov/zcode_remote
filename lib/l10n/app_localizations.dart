@@ -2055,6 +2055,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh token'**
   String get refreshTokenAction;
+
+  /// No description provided for @liveStatusFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Status filter'**
+  String get liveStatusFilter;
+
+  /// No description provided for @liveStatusAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get liveStatusAll;
 }
 
 class _AppLocalizationsDelegate

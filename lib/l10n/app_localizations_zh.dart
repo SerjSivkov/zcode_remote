@@ -1110,4 +1110,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get refreshTokenAction => '更新令牌';
+
+  @override
+  String get liveStatusFilter => '状态筛选';
+
+  @override
+  String get liveStatusAll => '全部状态';
 }

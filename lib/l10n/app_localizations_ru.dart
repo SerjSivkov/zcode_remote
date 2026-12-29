@@ -1155,4 +1155,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get refreshTokenAction => 'Обновить токен';
+
+  @override
+  String get liveStatusFilter => 'Фильтр по статусу';
+
+  @override
+  String get liveStatusAll => 'Все статусы';
 }

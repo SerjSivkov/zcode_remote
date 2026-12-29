@@ -1133,4 +1133,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refreshTokenAction => 'Refresh token';
+
+  @override
+  String get liveStatusFilter => 'Status filter';
+
+  @override
+  String get liveStatusAll => 'All statuses';
 }

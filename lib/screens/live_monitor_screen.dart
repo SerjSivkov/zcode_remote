@@ -120,6 +120,7 @@ class _LiveMonitorViewState extends State<_LiveMonitorView>
   TaskSortBy _sortBy = TaskSortBy.updated;
   String _searchQuery = '';
   bool _showArchived = false;
+  TaskStatus? _statusFilter;
   final _scrollController = ScrollController();
 
   @override
@@ -259,6 +260,9 @@ class _LiveMonitorViewState extends State<_LiveMonitorView>
                     showArchived: _showArchived,
                     onShowArchivedChanged: (v) =>
                         setState(() => _showArchived = v),
+                    statusFilter: _statusFilter,
+                    onStatusFilterChanged: (v) =>
+                        setState(() => _statusFilter = v),
                     scrollController: _scrollController,
                   );
                 },
@@ -419,6 +423,8 @@ class _RemoteBody extends StatelessWidget {
     required this.onSearchChanged,
     required this.showArchived,
     required this.onShowArchivedChanged,
+    required this.statusFilter,
+    required this.onStatusFilterChanged,
     this.scrollController,
   });
 
@@ -436,6 +442,8 @@ class _RemoteBody extends StatelessWidget {
   final ValueChanged<String> onSearchChanged;
   final bool showArchived;
   final ValueChanged<bool> onShowArchivedChanged;
+  final TaskStatus? statusFilter;
+  final ValueChanged<TaskStatus?> onStatusFilterChanged;
   final ScrollController? scrollController;
 
   @override
@@ -491,6 +499,7 @@ class _RemoteBody extends StatelessWidget {
     final allTasks = state.snapshot?.tasks ?? const <RemoteTask>[];
     final tasks = allTasks.where((t) {
       if (!showArchived && t.archived) return false;
+      if (statusFilter != null && t.status != statusFilter) return false;
       if (query.isEmpty) return true;
       return t.title.toLowerCase().contains(query) ||
           t.workspacePath.toLowerCase().contains(query) ||
@@ -547,6 +556,8 @@ class _RemoteBody extends StatelessWidget {
             onSortByChanged: onSortByChanged,
             onRefresh: () => context.read<LiveMonitorCubit>().refresh(),
             showArchived: showArchived,
+            statusFilter: statusFilter,
+            onStatusFilterChanged: onStatusFilterChanged,
             onToggleArchived: () => onShowArchivedChanged(!showArchived),
           ),
           const SizedBox(height: 12),
@@ -668,6 +679,8 @@ class _SectionHeader extends StatelessWidget {
     required this.onSortByChanged,
     required this.onRefresh,
     required this.showArchived,
+    required this.statusFilter,
+    required this.onStatusFilterChanged,
     required this.onToggleArchived,
   });
 
@@ -681,6 +694,8 @@ class _SectionHeader extends StatelessWidget {
   final ValueChanged<TaskSortBy> onSortByChanged;
   final VoidCallback onRefresh;
   final bool showArchived;
+  final TaskStatus? statusFilter;
+  final ValueChanged<TaskStatus?> onStatusFilterChanged;
   final VoidCallback onToggleArchived;
 
   @override
@@ -729,6 +744,8 @@ class _SectionHeader extends StatelessWidget {
               organizeMode: organizeMode,
               sortBy: sortBy,
               showArchived: showArchived,
+              statusFilter: statusFilter,
+              onStatusFilterChanged: onStatusFilterChanged,
               onOrganizeModeChanged: onOrganizeModeChanged,
               onSortByChanged: onSortByChanged,
               onToggleArchived: onToggleArchived,
@@ -751,6 +768,10 @@ enum _OrganizeMenuAction {
   sortCreated,
   sortUpdated,
   showArchived,
+  statusAll,
+  statusRunning,
+  statusCompleted,
+  statusError,
 }
 
 class _OrganizeMenuButton extends StatelessWidget {
@@ -758,6 +779,8 @@ class _OrganizeMenuButton extends StatelessWidget {
     required this.organizeMode,
     required this.sortBy,
     required this.showArchived,
+    required this.statusFilter,
+    required this.onStatusFilterChanged,
     required this.onOrganizeModeChanged,
     required this.onSortByChanged,
     required this.onToggleArchived,
@@ -766,6 +789,8 @@ class _OrganizeMenuButton extends StatelessWidget {
   final TaskOrganizeMode organizeMode;
   final TaskSortBy sortBy;
   final bool showArchived;
+  final TaskStatus? statusFilter;
+  final ValueChanged<TaskStatus?> onStatusFilterChanged;
   final ValueChanged<TaskOrganizeMode> onOrganizeModeChanged;
   final ValueChanged<TaskSortBy> onSortByChanged;
   final VoidCallback onToggleArchived;
@@ -801,6 +826,14 @@ class _OrganizeMenuButton extends StatelessWidget {
               onSortByChanged(TaskSortBy.updated);
             case _OrganizeMenuAction.showArchived:
               onToggleArchived();
+            case _OrganizeMenuAction.statusAll:
+              onStatusFilterChanged(null);
+            case _OrganizeMenuAction.statusRunning:
+              onStatusFilterChanged(TaskStatus.running);
+            case _OrganizeMenuAction.statusCompleted:
+              onStatusFilterChanged(TaskStatus.completed);
+            case _OrganizeMenuAction.statusError:
+              onStatusFilterChanged(TaskStatus.error);
           }
         },
         itemBuilder: (context) => [
@@ -842,6 +875,36 @@ class _OrganizeMenuButton extends StatelessWidget {
             checked: showArchived,
             icon: Icons.archive_outlined,
             label: l10n.liveShowArchived,
+          ),
+          const PopupMenuDivider(height: 8),
+          _menuLabel(context, l10n.liveStatusFilter),
+          _radioItem(
+            context,
+            value: _OrganizeMenuAction.statusAll,
+            checked: statusFilter == null,
+            icon: Icons.filter_list_rounded,
+            label: l10n.liveStatusAll,
+          ),
+          _radioItem(
+            context,
+            value: _OrganizeMenuAction.statusRunning,
+            checked: statusFilter == TaskStatus.running,
+            icon: Icons.autorenew_rounded,
+            label: l10n.taskStatusRunning,
+          ),
+          _radioItem(
+            context,
+            value: _OrganizeMenuAction.statusCompleted,
+            checked: statusFilter == TaskStatus.completed,
+            icon: Icons.check_circle_outline,
+            label: l10n.taskStatusDone,
+          ),
+          _radioItem(
+            context,
+            value: _OrganizeMenuAction.statusError,
+            checked: statusFilter == TaskStatus.error,
+            icon: Icons.error_outline,
+            label: l10n.taskStatusError,
           ),
         ],
         child: Icon(
