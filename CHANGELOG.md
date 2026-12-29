@@ -1,5 +1,21 @@
 # Changelog — ZCode Remote
 
+## 2.1.1
+
+Патч к 2.1.0: разблокировка по отпечатку и переход в нативный Live-экран.
+
+- Fix: `MainActivity` переведён на `FlutterFragmentActivity` с AppCompat-темой —
+  `local_auth` / `BiometricPrompt` теперь работает на Android (ранее вызов
+  молча возвращал `NOT_FRAGMENT_ACTIVITY`).
+- Fix: `BiometricLock` проверяет зарегистрированные отпечатки, показывает
+  понятную ошибку; экран блокировки запрашивает отпечаток автоматически.
+- Fix: `SessionsScreen` получает `SharedPreferences` явно вместо отсутствующего
+  провайдера — тап по карточке сессии больше не падает и открывает нативный
+  Live-экран с чатами.
+- Fix: при `auth-required` приоритет у экрана «Вход в ZCode», а не «Соединение
+  потеряно».
+- Fix: восстановлен `SessionCard.onTap = onLive` (WebView остаётся в меню «…»).
+
 ## 2.1.0
 
 Миграция на relay-протокол веб-клиента `/remote/v4/4.2.3` (`ws2`).
