@@ -56,11 +56,10 @@ jobs:
           mkdir -p "${ANDROID_HOME}/cmdline-tools"
           curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip \
             -o "${RUNNER_TEMP}/cmdline-tools.zip"
-          unzip -q "${RUNNER_TEMP}/cmdline-tools.zip" -d "${ANDROID_HOME}/cmdline-tools"
-          mv "${ANDROID_HOME}/cmdline-tools/cmdline-tools" "${ANDROID_HOME}/cmdline-tools/latest"
-          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
+          unzip -q "${RUNNER_TEMP}/cmdline-tools.zip" -d "${ANDROID_HOME}"
+          yes | "${ANDROID_HOME}/cmdline-tools/bin/sdkmanager" \
             --sdk_root="${ANDROID_HOME}" \
-            "platforms;android-37" "build-tools;35.0.0" "platform-tools" >/dev/null
+            "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" >/dev/null
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
