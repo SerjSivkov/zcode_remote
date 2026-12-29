@@ -79,7 +79,9 @@ jobs:
         run: |
           set -o pipefail
           flutter build apk --release --split-per-abi 2>&1 | tee build-apk.log || {
-            tail -n 120 build-apk.log
+            while IFS= read -r line; do
+              echo "::error::$line"
+            done < <(tail -n 120 build-apk.log)
             exit 1
           }
       - name: Collect release APKs
