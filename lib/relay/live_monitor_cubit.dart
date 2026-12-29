@@ -13,6 +13,7 @@ import 'models/remote_task.dart';
 import 'relay_client.dart';
 import 'task_notifications.dart';
 import '../utils/task_push_notifications.dart';
+import '../utils/native_companion_bridge.dart';
 
 class LiveMonitorState extends Equatable {
   const LiveMonitorState({
@@ -86,6 +87,7 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
   RelayClient? _client;
   TaskNotificationTracker _notifications = TaskNotificationTracker();
   TaskPushNotifications? _pushNotifications;
+  final _companion = NativeCompanionBridge();
   Timer? _idleTimer;
   final _subs = <StreamSubscription<dynamic>>[];
 
@@ -139,6 +141,17 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
         error: null,
       ));
       unawaited(_cache?.save(_session.sid, snap));
+      final running = snap.tasks.where((t) => t.status == TaskStatus.running).toList();
+      final summary = running.isEmpty
+          ? '${snap.tasks.length} tasks'
+          : '${running.length} running · ${running.first.title}';
+      unawaited(_companion.updateWidget(summary));
+      if (running.isNotEmpty) {
+        unawaited(_companion.updateWearStatus(
+          taskTitle: running.first.title,
+          status: 'running',
+        ));
+      }
     }));
     _subs.add(client.errorStream.listen((e) {
       emit(state.copyWith(error: e));
