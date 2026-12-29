@@ -458,15 +458,6 @@ class _RemoteBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = ZaiColors.of(context);
     final l10n = AppLocalizations.of(context);
-    if (state.relayState == RelayState.failed && !state.hasData) {
-      return _StatusMessage(
-        icon: Icons.cloud_off_rounded,
-        text: state.error ?? l10n.noConnectionToRelay,
-        actionLabel: l10n.reconnect,
-        onAction: () => context.read<LiveMonitorCubit>().reconnect(),
-      );
-    }
-
     if (!state.hasData) {
       final error = state.error ?? '';
       if (error.contains('session-expired') ||
@@ -476,8 +467,8 @@ class _RemoteBody extends StatelessWidget {
         final conflict = error.contains('session-conflict');
         final needsSignIn = error.contains('auth-required');
         return _TokenRefreshPrompt(
-          title: conflict ? l10n.sessionConflictTitle : l10n.sessionExpiredTitle,
-          body: conflict ? l10n.sessionConflictBody : l10n.sessionExpiredBody,
+          title: needsSignIn ? l10n.zcodeSignInTitle : (conflict ? l10n.sessionConflictTitle : l10n.sessionExpiredTitle),
+          body: needsSignIn ? l10n.zcodeSignInBody : (conflict ? l10n.sessionConflictBody : l10n.sessionExpiredBody),
           actionLabel: needsSignIn ? l10n.zcodeSignInTitle : l10n.refreshTokenAction,
           onRefresh: () async {
             if (needsSignIn) {
@@ -492,6 +483,14 @@ class _RemoteBody extends StatelessWidget {
               await context.read<LiveMonitorCubit>().refreshToken(link);
             }
           },
+        );
+      }
+      if (state.relayState == RelayState.failed) {
+        return _StatusMessage(
+          icon: Icons.cloud_off_rounded,
+          text: state.error ?? l10n.noConnectionToRelay,
+          actionLabel: l10n.reconnect,
+          onAction: () => context.read<LiveMonitorCubit>().reconnect(),
         );
       }
       if (state.relayState == RelayState.waiting) {

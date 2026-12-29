@@ -38,6 +38,7 @@ class SessionsScreen extends StatefulWidget {
     required this.displayPreferences,
     required this.diagnostics,
     required this.webUiPreferences,
+    required this.prefs,
   });
 
   final ThemeController themeController;
@@ -45,6 +46,7 @@ class SessionsScreen extends StatefulWidget {
   final DisplayPreferences displayPreferences;
   final DiagnosticsCollector diagnostics;
   final WebUiPreferences webUiPreferences;
+  final SharedPreferences prefs;
 
   @override
   State<SessionsScreen> createState() => _SessionsScreenState();
@@ -317,10 +319,9 @@ class _SessionsScreenState extends State<SessionsScreen> {
 
   void _openLive(BuildContext context, ZcodeSession session) {
     context.read<SessionsCubit>().markOpened(session.sid);
-    final prefs = context.read<SharedPreferences>();
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => LiveMonitorScreen(session: session, prefs: prefs),
+        builder: (_) => LiveMonitorScreen(session: session, prefs: widget.prefs),
       ),
     );
   }

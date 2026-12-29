@@ -243,12 +243,13 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
             ],
             home: _unlocked
                 ? SessionsScreen(
-              themeController: widget.themeController,
-              localeController: widget.localeController,
-                  displayPreferences: widget.displayPreferences,
-                  diagnostics: widget.diagnostics,
-                  webUiPreferences: widget.webUiPreferences,
-                )
+                    themeController: widget.themeController,
+                    localeController: widget.localeController,
+                    displayPreferences: widget.displayPreferences,
+                    diagnostics: widget.diagnostics,
+                    webUiPreferences: widget.webUiPreferences,
+                    prefs: widget.prefs,
+                  )
                 : _BiometricGate(
                     lock: BiometricLock(widget.prefs),
                     onUnlocked: () => setState(() => _unlocked = true),
