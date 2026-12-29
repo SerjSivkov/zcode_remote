@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/zai_colors.dart';
+import '../theme/web_ui_preferences.dart';
 import 'lucide_icon.dart';
 
 /// Action row under an assistant reply (copy, like, dislike, fork, timestamp).
@@ -15,6 +16,7 @@ class ChatMessageActionBar extends StatefulWidget {
     required this.copyText,
     this.feedback,
     this.showFeedbackActions = true,
+    this.showReactions = true,
     this.onFeedback,
     this.onFork,
     this.forking = false,
@@ -27,6 +29,7 @@ class ChatMessageActionBar extends StatefulWidget {
   final String copyText;
   final String? feedback;
   final bool showFeedbackActions;
+  final bool showReactions;
   final Future<void> Function(String? nextFeedback)? onFeedback;
   final Future<void> Function()? onFork;
   final bool forking;
@@ -112,7 +115,7 @@ class _ChatMessageActionBarState extends State<ChatMessageActionBar> {
               color: widget.bookmarked ? colors.primary : colors.foreground,
             ),
           ),
-        if (widget.showFeedbackActions) ...[
+        if (widget.showFeedbackActions && widget.showReactions) ...[
           _GhostIconButton(
             tooltip: liked ? l10n.likedMessageTooltip : l10n.likeMessageTooltip,
             selected: liked,

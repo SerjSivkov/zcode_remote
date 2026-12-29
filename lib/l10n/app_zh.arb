@@ -376,5 +376,13 @@
   "gitGraphLoadMore": "加载更多",
   "gitGraphEmpty": "暂无提交",
   "gitGraphCommit": "提交",
-  "gitGraphFiles": "变更文件"
+  "gitGraphFiles": "变更文件",
+  "reactionLike": "赞",
+  "reactionDislike": "踩",
+  "reactionClear": "清除反应",
+  "settingsNotifications": "通知",
+  "settingsPerformance": "性能",
+  "layoutCompact": "紧凑",
+  "layoutStacked": "堆叠",
+  "taskDescriptionHint": "任务描述"
 }

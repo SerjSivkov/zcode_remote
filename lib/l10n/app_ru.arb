@@ -376,5 +376,13 @@
   "gitGraphLoadMore": "Загрузить ещё",
   "gitGraphEmpty": "Коммитов нет",
   "gitGraphCommit": "Коммит",
-  "gitGraphFiles": "Изменённые файлы"
+  "gitGraphFiles": "Изменённые файлы",
+  "reactionLike": "Нравится",
+  "reactionDislike": "Не нравится",
+  "reactionClear": "Убрать реакцию",
+  "settingsNotifications": "Уведомления",
+  "settingsPerformance": "Производительность",
+  "layoutCompact": "Компактный",
+  "layoutStacked": "Списком",
+  "taskDescriptionHint": "Описание задачи"
 }

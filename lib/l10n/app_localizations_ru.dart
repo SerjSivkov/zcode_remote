@@ -1316,4 +1316,28 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get gitGraphFiles => 'Изменённые файлы';
+
+  @override
+  String get reactionLike => 'Нравится';
+
+  @override
+  String get reactionDislike => 'Не нравится';
+
+  @override
+  String get reactionClear => 'Убрать реакцию';
+
+  @override
+  String get settingsNotifications => 'Уведомления';
+
+  @override
+  String get settingsPerformance => 'Производительность';
+
+  @override
+  String get layoutCompact => 'Компактный';
+
+  @override
+  String get layoutStacked => 'Списком';
+
+  @override
+  String get taskDescriptionHint => 'Описание задачи';
 }

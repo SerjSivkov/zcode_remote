@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../cubit/sessions_cubit.dart';
 import '../data/secure_session_repository.dart';
@@ -12,6 +13,7 @@ import '../models/zcode_session.dart';
 import 'models/remote_task.dart';
 import 'relay_client.dart';
 import 'task_notifications.dart';
+import '../theme/web_ui_preferences.dart';
 import '../utils/task_push_notifications.dart';
 import '../utils/native_companion_bridge.dart';
 
@@ -103,11 +105,14 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
     final push = TaskPushNotifications(l10n);
     _pushNotifications = push;
     _notifications.attach(_client!.snapshotStream);
-    push.initialize().then((_) {
-      _notifications.dispose();
-      _notifications = TaskNotificationTracker(onNotify: push.show);
-      _notifications.attach(_client!.snapshotStream);
-    });
+    await push.initialize();
+    _notifications.dispose();
+    final prefs = await SharedPreferences.getInstance();
+    final webUi = WebUiPreferences(prefs);
+    _notifications = TaskNotificationTracker(
+      onNotify: (n) => push.show(n, enabled: webUi.notificationsEnabled),
+    );
+    _notifications.attach(_client!.snapshotStream);
   }
 
   void start() {

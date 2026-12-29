@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../l10n/app_localizations.dart';
 import '../relay/task_notifications.dart';
+import '../theme/web_ui_preferences.dart';
 
 /// Local push notifications for task status transitions (web
 /// `task-notification` / `notification.permissionRequired`).
@@ -31,8 +32,11 @@ class TaskPushNotifications {
     _initialized = true;
   }
 
-  Future<void> show(TaskNotification notification) async {
-    if (!_initialized || kIsWeb) return;
+  Future<void> show(
+    TaskNotification notification, {
+    bool enabled = true,
+  }) async {
+    if (!enabled || !_initialized || kIsWeb) return;
     final title = switch (notification.kind) {
       TaskNotificationKind.completed => _locale.taskStatusDone,
       TaskNotificationKind.failed => _locale.taskStatusError,

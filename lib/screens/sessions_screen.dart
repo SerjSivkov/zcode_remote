@@ -17,6 +17,7 @@ import '../l10n/app_localizations.dart';
 import '../l10n/locale_controller.dart';
 import '../models/zcode_session.dart';
 import '../theme/display_preferences.dart';
+import '../theme/web_ui_preferences.dart';
 import '../theme/theme_controller.dart';
 import '../theme/zai_colors.dart';
 import '../utils/session_organization.dart';
@@ -36,12 +37,14 @@ class SessionsScreen extends StatefulWidget {
     required this.localeController,
     required this.displayPreferences,
     required this.diagnostics,
+    required this.webUiPreferences,
   });
 
   final ThemeController themeController;
   final LocaleController localeController;
   final DisplayPreferences displayPreferences;
   final DiagnosticsCollector diagnostics;
+  final WebUiPreferences webUiPreferences;
 
   @override
   State<SessionsScreen> createState() => _SessionsScreenState();
@@ -75,6 +78,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
               localeController: widget.localeController,
               displayPreferences: widget.displayPreferences,
               diagnostics: widget.diagnostics,
+              webUiPreferences: widget.webUiPreferences,
             ),
             Expanded(
               child: BlocBuilder<SessionsCubit, SessionsState>(
@@ -507,6 +511,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
 
   Future<void> _showAbout(BuildContext context) async {
     final diagnostics = context.read<DiagnosticsCollector>();
+    final webUiPreferences = context.read<WebUiPreferences>();
     final packageInfo = await PackageInfo.fromPlatform();
     if (!context.mounted) return;
     final version = '${packageInfo.version}+${packageInfo.buildNumber}';
@@ -554,6 +559,41 @@ class _SessionsScreenState extends State<SessionsScreen> {
                   onTap: () => _checkUpdate(context),
                 ),
                 const SizedBox(height: 8),
+                ListenableBuilder(
+                  listenable: webUiPreferences,
+                  builder: (context, _) => Column(
+                    children: [
+                      CheckboxListTile(
+                        dense: true,
+                        value: webUiPreferences.reactionsEnabled,
+                        onChanged: (v) => webUiPreferences
+                            .setReactions(v ?? false),
+                        title: Text(l10n.reactionLike),
+                      ),
+                      CheckboxListTile(
+                        dense: true,
+                        value: webUiPreferences.notificationsEnabled,
+                        onChanged: (v) => webUiPreferences
+                            .setNotifications(v ?? false),
+                        title: Text(l10n.settingsNotifications),
+                      ),
+                      CheckboxListTile(
+                        dense: true,
+                        value: webUiPreferences.performanceMode,
+                        onChanged: (v) => webUiPreferences
+                            .setPerformanceMode(v ?? false),
+                        title: Text(l10n.settingsPerformance),
+                      ),
+                      CheckboxListTile(
+                        dense: true,
+                        value: webUiPreferences.compactLayout,
+                        onChanged: (v) => webUiPreferences
+                            .setCompactLayout(v ?? false),
+                        title: Text(l10n.layoutCompact),
+                      ),
+                    ],
+                  ),
+                ),
                 ListenableBuilder(
                   listenable: diagnostics,
                   builder: (context, _) => Column(
@@ -710,6 +750,7 @@ class _SessionsHeader extends StatelessWidget {
     required this.localeController,
     required this.displayPreferences,
     required this.diagnostics,
+    required this.webUiPreferences,
   });
 
   final VoidCallback onAbout;
@@ -717,6 +758,7 @@ class _SessionsHeader extends StatelessWidget {
   final LocaleController localeController;
   final DisplayPreferences displayPreferences;
   final DiagnosticsCollector diagnostics;
+  final WebUiPreferences webUiPreferences;
 
   @override
   Widget build(BuildContext context) {

@@ -2361,6 +2361,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changed files'**
   String get gitGraphFiles;
+
+  /// No description provided for @reactionLike.
+  ///
+  /// In en, this message translates to:
+  /// **'Like'**
+  String get reactionLike;
+
+  /// No description provided for @reactionDislike.
+  ///
+  /// In en, this message translates to:
+  /// **'Dislike'**
+  String get reactionDislike;
+
+  /// No description provided for @reactionClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear reaction'**
+  String get reactionClear;
+
+  /// No description provided for @settingsNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get settingsNotifications;
+
+  /// No description provided for @settingsPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance'**
+  String get settingsPerformance;
+
+  /// No description provided for @layoutCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get layoutCompact;
+
+  /// No description provided for @layoutStacked.
+  ///
+  /// In en, this message translates to:
+  /// **'Stacked'**
+  String get layoutStacked;
+
+  /// No description provided for @taskDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Task description'**
+  String get taskDescriptionHint;
 }
 
 class _AppLocalizationsDelegate

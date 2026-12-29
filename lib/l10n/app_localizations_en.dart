@@ -1294,4 +1294,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gitGraphFiles => 'Changed files';
+
+  @override
+  String get reactionLike => 'Like';
+
+  @override
+  String get reactionDislike => 'Dislike';
+
+  @override
+  String get reactionClear => 'Clear reaction';
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get settingsPerformance => 'Performance';
+
+  @override
+  String get layoutCompact => 'Compact';
+
+  @override
+  String get layoutStacked => 'Stacked';
+
+  @override
+  String get taskDescriptionHint => 'Task description';
 }

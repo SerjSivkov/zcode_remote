@@ -542,5 +542,13 @@
   "gitGraphLoadMore": "Load more",
   "gitGraphEmpty": "No commits",
   "gitGraphCommit": "Commit",
-  "gitGraphFiles": "Changed files"
+  "gitGraphFiles": "Changed files",
+  "reactionLike": "Like",
+  "reactionDislike": "Dislike",
+  "reactionClear": "Clear reaction",
+  "settingsNotifications": "Notifications",
+  "settingsPerformance": "Performance",
+  "layoutCompact": "Compact",
+  "layoutStacked": "Stacked",
+  "taskDescriptionHint": "Task description"
 }

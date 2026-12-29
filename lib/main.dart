@@ -15,6 +15,7 @@ import 'l10n/locale_controller.dart';
 import 'screens/live_monitor_screen.dart';
 import 'screens/sessions_screen.dart';
 import 'theme/display_preferences.dart';
+import 'theme/web_ui_preferences.dart';
 import 'theme/theme_controller.dart';
 import 'theme/zai_colors.dart';
 import 'utils/biometric_lock.dart';
@@ -33,6 +34,7 @@ Future<void> main() async {
   final themeController = ThemeController.create(prefs);
   final localeController = LocaleController.create(prefs);
   final displayPreferences = DisplayPreferences(prefs);
+  final webUiPreferences = WebUiPreferences(prefs);
   final diagnostics = DiagnosticsCollector(prefs)
     ..installHandlers();
   runApp(
@@ -43,6 +45,7 @@ Future<void> main() async {
       localeController: localeController,
       displayPreferences: displayPreferences,
       diagnostics: diagnostics,
+      webUiPreferences: webUiPreferences,
     ),
   );
 }
@@ -60,6 +63,7 @@ class ZcodeRemoteApp extends StatefulWidget {
     required this.localeController,
     required this.displayPreferences,
     required this.diagnostics,
+    required this.webUiPreferences,
   });
 
   final SecureSessionRepository repository;
@@ -68,6 +72,7 @@ class ZcodeRemoteApp extends StatefulWidget {
   final LocaleController localeController;
   final DisplayPreferences displayPreferences;
   final DiagnosticsCollector diagnostics;
+  final WebUiPreferences webUiPreferences;
 
   @override
   State<ZcodeRemoteApp> createState() => _ZcodeRemoteAppState();
@@ -183,6 +188,7 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
         ChangeNotifierProvider<ThemeController>.value(value: widget.themeController),
         ChangeNotifierProvider<LocaleController>.value(value: widget.localeController),
         ChangeNotifierProvider<DisplayPreferences>.value(value: widget.displayPreferences),
+        ChangeNotifierProvider<WebUiPreferences>.value(value: widget.webUiPreferences),
         ChangeNotifierProvider<DiagnosticsCollector>.value(value: widget.diagnostics),
       ],
       child: BlocProvider(
@@ -229,6 +235,7 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
               localeController: widget.localeController,
                   displayPreferences: widget.displayPreferences,
                   diagnostics: widget.diagnostics,
+                  webUiPreferences: widget.webUiPreferences,
                 )
                 : _BiometricGate(
                     lock: BiometricLock(widget.prefs),

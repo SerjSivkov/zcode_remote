@@ -22,6 +22,7 @@ import '../relay/models/remote_task.dart';
 import '../relay/relay_client.dart';
 import '../relay/task_service.dart';
 import '../theme/display_preferences.dart';
+import '../theme/web_ui_preferences.dart';
 import '../theme/theme_controller.dart';
 import '../theme/zai_colors.dart';
 import '../utils/markdown.dart';
@@ -2226,6 +2227,7 @@ class _AssistantTurnTileState extends State<_AssistantTurnTile> {
             onFeedback: widget.onFeedback,
             onFork: () => widget.onFork(lastAssistant.messageId),
             forking: widget.forking,
+            showReactions: context.watch<WebUiPreferences>().reactionsEnabled,
             bookmarked: widget.bookmarked,
             onToggleBookmark: widget.onToggleBookmark,
             onShare: latestText.isEmpty

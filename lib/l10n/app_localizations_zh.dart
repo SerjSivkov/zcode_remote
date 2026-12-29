@@ -1269,4 +1269,28 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get gitGraphFiles => '变更文件';
+
+  @override
+  String get reactionLike => '赞';
+
+  @override
+  String get reactionDislike => '踩';
+
+  @override
+  String get reactionClear => '清除反应';
+
+  @override
+  String get settingsNotifications => '通知';
+
+  @override
+  String get settingsPerformance => '性能';
+
+  @override
+  String get layoutCompact => '紧凑';
+
+  @override
+  String get layoutStacked => '堆叠';
+
+  @override
+  String get taskDescriptionHint => '任务描述';
 }
