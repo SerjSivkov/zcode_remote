@@ -364,8 +364,9 @@ class ChatCubit extends Cubit<ChatState> {
   /// `resolveInteraction`). On success the interaction is removed locally.
   Future<bool> resolveInteraction(
     String interactionId,
-    InteractionAnswer answer,
-  ) async {
+    InteractionAnswer answer, {
+    bool pauseAutoResolution = true,
+  }) async {
     final bridge = _bridge;
     if (bridge == null || !bridge.isChannelReady) return false;
     final service = ConversationCommandService(
@@ -374,6 +375,16 @@ class ChatCubit extends Cubit<ChatState> {
       workspaceIdentity: workspaceIdentity,
       sessionId: task.taskId,
     );
+    if (pauseAutoResolution &&
+        _pendingInteractions.any((i) => i.interactionId == interactionId)) {
+      // Web `QRt`/`w1`: pause auto-resolution on first user interaction so
+      // the desktop timer cannot close the prompt before the answer lands.
+      unawaited(
+        service
+            .snoozeInteractionAutoResolution(interactionId)
+            .catchError((Object _) => const {}),
+      );
+    }
     final result = await service
         .resolveInteraction(interactionId, answer)
         .timeout(_interactiveCallTimeout);

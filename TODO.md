@@ -150,10 +150,6 @@ viewport (бандл `/remote/v4/4.2.1/`, мобильная оболочка `b
 
 ### Приоритет 4 — живой чат и медиа
 
-- [ ] **Авто-пауза auto-resolution при первом действии** (`snoozeInteractionAutoResolution`
-      в вебе вызывается при первом взаимодействии с AskUserQuestion /
-      ExitPlanMode, чтобы таймер не закрыл запрос). У нас вызывается только
-      по явной кнопке «Позже».
 - [ ] **Todos / Steps в ленте чата** (`messageStreamShowTodos`,
       `AgentEventType` / `ProjectedType` из `rpc_dictionary.dart` объявлены,
       но не рендерятся): веб показывает прогресс шагов и плана, у нас —
