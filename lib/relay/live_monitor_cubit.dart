@@ -98,6 +98,7 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
     );
     _client = client;
     _notifications.attach(client.snapshotStream);
+    client.watchConnectivity();
 
     _subs.add(client.stateStream.listen((s) {
       emit(state.copyWith(

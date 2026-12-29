@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:crypto/crypto.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -143,6 +144,8 @@ class RelayClient {
 
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _sub;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+  ConnectivityResult? _lastConnectivity;
   Timer? _refreshTimer;
   bool _autoRefreshEnabled = true;
   Timer? _reconnectTimer;
@@ -677,6 +680,37 @@ class RelayClient {
   /// Reports visibility/diagnostic event to the desktop.
   void reportVisibility(bool visible) =>
       _diagnostics.setVisibility(visible, state: _stateName(_state));
+
+  /// Watches Wi-Fi ↔ LTE / offline ↔ online transitions and reconnects the
+  /// relay while preserving [terminalClientSessionId] and bridge `recoveryId`.
+  /// Starts listening for network interface changes (Wi-Fi ↔ LTE).
+  void watchConnectivity() {
+    _connectivitySub?.cancel();
+    _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
+      if (_disposed) return;
+      final current = results.firstOrNull ?? ConnectivityResult.none;
+      final previous = _lastConnectivity;
+      _lastConnectivity = current;
+      if (previous == null) return;
+      if (current == previous) return;
+      if (current == ConnectivityResult.none) {
+        _diagnostics.emit(
+          event: 'connectivity',
+          state: _stateName(_state),
+          online: false,
+        );
+        return;
+      }
+      _diagnostics.emit(
+        event: 'connectivity',
+        state: _stateName(_state),
+        online: true,
+      );
+      _cancelReconnect();
+      _wasPaired = _authenticated;
+      _connectSocket();
+    });
+  }
 
   /// Suspends relay polling, heartbeat and view reporting when the app goes
   /// to the background (web `suspend()` on `visibilitychange`/`pagehide`).

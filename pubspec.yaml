@@ -52,6 +52,9 @@ dependencies:
   url_launcher: ^6.3.2
   share_plus: ^12.0.0
 
+  # Detect network changes (Wi-Fi <-> LTE) for relay reconnect
+  connectivity_plus: ^6.1.5
+
   # Pick attachment files from the device
   file_picker: ^11.0.3
 
