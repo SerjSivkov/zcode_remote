@@ -1293,4 +1293,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get taskDescriptionHint => '任务描述';
+
+  @override
+  String get zcodeSignInTitle => '登录 ZCode';
+
+  @override
+  String get zcodeSignInBody =>
+      'Web Remote v4.2.3 需要登录 ZCode 账号。将在浏览器中完成授权，随后应用获取短期 relay 令牌。';
 }

@@ -11,6 +11,7 @@ import 'data/secure_session_repository.dart';
 import 'data/snapshot_cache.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/locale_controller.dart';
+import 'models/zcode_session.dart';
 import 'screens/live_monitor_screen.dart';
 import 'screens/sessions_screen.dart';
 import 'theme/display_preferences.dart';
@@ -150,13 +151,26 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
         if (last != null && _navigatorKey.currentContext?.mounted == true) {
           Navigator.of(_navigatorKey.currentContext!).push(
             MaterialPageRoute(
-              builder: (_) => LiveMonitorScreen(session: last),
+              builder: (_) => LiveMonitorScreen(session: last, prefs: widget.prefs),
             ),
           );
         }
         return;
       }
-      await cubit.addOrRefreshFromLink(raw);
+      final outcome = await cubit.addOrRefreshFromLink(raw);
+      if (outcome == AddOutcome.invalid || _navigatorKey.currentContext?.mounted != true) {
+        return;
+      }
+      final sessions = await widget.repository.load();
+      final parsed = ZcodeSession.tryParse(raw);
+      final target = sessions.where((s) => s.sid == parsed?.sid).firstOrNull;
+      if (target != null) {
+        Navigator.of(_navigatorKey.currentContext!).push(
+          MaterialPageRoute(
+            builder: (_) => LiveMonitorScreen(session: target, prefs: widget.prefs),
+          ),
+        );
+      }
     });
   }
 

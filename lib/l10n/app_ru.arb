@@ -384,5 +384,7 @@
   "settingsPerformance": "Производительность",
   "layoutCompact": "Компактный",
   "layoutStacked": "Списком",
-  "taskDescriptionHint": "Описание задачи"
+  "taskDescriptionHint": "Описание задачи",
+  "zcodeSignInTitle": "Вход в ZCode",
+  "zcodeSignInBody": "Web Remote v4.2.3 требует входа в аккаунт ZCode. Откроется браузер для авторизации, после чего приложение получит короткоживущий токен relay."
 }

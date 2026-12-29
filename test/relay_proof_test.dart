@@ -1,29 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zcode_remote/relay/relay_client.dart';
+import 'package:zcode_remote/relay/zcode_auth.dart';
 
 void main() {
-  // The proof algorithm was verified against the live relay:
-  //   proof = base64url(HMAC_SHA256(key=hash, "<nonce>|terminal|<sid>"))
-  // This fixture pins that algorithm so a refactor can't silently break auth.
-  const sid = 'd_EVGT9kWkpCkH19konUEM4C';
-  const hash = 'tT75IOLx4v5bqNP0dMkqZHNlRGKg4lXoWi8eqreWHDI=';
-  const mid = '29aa594c-ede4-4757-958b-10c3de453ce5';
-
-  test('proof matches the reference HMAC for a known nonce', () {
+  test('RelayClient builds ws2 URI with token and mid', () {
     final client = RelayClient(
       host: 'zcode.z.ai',
-      deviceSid: sid,
-      passHash: hash,
-      deviceMid: mid,
-      appVersion: '3.3.4',
+      deviceSid: 'd_EVGT9kWkpCkH19konUEM4C',
+      deviceMid: '29aa594c-ede4-4757-958b-10c3de453ce5',
+      appVersion: '4.2.3',
+      healthCheck: (_) async => false,
     );
     addTearDown(client.dispose);
 
-    const nonce = 'I5I0_JL1kLlqSMsv8ihESesc';
-    final proof = client.debugProof(nonce, 'terminal');
+    final uri = client.wsUri('relay-token-123');
+    expect(uri.scheme, 'wss');
+    expect(uri.host, 'zcode.z.ai');
+    expect(uri.path, '/api/v1/remote/ws2');
+    expect(uri.queryParameters['token'], 'relay-token-123');
+    expect(uri.queryParameters['mid'], '29aa594c-ede4-4757-958b-10c3de453ce5');
+  });
 
-    expect(proof, isNotEmpty);
-    expect(proof.contains('='), isFalse, reason: 'must be base64url, unpadded');
-    expect(proof, 'FK5vaRWckmhRAViFnpJtWXdS48PX1UhjxyOzacQk0VI');
+  test('ZcodeAuthException carries stable reason', () {
+    const e = ZcodeAuthException('auth-required');
+    expect(e.reason, 'auth-required');
+    expect(e.toString(), contains('auth-required'));
   });
 }

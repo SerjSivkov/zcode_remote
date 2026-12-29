@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:crypto/crypto.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'models/remote_task.dart';
@@ -15,6 +14,7 @@ import '../utils/relay_diagnostic_log.dart';
 import 'mobile_task_view.dart';
 import 'rpc_bridge.dart';
 import 'rpc_frame_transport.dart';
+import 'zcode_auth.dart';
 
 /// Connection lifecycle of the relay client.
 enum RelayState {
@@ -50,37 +50,38 @@ class RelayClientConfig {
   final bool reconnectEnabled;
 }
 
-/// A native client for the zcode remote-control relay.
+/// A native client for the zcode remote-control relay (web v4.2.3 `ws2`).
 ///
-/// Protocol (reconstructed from the web client v4.2.1 and verified against the
-/// live relay):
-///  1. Open `wss://<host>/ws?mid=<deviceMid>`.
-///  2. Send `auth_init` with `role: terminal` and `device_sid`.
-///  3. Server replies `auth_challenge` with a `nonce`.
-///  4. Reply `auth_response` with
-///     `proof = base64url(HMAC_SHA256(key=hash, "<nonce>|terminal|<sid>"))`.
-///  5. Server replies `auth_ack` with `pair_status`.
-///  6. Keep the pairing alive with `pair_status_query` / `pair_status_ack`,
-///     request `workspace-list-request`, and open per-task bridges over
+/// Protocol:
+///  1. Exchange the ZCode JWT for a short-lived relay token via
+///     `POST /api/v1/remote/token` with `{"role":"terminal"}`.
+///  2. Open `wss://<host>/api/v1/remote/ws2?token=<relayToken>&mid=<deviceMid>`.
+///  3. On `open`, send `auth_init` with `device_sid` and `meta`.
+///  4. Server replies `auth_ack` with `pair_status`, then
+///     `pair_status_query` / `pair_status_ack` keep the pairing alive.
+///  5. Request `workspace-list-request` and open per-task bridges over
 ///     `workspace-bridge-open` + `rpc-frame` (see [RpcBridge]).
 ///
-/// Lifecycle parity with web v4.2.1: exponential reconnect backoff, heartbeat
+/// Lifecycle parity with web v4.2.3: exponential reconnect backoff, heartbeat
 /// ACK timeout, `waiting_terminal` handling with waiting grace,
-/// `DEVICE_OFFLINE` / `INTERNAL` recovery, socket generation guards, and the
-/// 1 MiB physical envelope limit.
+/// `DEVICE_OFFLINE` / `INTERNAL` recovery, socket generation guards, token
+/// refresh on 401, and the 1 MiB physical envelope limit.
 class RelayClient {
   RelayClient({
     required this.host,
     required this.deviceSid,
-    required this.passHash,
     required this.deviceMid,
     required this.appVersion,
+    this.jwt,
+    this.passHash = '',
     this.config = const RelayClientConfig(),
     this.healthCheck,
     double Function()? random,
     MobileDeviceInfo? deviceInfo,
+    ZcodeAuthService? authService,
   })  : _deviceInfo = deviceInfo ??
             MobileDeviceInfo.capture(appVersion: appVersion),
+        _auth = authService ?? ZcodeAuthService(),
         _backoff = RelayBackoff(
           initialMs: config.backoffInitialMs,
           maxMs: config.backoffMaxMs,
@@ -122,8 +123,11 @@ class RelayClient {
   /// From the link `sid`.
   final String deviceSid;
 
-  /// From the link `hash` — the HMAC key.
+  /// Legacy link `hash` (unused by `ws2`, kept for backwards compatibility).
   final String passHash;
+
+  /// ZCode JWT used to mint short-lived `ws2` relay tokens.
+  final String? jwt;
 
   /// From the link `mid`.
   final String deviceMid;
@@ -132,6 +136,9 @@ class RelayClient {
   final String appVersion;
 
   final RelayClientConfig config;
+  final ZcodeAuthService _auth;
+  String? _relayToken;
+  bool _tokenFetching = false;
 
   /// Optional pre-connect reachability probe; when it fails the client goes
   /// straight to `failed` with «no network» instead of hanging on `connecting`.
@@ -306,22 +313,42 @@ class RelayClient {
         RelayState.failed => 'error',
       };
 
-  Uri get _wsUri => Uri(
+  Uri wsUri(String relayToken) => Uri(
         scheme: 'wss',
         host: host,
-        path: '/ws',
-        queryParameters: {'mid': deviceMid},
+        path: '/api/v1/remote/ws2',
+        queryParameters: {
+          'token': relayToken,
+          'mid': deviceMid,
+        },
       );
 
-  /// `base64url(HMAC-SHA256(key=passHash, "{nonce}|{role}|{sid}"))`.
-  String _proof(String nonce, String role) {
-    final mac = Hmac(sha256, utf8.encode(passHash));
-    final digest = mac.convert(utf8.encode('$nonce|$role|$deviceSid'));
-    return base64Url.encode(digest.bytes).replaceAll('=', '');
+  /// Refreshes the short-lived relay token from the ZCode JWT.
+  Future<String> _acquireRelayToken({bool force = false}) async {
+    final cached = _relayToken;
+    if (!force && cached != null && cached.isNotEmpty) return cached;
+    if (_tokenFetching) {
+      // Wait briefly for the in-flight refresh to finish.
+      for (var i = 0; i < 20 && _relayToken == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      final token = _relayToken;
+      if (token != null && token.isNotEmpty) return token;
+    }
+    _tokenFetching = true;
+    try {
+      final jwt = this.jwt ?? await _auth.loadSession().then((s) => s?.jwt);
+      if (jwt == null || jwt.isEmpty) {
+        throw const ZcodeAuthException('auth-required', 'No ZCode JWT available');
+      }
+      final token = await _auth.relayToken(host, jwt);
+      _relayToken = token;
+      relayDiagnosticLog.log('relay-token', {'fetched': true});
+      return token;
+    } finally {
+      _tokenFetching = false;
+    }
   }
-
-  /// Test-only access to the proof algorithm (kept pure-Dart on purpose).
-  String debugProof(String nonce, String role) => _proof(nonce, role);
 
   /// Starts the connection (manual reconnect resets the backoff).
   void connect() {
@@ -350,45 +377,56 @@ class RelayClient {
     _connectSocket();
   }
 
-  void _connectSocket() {
+  void _connectSocket({bool forceTokenRefresh = false}) {
     if (_disposed || _intentionallyClosed) return;
     _cleanupSocket();
     final generation = ++_socketGeneration;
     _authenticated = false;
     _setState(_wasPaired ? RelayState.reconnecting : RelayState.connecting);
-    try {
-      final channel = WebSocketChannel.connect(_wsUri);
-      _channel = channel;
-      _sub = channel.stream.listen(
-        (message) => _onMessage(message, generation),
-        onError: (Object e) => _onSocketError(e.toString(), generation),
-        onDone: () => _onSocketDone(generation),
-        cancelOnError: false,
-      );
-      _handshakeTimer = Timer(
-        Duration(milliseconds: config.handshakeTimeoutMs),
-        () {
-          if (generation == _socketGeneration && !_intentionallyClosed) {
-            _scheduleReconnect();
+    _acquireRelayToken(force: forceTokenRefresh).then((token) {
+      if (_disposed || _intentionallyClosed || generation != _socketGeneration) return;
+      try {
+        final channel = WebSocketChannel.connect(wsUri(token));
+        _channel = channel;
+        unawaited(channel.ready.then((_) {
+          if (!_disposed && !_intentionallyClosed && generation == _socketGeneration) {
+            _sendAuthInit();
           }
-        },
-      );
-      _sendAuthInit();
-    } catch (e) {
-      _onSocketError('connect failed: $e', generation);
-    }
+        }).catchError((Object _) {}));
+        _sub = channel.stream.listen(
+          (message) => _onMessage(message, generation),
+          onError: (Object e) => _onSocketError(e.toString(), generation),
+          onDone: () => _onSocketDone(generation),
+          cancelOnError: false,
+        );
+        _handshakeTimer = Timer(
+          Duration(milliseconds: config.handshakeTimeoutMs),
+          () {
+            if (generation == _socketGeneration && !_intentionallyClosed) {
+              _scheduleReconnect();
+            }
+          },
+        );
+      } catch (e) {
+        _onSocketError('connect failed: $e', generation);
+      }
+    }).catchError((Object e) {
+      if (_disposed || _intentionallyClosed || generation != _socketGeneration) return;
+      final reason = e is ZcodeAuthException ? e.reason : 'relay-unavailable';
+      _errorController.add('$reason: ${e.toString()}');
+      _enterFailed(reason, e.toString());
+    });
   }
 
   void _sendAuthInit() {
     _setState(RelayState.authenticating);
     _send({
       'type': 'auth_init',
-      'role': 'terminal',
       'device_sid': deviceSid,
       'meta': {
         'platform': 'web',
         'version': appVersion.isEmpty ? 'web' : appVersion,
-        'name': 'zcode-remote-mobile',
+        'name': 'mobile-browser',
       },
       'client_ts': _now(),
     });
@@ -412,15 +450,11 @@ class RelayClient {
     }
 
     switch (msg['type']) {
-      case 'auth_challenge':
-        final nonce = msg['nonce'] as String? ?? '';
-        _send({
-          'type': 'auth_response',
-          'device_sid': deviceSid,
-          'proof': _proof(nonce, 'terminal'),
-          'client_ts': _now(),
-        });
       case 'auth_ack':
+        if (msg['device_sid'] is String &&
+            msg['device_sid'] != deviceSid) {
+          return;
+        }
         _authenticated = true;
         _handshakeTimer?.cancel();
         _handshakeTimer = null;
@@ -473,6 +507,12 @@ class RelayClient {
         _enterFailed('session-conflict', message.isEmpty ? code : message);
       case 'AUTH_FAILED':
       case 'WRONG_PARAM':
+        // The ws2 relay token is short-lived; refresh it once before giving up.
+        if (_relayToken != null) {
+          _relayToken = null;
+          _scheduleReconnect(forceTokenRefresh: true);
+          break;
+        }
         _enterFailed(
           code == 'AUTH_FAILED' ? 'device-not-owned' : 'invalid-mobile-connection',
           message.isEmpty ? code : message,
@@ -541,7 +581,7 @@ class RelayClient {
     }
   }
 
-  void _scheduleReconnect({int? delayMs}) {
+  void _scheduleReconnect({int? delayMs, bool forceTokenRefresh = false}) {
     if (_disposed || _intentionallyClosed || _reconnectTimer != null) return;
     if (!config.reconnectEnabled) {
       _enterFailed('relay-unavailable', 'Relay disconnected');
@@ -554,7 +594,7 @@ class RelayClient {
       _reconnectTimer = null;
       if (!_intentionallyClosed) {
         _wasPaired = false;
-        _connectSocket();
+        _connectSocket(forceTokenRefresh: forceTokenRefresh);
       }
     });
   }

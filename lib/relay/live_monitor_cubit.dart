@@ -11,6 +11,7 @@ import '../data/snapshot_cache.dart';
 import '../models/zcode_session.dart';
 import 'models/remote_task.dart';
 import 'relay_client.dart';
+import 'zcode_auth.dart';
 import 'task_notifications.dart';
 import '../theme/web_ui_preferences.dart';
 import '../utils/task_push_notifications.dart';
@@ -77,6 +78,7 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
     this._session, {
     this._cache,
     required this._repository,
+    required this._prefs,
   })  : super(const LiveMonitorState());
 
   ZcodeSession _session;
@@ -84,9 +86,13 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
   ZcodeSession get session => _session;
   final SecureSessionRepository _repository;
   final SnapshotCache? _cache;
+  final SharedPreferences _prefs;
   RelayClient? _client;
   TaskNotificationTracker _notifications = TaskNotificationTracker();
   final _companion = NativeCompanionBridge();
+  final _auth = ZcodeAuthService();
+  TaskPushNotifications? _pushNotifications;
+  String? _jwt;
   Timer? _idleTimer;
   final _subs = <StreamSubscription<dynamic>>[];
 
@@ -100,15 +106,19 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
   /// them to status transitions from [TaskNotificationTracker].
   Future<void> enablePushNotifications(AppLocalizations l10n) async {
     final push = TaskPushNotifications(l10n);
-    _notifications.attach(_client!.snapshotStream);
     await push.initialize();
+    _pushNotifications = push;
     _notifications.dispose();
-    final prefs = await SharedPreferences.getInstance();
-    final webUi = WebUiPreferences(prefs);
-    _notifications = TaskNotificationTracker(
-      onNotify: (n) => push.show(n, enabled: webUi.notificationsEnabled),
-    );
-    _notifications.attach(_client!.snapshotStream);
+    final client = _client;
+    if (client != null) {
+      start();
+    }
+  }
+
+  Future<void> signIn() async {
+    final session = await _auth.loadSession();
+    _jwt = session?.jwt;
+    start();
   }
 
   void start() {
@@ -122,10 +132,19 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
       host: host,
       deviceSid: _session.sid,
       passHash: _session.hash,
+      jwt: _jwt,
       deviceMid: _session.deviceId,
       appVersion: _session.appVersion,
     );
     _client = client;
+    _notifications.dispose();
+    final onNotify = _pushNotifications == null
+        ? null
+        : (TaskNotification n) => _pushNotifications!.show(
+              n,
+              enabled: WebUiPreferences(_prefs).notificationsEnabled,
+            );
+    _notifications = TaskNotificationTracker(onNotify: onNotify);
     _notifications.attach(client.snapshotStream);
     client.watchConnectivity();
 

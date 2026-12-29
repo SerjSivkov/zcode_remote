@@ -1340,4 +1340,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get taskDescriptionHint => 'Описание задачи';
+
+  @override
+  String get zcodeSignInTitle => 'Вход в ZCode';
+
+  @override
+  String get zcodeSignInBody =>
+      'Web Remote v4.2.3 требует входа в аккаунт ZCode. Откроется браузер для авторизации, после чего приложение получит короткоживущий токен relay.';
 }

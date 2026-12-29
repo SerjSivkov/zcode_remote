@@ -2409,6 +2409,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Task description'**
   String get taskDescriptionHint;
+
+  /// No description provided for @zcodeSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to ZCode'**
+  String get zcodeSignInTitle;
+
+  /// No description provided for @zcodeSignInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Web Remote v4.2.3 requires signing in to your ZCode account. The browser will open for authorization; this app then gets a short-lived relay token.'**
+  String get zcodeSignInBody;
 }
 
 class _AppLocalizationsDelegate

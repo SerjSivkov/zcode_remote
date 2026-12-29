@@ -317,8 +317,11 @@ class _SessionsScreenState extends State<SessionsScreen> {
 
   void _openLive(BuildContext context, ZcodeSession session) {
     context.read<SessionsCubit>().markOpened(session.sid);
+    final prefs = context.read<SharedPreferences>();
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => LiveMonitorScreen(session: session)),
+      MaterialPageRoute(
+        builder: (_) => LiveMonitorScreen(session: session, prefs: prefs),
+      ),
     );
   }
 

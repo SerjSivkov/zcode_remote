@@ -1318,4 +1318,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taskDescriptionHint => 'Task description';
+
+  @override
+  String get zcodeSignInTitle => 'Sign in to ZCode';
+
+  @override
+  String get zcodeSignInBody =>
+      'Web Remote v4.2.3 requires signing in to your ZCode account. The browser will open for authorization; this app then gets a short-lived relay token.';
 }

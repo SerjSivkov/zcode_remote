@@ -11,7 +11,9 @@
   "sessionsCount": "{count, plural, one{1 session} other{{count} sessions}}",
   "@sessionsCount": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "noSavedSessions": "No saved sessions",
@@ -27,14 +29,18 @@
   "shareSubject": "zcode: {name}",
   "@shareSubject": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "deleteSessionTitle": "Delete session?",
   "deleteSessionBody": "Session «{name}» will be removed from the list. This does not affect the session on the device.",
   "@deleteSessionBody": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "delete": "Delete",
@@ -42,7 +48,9 @@
   "versionLabel": "Version {version}",
   "@versionLabel": {
     "placeholders": {
-      "version": {"type": "String"}
+      "version": {
+        "type": "String"
+      }
     }
   },
   "aboutDescription": "Convenient viewer for zcode sessions streamed from a device. Open a session in the built-in browser with zoom, fullscreen, and refresh — or use the native Live monitor.",
@@ -82,8 +90,12 @@
   "workspaceTaskSummary": "{workspaceCount} workspaces · {taskCount} tasks",
   "@workspaceTaskSummary": {
     "placeholders": {
-      "workspaceCount": {"type": "int"},
-      "taskCount": {"type": "int"}
+      "workspaceCount": {
+        "type": "int"
+      },
+      "taskCount": {
+        "type": "int"
+      }
     }
   },
   "collapseAllWorkspacesTooltip": "Collapse all workspaces",
@@ -98,7 +110,9 @@
   "tasksCount": "{count, plural, one{1 task} other{{count} tasks}}",
   "@tasksCount": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "noTasksInWorkspace": "No tasks in this workspace.",
@@ -154,7 +168,9 @@
   "updatedAge": "Updated {age}",
   "@updatedAge": {
     "placeholders": {
-      "age": {"type": "String"}
+      "age": {
+        "type": "String"
+      }
     }
   },
   "ageUnknown": "—",
@@ -162,43 +178,57 @@
   "ageMinutes": "{count}m",
   "@ageMinutes": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "ageHours": "{count}h",
   "@ageHours": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "ageDays": "{count}d",
   "@ageDays": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "ageMonths": "{count}mo",
   "@ageMonths": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "ageYears": "{count}y",
   "@ageYears": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "openedLabel": "Opened {age}",
   "@openedLabel": {
     "placeholders": {
-      "age": {"type": "String"}
+      "age": {
+        "type": "String"
+      }
     }
   },
   "tokenLabel": "Token {age}",
   "@tokenLabel": {
     "placeholders": {
-      "age": {"type": "String"}
+      "age": {
+        "type": "String"
+      }
     }
   },
   "tokenMayBeExpired": "Token may be expired",
@@ -210,7 +240,9 @@
   "sessionSidLabel": "sid {shortSid}",
   "@sessionSidLabel": {
     "placeholders": {
-      "shortSid": {"type": "String"}
+      "shortSid": {
+        "type": "String"
+      }
     }
   },
   "addSessionTitle": "Add session",
@@ -229,7 +261,9 @@
   "cameraStartFailed": "Could not start the camera: {errorCode}.",
   "@cameraStartFailed": {
     "placeholders": {
-      "errorCode": {"type": "String"}
+      "errorCode": {
+        "type": "String"
+      }
     }
   },
   "refreshTooltip": "Refresh",
@@ -247,7 +281,9 @@
   "updateAvailableTitle": "Version {version} is available",
   "@updateAvailableTitle": {
     "placeholders": {
-      "version": {"type": "String"}
+      "version": {
+        "type": "String"
+      }
     }
   },
   "whatsNew": "What's new:",
@@ -266,7 +302,9 @@
   "changedFilesCount": "{count, plural, one{1 file changed} other{{count} files changed}}",
   "@changedFilesCount": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "timeAgoNever": "never",
@@ -274,49 +312,65 @@
   "timeAgoMinutes": "{count, plural, one{1 min ago} other{{count} min ago}}",
   "@timeAgoMinutes": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "timeAgoHours": "{count, plural, one{1 h ago} other{{count} h ago}}",
   "@timeAgoHours": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "timeAgoDays": "{count, plural, one{1 d ago} other{{count} d ago}}",
   "@timeAgoDays": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "timeAgoWeeks": "{count, plural, one{1 wk ago} other{{count} wk ago}}",
   "@timeAgoWeeks": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "timeAgoMonths": "{count, plural, one{1 mo ago} other{{count} mo ago}}",
   "@timeAgoMonths": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "timeAgoYears": "{count, plural, one{1 y ago} other{{count} y ago}}",
   "@timeAgoYears": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "workedFor": "Worked for {duration}",
   "@workedFor": {
     "placeholders": {
-      "duration": {"type": "String"}
+      "duration": {
+        "type": "String"
+      }
     }
   },
   "thoughtFor": "for {duration}",
   "@thoughtFor": {
     "placeholders": {
-      "duration": {"type": "String"}
+      "duration": {
+        "type": "String"
+      }
     }
   },
   "thoughtLabel": "Thought",
@@ -353,7 +407,9 @@
   "copiedLabel": "Copied {label}",
   "@copiedLabel": {
     "placeholders": {
-      "label": {"type": "String"}
+      "label": {
+        "type": "String"
+      }
     }
   },
   "taskPinned": "Task pinned",
@@ -370,7 +426,9 @@
   "feedbackTaskTitle": "Task feedback: {title}",
   "@feedbackTaskTitle": {
     "placeholders": {
-      "title": {"type": "String"}
+      "title": {
+        "type": "String"
+      }
     }
   },
   "feedbackTaskHeading": "## Task feedback",
@@ -378,31 +436,41 @@
   "feedbackTaskTitleLine": "Title: {title}",
   "@feedbackTaskTitleLine": {
     "placeholders": {
-      "title": {"type": "String"}
+      "title": {
+        "type": "String"
+      }
     }
   },
   "feedbackTaskIdLine": "Task ID: {id}",
   "@feedbackTaskIdLine": {
     "placeholders": {
-      "id": {"type": "String"}
+      "id": {
+        "type": "String"
+      }
     }
   },
   "feedbackTaskWorkspaceLine": "Workspace: {path}",
   "@feedbackTaskWorkspaceLine": {
     "placeholders": {
-      "path": {"type": "String"}
+      "path": {
+        "type": "String"
+      }
     }
   },
   "feedbackTaskSessionPathLine": "Session file: {path}",
   "@feedbackTaskSessionPathLine": {
     "placeholders": {
-      "path": {"type": "String"}
+      "path": {
+        "type": "String"
+      }
     }
   },
   "feedbackTaskLogPathLine": "Log file: {path}",
   "@feedbackTaskLogPathLine": {
     "placeholders": {
-      "path": {"type": "String"}
+      "path": {
+        "type": "String"
+      }
     }
   },
   "feedbackProblemSection": "What went wrong?",
@@ -550,5 +618,7 @@
   "settingsPerformance": "Performance",
   "layoutCompact": "Compact",
   "layoutStacked": "Stacked",
-  "taskDescriptionHint": "Task description"
+  "taskDescriptionHint": "Task description",
+  "zcodeSignInTitle": "Sign in to ZCode",
+  "zcodeSignInBody": "Web Remote v4.2.3 requires signing in to your ZCode account. The browser will open for authorization; this app then gets a short-lived relay token."
 }

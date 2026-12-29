@@ -384,5 +384,7 @@
   "settingsPerformance": "性能",
   "layoutCompact": "紧凑",
   "layoutStacked": "堆叠",
-  "taskDescriptionHint": "任务描述"
+  "taskDescriptionHint": "任务描述",
+  "zcodeSignInTitle": "登录 ZCode",
+  "zcodeSignInBody": "Web Remote v4.2.3 需要登录 ZCode 账号。将在浏览器中完成授权，随后应用获取短期 relay 令牌。"
 }

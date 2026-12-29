@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../data/snapshot_cache.dart';
 import '../main.dart' show routeObserver;
 import '../models/zcode_session.dart';
 import '../widgets/add_session_sheet.dart';
+import '../widgets/zcode_sign_in_sheet.dart';
 import '../relay/live_monitor_cubit.dart';
 import '../relay/models/remote_task.dart';
 import '../relay/relay_client.dart';
@@ -22,9 +24,14 @@ import 'viewer_screen.dart';
 /// Native live monitor for a session — layout and styles mirror the zcode
 /// web remote-control workspaces page.
 class LiveMonitorScreen extends StatelessWidget {
-  const LiveMonitorScreen({super.key, required this.session});
+  const LiveMonitorScreen({
+    super.key,
+    required this.session,
+    required this.prefs,
+  });
 
   final ZcodeSession session;
+  final SharedPreferences prefs;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +41,9 @@ class LiveMonitorScreen extends StatelessWidget {
           session,
           cache: context.read<SnapshotCache>(),
           repository: context.read<SecureSessionRepository>(),
-        )..start();
+          prefs: prefs,
+        );
+        unawaited(cubit.signIn());
         unawaited(cubit.enablePushNotifications(AppLocalizations.of(context)));
         // Web v4.2.1 checks `bootstrap-response.desktopAppVersion` and
         // redirects to the canonical web URL when the app version changes.
@@ -462,13 +471,22 @@ class _RemoteBody extends StatelessWidget {
       final error = state.error ?? '';
       if (error.contains('session-expired') ||
           error.contains('session-conflict') ||
-          error.contains('device-not-owned')) {
+          error.contains('device-not-owned') ||
+          error.contains('auth-required')) {
         final conflict = error.contains('session-conflict');
+        final needsSignIn = error.contains('auth-required');
         return _TokenRefreshPrompt(
           title: conflict ? l10n.sessionConflictTitle : l10n.sessionExpiredTitle,
           body: conflict ? l10n.sessionConflictBody : l10n.sessionExpiredBody,
-          actionLabel: l10n.refreshTokenAction,
+          actionLabel: needsSignIn ? l10n.zcodeSignInTitle : l10n.refreshTokenAction,
           onRefresh: () async {
+            if (needsSignIn) {
+              final signed = await ZcodeSignInSheet.show(context);
+              if (signed != null && context.mounted) {
+                await context.read<LiveMonitorCubit>().signIn();
+              }
+              return;
+            }
             final link = await AddSessionSheet.show(context);
             if (link != null && context.mounted) {
               await context.read<LiveMonitorCubit>().refreshToken(link);

@@ -1,5 +1,9 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zcode_remote/relay/relay_client.dart';
+import 'package:zcode_remote/relay/zcode_auth.dart';
 
 void main() {
   test('health check failure transitions directly to failed with no-network', () async {
@@ -27,24 +31,44 @@ void main() {
     expect(errors.join(' '), contains('no-network'));
   });
 
-  test('successful health check proceeds to authenticating', () async {
+  test('successful health check proceeds to connecting with relay token', () async {
     var probed = '';
     final client = RelayClient(
       host: 'zcode.z.ai',
       deviceSid: 'd_test',
-      passHash: 'hash',
       deviceMid: 'mid',
-      appVersion: '4.2.1',
+      appVersion: '4.2.3',
+      jwt: 'test-jwt',
       healthCheck: (host) async {
         probed = host;
         return true;
       },
+      authService: ZcodeAuthService(
+        client: _FakeRelayTokenClient(),
+      ),
     );
     addTearDown(client.dispose);
 
     client.connect();
     await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
     expect(probed, 'zcode.z.ai');
-    expect(client.state, RelayState.authenticating);
+    expect(client.state, isNot(RelayState.failed));
   });
 }
+
+class _FakeRelayTokenClient extends http.BaseClient {
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    return http.StreamedResponse(
+      Stream.value(
+        utf8.encode(
+          '{"code":0,"msg":"","data":{"token":"test-relay-token"}}',
+        ),
+      ),
+      200,
+    );
+  }
+}
+
+

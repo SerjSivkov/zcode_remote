@@ -1,5 +1,21 @@
 # Changelog — ZCode Remote
 
+## 2.1.0
+
+Миграция на relay-протокол веб-клиента `/remote/v4/4.2.3` (`ws2`).
+
+- Feat: `ZcodeAuthService` — OAuth-вход в аккаунт ZCode по device/CLI-флоу
+  (`POST /api/v1/oauth/cli/init` → браузер → `GET /api/v1/oauth/cli/poll/{flowId}`),
+  сохранение JWT в `flutter_secure_storage` и обмен на короткоживущий relay-токен
+  (`POST /api/v1/remote/token`, `role: terminal`).
+- Feat: `ZcodeSignInSheet` — диалог входа, повторная авторизация по требованию
+  relay и автообновление токена при `AUTH_FAILED`.
+- Feat: `RelayClient` переведён на `wss://<host>/api/v1/remote/ws2?token=...&mid=...`
+  с новым handshake (`auth_init` → `auth_ack`, без HMAC-proof из `hash`).
+- Feat: поддержка `https://zcode.z.ai/remote/v4?...` в Android `AndroidManifest.xml`
+  и автоматическое открытие Live-монитора после перехода по ссылке.
+- Test: `ws2` URI, OAuth-исключения и health-check с моком relay-токена.
+
 ## 2.0.0
 
 Полная актуализация под веб-клиент ZCode `/remote/v4/4.2.1` и мобильный UX
