@@ -263,11 +263,40 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
   }
 }
 
-class _BiometricGate extends StatelessWidget {
+class _BiometricGate extends StatefulWidget {
   const _BiometricGate({required this.lock, required this.onUnlocked});
 
   final BiometricLock lock;
   final VoidCallback onUnlocked;
+
+  @override
+  State<_BiometricGate> createState() => _BiometricGateState();
+}
+
+class _BiometricGateState extends State<_BiometricGate> {
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // Prompt for the fingerprint as soon as the lock screen appears.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _unlock());
+  }
+
+  Future<void> _unlock() async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    setState(() => _error = null);
+    try {
+      final ok = await widget.lock.authenticate(
+        title: l10n.biometricUnlockTitle,
+        subtitle: l10n.biometricUnlockSubtitle,
+      );
+      if (ok && mounted) widget.onUnlocked();
+    } on BiometricUnavailableException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -298,15 +327,17 @@ class _BiometricGate extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: colors.foregroundSubtle),
               ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: colors.destructive),
+                ),
+              ],
               const SizedBox(height: 20),
               FilledButton.icon(
-                onPressed: () async {
-                  final ok = await lock.authenticate(
-                    title: l10n.biometricUnlockTitle,
-                    subtitle: l10n.biometricUnlockSubtitle,
-                  );
-                  if (ok) onUnlocked();
-                },
+                onPressed: _unlock,
                 icon: const Icon(Icons.fingerprint_rounded, size: 18),
                 label: Text(l10n.biometricUnlockButton),
               ),

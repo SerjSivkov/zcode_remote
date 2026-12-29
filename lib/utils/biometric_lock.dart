@@ -1,6 +1,15 @@
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Reason surfaced when the device has no usable fingerprint / biometrics.
+class BiometricUnavailableException implements Exception {
+  const BiometricUnavailableException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// Optional biometric app lock (local_auth), off by default.
 class BiometricLock {
   BiometricLock(this._prefs, {LocalAuthentication? auth})
@@ -31,15 +40,24 @@ class BiometricLock {
   }) async {
     if (!enabled) return true;
     try {
+      final enrolled = await _auth.getAvailableBiometrics();
+      if (enrolled.isEmpty) {
+        throw const BiometricUnavailableException(
+          'No fingerprint enrolled on this device. Add a fingerprint in Android Settings.',
+        );
+      }
       return await _auth.authenticate(
         localizedReason: '$title — $subtitle',
         options: const AuthenticationOptions(
           biometricOnly: true,
           stickyAuth: true,
+          sensitiveTransaction: false,
         ),
       );
-    } catch (_) {
-      return false;
+    } on BiometricUnavailableException {
+      rethrow;
+    } catch (e) {
+      throw BiometricUnavailableException('Biometric unlock failed: $e');
     }
   }
 }
