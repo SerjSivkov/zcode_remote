@@ -52,6 +52,9 @@ dependencies:
   url_launcher: ^6.3.2
   share_plus: ^12.0.0
 
+  # Pick attachment files from the device
+  file_picker: ^11.0.3
+
   # Read app version from pubspec
   package_info_plus: ^8.0.0
 

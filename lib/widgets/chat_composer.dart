@@ -1,6 +1,6 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
@@ -29,6 +29,7 @@ class ChatComposer extends StatelessWidget {
     this.onToggleDeliveryMode,
     this.onPickAttachment,
     this.attachments = const [],
+    this.attachmentProgress,
     this.onRemoveAttachment,
     this.isTaskRunning = false,
     required this.onInsertToken,
@@ -58,6 +59,7 @@ class ChatComposer extends StatelessWidget {
   final Future<void> Function(String path, String name, String mime)?
       onPickAttachment;
   final List<String> attachments;
+  final Map<String, double>? attachmentProgress;
   final ValueChanged<int>? onRemoveAttachment;
   final bool isTaskRunning;
   final ValueChanged<String> onInsertToken;
@@ -98,6 +100,17 @@ class ChatComposer extends StatelessWidget {
                     children: [
                       for (var i = 0; i < attachments.length; i++)
                         InputChip(
+                          avatar: attachmentProgress != null &&
+                                  attachmentProgress![attachments[i]] != null
+                              ? SizedBox(
+                                  width: 12,
+                                  height: 12,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    value: attachmentProgress![attachments[i]],
+                                  ),
+                                )
+                              : const Icon(Icons.attach_file_rounded, size: 14),
                           label: Text(
                             attachments[i],
                             maxLines: 1,
@@ -415,66 +428,15 @@ Future<void> _pickFile(
   BuildContext context,
   Future<void> Function(String path, String name, String mime) onPick,
 ) async {
-  final picker = await showDialog<_PickedAttachment>(
-    context: context,
-    builder: (dialogContext) => _AttachmentPathDialog(),
-  );
-  if (picker != null) {
-    await onPick(picker.path, picker.name, picker.mime);
-  }
+  final result = await FilePicker.pickFiles(withData: false);
+  final file = result?.files.firstOrNull;
+  if (file == null) return;
+  final path = file.path;
+  if (path == null) return;
+  final mime = _mimeFromExtension(file.extension);
+  await onPick(path, file.name, mime);
 }
 
-class _PickedAttachment {
-  const _PickedAttachment(this.path, this.name, this.mime);
-  final String path;
-  final String name;
-  final String mime;
-}
-
-class _AttachmentPathDialog extends StatefulWidget {
-  const _AttachmentPathDialog();
-
-  @override
-  State<_AttachmentPathDialog> createState() => _AttachmentPathDialogState();
-}
-
-class _AttachmentPathDialogState extends State<_AttachmentPathDialog> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(l10n.chatAddAttachment),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        decoration: InputDecoration(hintText: '/path/to/file'),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        TextButton(
-          onPressed: () {
-            final path = _controller.text.trim();
-            if (path.isEmpty) return;
-            final name = path.split(Platform.pathSeparator).last;
-            Navigator.of(context).pop(_PickedAttachment(path, name, 'application/octet-stream'));
-          },
-          child: Text(l10n.save),
-        ),
-      ],
-    );
-  }
-}
 
 class _ModeButton extends StatelessWidget {
   const _ModeButton({
@@ -1039,3 +1001,15 @@ ComposerFocusPolicy resolveComposerFocusPolicy({
 /// True when a narrow mobile screen should use the compact chat header
 /// (web `compactForRemoteControl`).
 bool isCompactChatHeader(double screenWidth) => screenWidth < 400;
+
+String _mimeFromExtension(String? ext) => switch (ext?.toLowerCase()) {
+      'png' => 'image/png',
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'gif' => 'image/gif',
+      'webp' => 'image/webp',
+      'pdf' => 'application/pdf',
+      'txt' || 'md' => 'text/plain',
+      'json' => 'application/json',
+      'zip' => 'application/zip',
+      _ => 'application/octet-stream',
+    };

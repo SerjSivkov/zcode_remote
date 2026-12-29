@@ -93,6 +93,7 @@ class _ChatViewState extends State<_ChatView> {
   final List<QueuedMessage> _queuedMessages = [];
   final List<String> _attachmentNames = [];
   final List<String> _attachmentRefs = [];
+  final Map<String, double> _attachmentProgress = {};
   bool _respondingToInteraction = false;
   String? _composerError;
 
@@ -385,11 +386,20 @@ class _ChatViewState extends State<_ChatView> {
         workspacePath: _workspacePath,
         workspaceIdentity: widget.workspaceIdentity,
         sessionId: widget.task.taskId,
-      ).upload(bytes: bytes, fileName: name, mime: mime);
+      ).upload(
+        bytes: bytes,
+        fileName: name,
+        mime: mime,
+        onProgress: (uploaded, total) {
+          if (!mounted || total <= 0) return;
+          setState(() => _attachmentProgress[name] = uploaded / total);
+        },
+      );
       if (!mounted) return;
       setState(() {
         _attachmentNames.add(name);
         _attachmentRefs.add(ref.ref);
+        _attachmentProgress.remove(name);
       });
     } catch (e) {
       if (!mounted) return;
@@ -1024,9 +1034,11 @@ class _ChatViewState extends State<_ChatView> {
                                   }),
                                   onPickAttachment: _pickAttachment,
                                   attachments: _attachmentNames,
+                                  attachmentProgress: _attachmentProgress,
                                   onRemoveAttachment: (index) => setState(() {
-                                    _attachmentNames.removeAt(index);
+                                    final removed = _attachmentNames.removeAt(index);
                                     _attachmentRefs.removeAt(index);
+                                    _attachmentProgress.remove(removed);
                                   }),
                                   canSend: canSend &&
                                       state.pendingInteractions.isEmpty,
