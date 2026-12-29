@@ -1194,4 +1194,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dynamicColors => 'Dynamic colors (Material You)';
+
+  @override
+  String get foreignLinkWarningTitle => 'Full remote access';
+
+  @override
+  String get foreignLinkWarningBody =>
+      'This link grants full remote control of someone else’s device. Only add links you own or have explicit permission to use. Continue?';
+
+  @override
+  String get foreignLinkConfirm => 'I own this device';
 }

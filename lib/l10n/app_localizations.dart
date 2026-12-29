@@ -2169,6 +2169,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dynamic colors (Material You)'**
   String get dynamicColors;
+
+  /// No description provided for @foreignLinkWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full remote access'**
+  String get foreignLinkWarningTitle;
+
+  /// No description provided for @foreignLinkWarningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This link grants full remote control of someone else’s device. Only add links you own or have explicit permission to use. Continue?'**
+  String get foreignLinkWarningBody;
+
+  /// No description provided for @foreignLinkConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'I own this device'**
+  String get foreignLinkConfirm;
 }
 
 class _AppLocalizationsDelegate

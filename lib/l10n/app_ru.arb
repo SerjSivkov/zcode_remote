@@ -344,5 +344,8 @@
   "viewerShareScreenshot": "Поделиться скриншотом",
   "viewerScreenshotFailed": "Не удалось сделать скриншот",
   "chatFontSize": "Размер шрифта в чате",
-  "dynamicColors": "Динамические цвета (Material You)"
+  "dynamicColors": "Динамические цвета (Material You)",
+  "foreignLinkWarningTitle": "Полный доступ к устройству",
+  "foreignLinkWarningBody": "Эта ссылка даёт полное удалённое управление устройством. Добавляйте только свои ссылки или ссылки с явного разрешения владельца. Продолжить?",
+  "foreignLinkConfirm": "Это моё устройство"
 }

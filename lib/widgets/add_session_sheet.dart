@@ -120,7 +120,34 @@ class _AddSessionSheetState extends State<AddSessionSheet> {
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: canConfirm
-                ? () => Navigator.of(context).pop(_controller.text.trim())
+                ? () async {
+                    final link = _controller.text.trim();
+                    final l10n = AppLocalizations.of(context);
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        title: Text(l10n.foreignLinkWarningTitle),
+                        content: Text(l10n.foreignLinkWarningBody),
+                        actions: [
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.of(dialogContext).pop(false),
+                            child: Text(l10n.cancel),
+                          ),
+                          FilledButton(
+                            onPressed: () =>
+                                Navigator.of(dialogContext).pop(true),
+                            child: Text(l10n.foreignLinkConfirm),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed != true || !context.mounted) return;
+                    // Clear clipboard so the secret link does not linger.
+                    await Clipboard.setData(const ClipboardData(text: ''));
+                    if (!context.mounted) return;
+                    Navigator.of(context).pop(link);
+                  }
                 : null,
             icon: const Icon(Icons.check_rounded),
             label: Text(l10n.saveSession),

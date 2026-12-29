@@ -1216,4 +1216,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dynamicColors => 'Динамические цвета (Material You)';
+
+  @override
+  String get foreignLinkWarningTitle => 'Полный доступ к устройству';
+
+  @override
+  String get foreignLinkWarningBody =>
+      'Эта ссылка даёт полное удалённое управление устройством. Добавляйте только свои ссылки или ссылки с явного разрешения владельца. Продолжить?';
+
+  @override
+  String get foreignLinkConfirm => 'Это моё устройство';
 }

@@ -510,5 +510,8 @@
   "viewerShareScreenshot": "Share screenshot",
   "viewerScreenshotFailed": "Could not capture screenshot",
   "chatFontSize": "Chat font size",
-  "dynamicColors": "Dynamic colors (Material You)"
+  "dynamicColors": "Dynamic colors (Material You)",
+  "foreignLinkWarningTitle": "Full remote access",
+  "foreignLinkWarningBody": "This link grants full remote control of someone else’s device. Only add links you own or have explicit permission to use. Continue?",
+  "foreignLinkConfirm": "I own this device"
 }

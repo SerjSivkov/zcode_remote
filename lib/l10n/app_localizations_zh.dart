@@ -1170,4 +1170,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dynamicColors => '动态颜色 (Material You)';
+
+  @override
+  String get foreignLinkWarningTitle => '完整远程控制权限';
+
+  @override
+  String get foreignLinkWarningBody =>
+      '此链接授予对设备的完整远程控制权。请仅添加自己的链接或获得明确授权的链接。是否继续？';
+
+  @override
+  String get foreignLinkConfirm => '这是我的设备';
 }
