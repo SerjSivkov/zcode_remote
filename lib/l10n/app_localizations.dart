@@ -2277,6 +2277,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No mail app available'**
   String get feedbackNoMail;
+
+  /// No description provided for @inAppUpdateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'An update is ready to install'**
+  String get inAppUpdateAvailable;
+
+  /// No description provided for @inAppUpdateInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install update'**
+  String get inAppUpdateInstall;
 }
 
 class _AppLocalizationsDelegate

@@ -18,6 +18,7 @@ import 'theme/theme_controller.dart';
 import 'theme/zai_colors.dart';
 import 'utils/biometric_lock.dart';
 import 'utils/diagnostics_collector.dart';
+import 'utils/in_app_update_service.dart';
 import 'utils/incoming_links.dart';
 import 'l10n/app_localizations.dart';
 import 'utils/update_checker.dart';
@@ -83,6 +84,37 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdate());
     _startIncomingLinks();
     _authenticateOnStart();
+    _checkInAppUpdate();
+  }
+
+  Future<void> _checkInAppUpdate() async {
+    final info = await InAppUpdateService().check();
+    if (info == null) return;
+    final ctx = _navigatorKey.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    final l10n = AppLocalizations.of(ctx);
+    final confirm = await showDialog<bool>(
+      context: ctx,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.updateAvailableTitle('')),
+        content: Text(l10n.inAppUpdateAvailable),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.later),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.inAppUpdateInstall),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    final service = InAppUpdateService();
+    if (await service.startFlexibleUpdate()) {
+      await service.completeFlexibleUpdate();
+    }
   }
 
   Future<void> _authenticateOnStart() async {

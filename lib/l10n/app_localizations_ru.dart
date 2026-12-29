@@ -1272,4 +1272,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get feedbackNoMail => 'Почтовое приложение не найдено';
+
+  @override
+  String get inAppUpdateAvailable => 'Обновление готово к установке';
+
+  @override
+  String get inAppUpdateInstall => 'Установить обновление';
 }

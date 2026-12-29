@@ -528,5 +528,7 @@
   "feedbackDescription": "Describe what happened",
   "feedbackIncludeLogs": "Include diagnostics",
   "feedbackSubmit": "Send via email",
-  "feedbackNoMail": "No mail app available"
+  "feedbackNoMail": "No mail app available",
+  "inAppUpdateAvailable": "An update is ready to install",
+  "inAppUpdateInstall": "Install update"
 }

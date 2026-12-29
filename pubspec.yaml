@@ -67,6 +67,7 @@ dependencies:
   connectivity_plus: ^6.1.5
   local_auth: ^2.3.0
   speech_to_text: ^7.3.0
+  in_app_update: ^4.2.5
 
   # Pick attachment files from the device
   file_picker: ^11.0.3

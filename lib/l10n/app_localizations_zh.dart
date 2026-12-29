@@ -1225,4 +1225,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get feedbackNoMail => '未找到邮件应用';
+
+  @override
+  String get inAppUpdateAvailable => '更新已就绪';
+
+  @override
+  String get inAppUpdateInstall => '安装更新';
 }

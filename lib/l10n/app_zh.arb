@@ -362,5 +362,7 @@
   "feedbackDescription": "描述发生的情况",
   "feedbackIncludeLogs": "包含诊断信息",
   "feedbackSubmit": "通过邮件发送",
-  "feedbackNoMail": "未找到邮件应用"
+  "feedbackNoMail": "未找到邮件应用",
+  "inAppUpdateAvailable": "更新已就绪",
+  "inAppUpdateInstall": "安装更新"
 }

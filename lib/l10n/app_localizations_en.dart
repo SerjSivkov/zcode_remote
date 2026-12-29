@@ -1250,4 +1250,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get feedbackNoMail => 'No mail app available';
+
+  @override
+  String get inAppUpdateAvailable => 'An update is ready to install';
+
+  @override
+  String get inAppUpdateInstall => 'Install update';
 }
