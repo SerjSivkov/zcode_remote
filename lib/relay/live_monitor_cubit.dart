@@ -86,6 +86,7 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
   RelayClient? _client;
   TaskNotificationTracker _notifications = TaskNotificationTracker();
   TaskPushNotifications? _pushNotifications;
+  Timer? _idleTimer;
   final _subs = <StreamSubscription<dynamic>>[];
 
   /// The active relay client (shared with the chat screen so it reuses the
@@ -189,6 +190,8 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
       s.cancel();
     }
     _subs.clear();
+    _idleTimer?.cancel();
+    _idleTimer = null;
     _notifications.dispose();
     _client?.dispose();
     _client = null;
