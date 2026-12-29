@@ -116,6 +116,7 @@ class _LiveMonitorViewState extends State<_LiveMonitorView>
   TaskSortBy _sortBy = TaskSortBy.updated;
   String _searchQuery = '';
   bool _showArchived = false;
+  final _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -126,6 +127,7 @@ class _LiveMonitorViewState extends State<_LiveMonitorView>
   @override
   void dispose() {
     routeObserver.unsubscribe(this);
+    _scrollController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -147,16 +149,33 @@ class _LiveMonitorViewState extends State<_LiveMonitorView>
     if (route != null) routeObserver.subscribe(this, route);
   }
 
+  double? _savedScrollOffset;
+
   @override
   void didPopNext() {
     _routeVisible = true;
     _syncPolling();
+    final offset = _savedScrollOffset;
+    if (offset != null) {
+      _savedScrollOffset = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scrollController.hasClients) {
+          _scrollController.jumpTo(offset.clamp(
+            0,
+            _scrollController.position.maxScrollExtent,
+          ));
+        }
+      });
+    }
   }
 
   @override
   void didPushNext() {
     _routeVisible = false;
     _syncPolling();
+    if (_scrollController.hasClients) {
+      _savedScrollOffset = _scrollController.offset;
+    }
   }
 
   @override
@@ -229,6 +248,7 @@ class _LiveMonitorViewState extends State<_LiveMonitorView>
                     showArchived: _showArchived,
                     onShowArchivedChanged: (v) =>
                         setState(() => _showArchived = v),
+                    scrollController: _scrollController,
                   );
                 },
               ),
@@ -387,6 +407,7 @@ class _RemoteBody extends StatelessWidget {
     required this.onSearchChanged,
     required this.showArchived,
     required this.onShowArchivedChanged,
+    this.scrollController,
   });
 
   final LiveMonitorState state;
@@ -402,6 +423,7 @@ class _RemoteBody extends StatelessWidget {
   final ValueChanged<String> onSearchChanged;
   final bool showArchived;
   final ValueChanged<bool> onShowArchivedChanged;
+  final ScrollController? scrollController;
 
   @override
   Widget build(BuildContext context) {
@@ -460,6 +482,7 @@ class _RemoteBody extends StatelessWidget {
       backgroundColor: colors.card,
       onRefresh: () async => context.read<LiveMonitorCubit>().refresh(),
       child: ListView(
+        controller: scrollController,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
         children: [
           const _InfoBanner(),

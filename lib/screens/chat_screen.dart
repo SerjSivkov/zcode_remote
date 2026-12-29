@@ -692,7 +692,16 @@ class _ChatViewState extends State<_ChatView> {
     final canSend =
         _composerController.text.trim().isNotEmpty && !_sending;
 
-    return Scaffold(
+    return PopScope<Object?>(
+      canPop: !_sidePaneOpen,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop || !_sidePaneOpen) return;
+        setState(() {
+          _sidePaneOpen = false;
+          _sidePaneInitialTab = null;
+        });
+      },
+      child: Scaffold(
       backgroundColor: colors.backgroundWinAlt,
       body: SafeArea(
         child: Stack(
@@ -927,6 +936,7 @@ class _ChatViewState extends State<_ChatView> {
               ),
           ],
         ),
+      ),
       ),
     );
   }
