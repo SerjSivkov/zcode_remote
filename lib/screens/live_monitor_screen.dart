@@ -36,6 +36,7 @@ class LiveMonitorScreen extends StatelessWidget {
           cache: context.read<SnapshotCache>(),
           repository: context.read<SessionRepository>(),
         )..start();
+        unawaited(cubit.enablePushNotifications(AppLocalizations.of(context)));
         // Web v4.2.1 checks `bootstrap-response.desktopAppVersion` and
         // redirects to the canonical web URL when the app version changes.
         // On mobile we surface a one-time banner with a WebView fallback.

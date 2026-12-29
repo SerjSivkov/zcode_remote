@@ -5,12 +5,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../cubit/sessions_cubit.dart';
 import '../data/session_repository.dart';
+import '../l10n/app_localizations.dart';
 import '../data/snapshot_cache.dart';
 import '../models/zcode_session.dart';
 import '../models/zcode_session.dart';
 import 'models/remote_task.dart';
 import 'relay_client.dart';
 import 'task_notifications.dart';
+import '../utils/task_push_notifications.dart';
 
 class LiveMonitorState extends Equatable {
   const LiveMonitorState({
@@ -80,12 +82,26 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
   final SessionRepository _repository;
   final SnapshotCache? _cache;
   RelayClient? _client;
-  final _notifications = TaskNotificationTracker();
+  TaskNotificationTracker _notifications = TaskNotificationTracker();
+  TaskPushNotifications? _pushNotifications;
   final _subs = <StreamSubscription<dynamic>>[];
 
   /// The active relay client (shared with the chat screen so it reuses the
   /// same authenticated connection). Null until [start] is called.
   RelayClient? get relay => _client;
+
+  /// Initializes local push notifications with the current locale and binds
+  /// them to status transitions from [TaskNotificationTracker].
+  Future<void> enablePushNotifications(AppLocalizations l10n) async {
+    final push = TaskPushNotifications(l10n);
+    _pushNotifications = push;
+    _notifications.attach(_client!.snapshotStream);
+    push.initialize().then((_) {
+      _notifications.dispose();
+      _notifications = TaskNotificationTracker(onNotify: push.show);
+      _notifications.attach(_client!.snapshotStream);
+    });
+  }
 
   void start() {
     _teardownClient();
