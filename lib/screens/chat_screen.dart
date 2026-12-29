@@ -1608,10 +1608,27 @@ class _Body extends StatelessWidget {
         );
       case ChatStatus.error:
         return _Centered(
-          child: Text(
-            state.error ?? l10n.chatLoadError,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: colors.foreground),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.error_outline_rounded,
+                    size: 36, color: colors.destructive),
+                const SizedBox(height: 12),
+                Text(
+                  state.error ?? l10n.chatLoadError,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: colors.foreground),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => context.read<ChatCubit>().start(),
+                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  label: Text(l10n.retry),
+                ),
+              ],
+            ),
           ),
         );
       case ChatStatus.live:
