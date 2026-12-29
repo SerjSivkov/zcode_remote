@@ -57,9 +57,14 @@ jobs:
           curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip \
             -o "${RUNNER_TEMP}/cmdline-tools.zip"
           unzip -q "${RUNNER_TEMP}/cmdline-tools.zip" -d "${ANDROID_HOME}"
-          yes | "${ANDROID_HOME}/cmdline-tools/bin/sdkmanager" \
-            --sdk_root="${ANDROID_HOME}" \
-            "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" >/dev/null
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/bin/sdkmanager"
+          # `yes` exits with SIGPIPE once sdkmanager is done, so disable pipefail
+          # for the license acceptance pipeline only.
+          set +o pipefail
+          yes | "${SDKMANAGER}" --sdk_root="${ANDROID_HOME}" --licenses >/dev/null
+          set -o pipefail
+          "${SDKMANAGER}" --sdk_root="${ANDROID_HOME}" \
+            "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
