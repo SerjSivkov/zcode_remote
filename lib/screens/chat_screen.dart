@@ -26,6 +26,7 @@ import '../widgets/chat_side_pane.dart';
 import '../widgets/chat_task_menu.dart';
 import '../widgets/message_queue_panel.dart';
 import '../widgets/todo_steps_card.dart';
+import '../widgets/virtualized_tool_output.dart';
 import '../widgets/pending_interaction_banner.dart';
 import '../widgets/activity_status_card.dart';
 import '../widgets/composer_context_bar.dart';
@@ -2180,12 +2181,7 @@ class _ToolSummaryLineState extends State<_ToolSummaryLine> {
                 color: colors.surface,
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: SelectableText(
-                tool.output!.length > 4000
-                    ? '${tool.output!.substring(0, 4000)}\n${l10n.outputTruncated}'
-                    : tool.output!,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-              ),
+              child: VirtualizedToolOutput(text: tool.output!),
             ),
           ],
         ],

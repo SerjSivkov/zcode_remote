@@ -35,7 +35,7 @@ class ToolDiff extends Equatable {
 }
 
 /// Longest sensible diff we render inline; guards against huge files.
-const int _maxDiffLines = 600;
+const int _maxDiffLines = 250;
 
 /// Builds a [ToolDiff] for a tool call from its input map, or null if the tool
 /// isn't a file edit / doesn't carry diffable data.
