@@ -150,10 +150,6 @@ viewport (бандл `/remote/v4/4.2.1/`, мобильная оболочка `b
 
 ### Приоритет 2 — синхронизация состояния просмотра с десктопом
 
-- [ ] **Отправка `mobile-diagnostic`** (события socket/state/pair-status/failure
-      с `visibilityState`, `online`, `hiddenDurationMs`) — в вебе это основной
-      канал диагностики десктопом состояния телефона; у нас логируются только
-      локальные ошибки.
 - [ ] **Пауза heartbeat/refresh в фоне + resume при возврате**: веб слушает
       `visibilitychange` / `freeze` / `resume` / `pagehide` / `pageshow` и
       вызывает `suspend()` / `recoverConnection()`. В нативном

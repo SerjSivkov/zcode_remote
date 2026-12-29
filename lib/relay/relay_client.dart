@@ -11,6 +11,7 @@ import 'relay_backoff.dart';
 import 'relay_requests.dart';
 import 'ipc_codec.dart';
 import 'mobile_device_info.dart';
+import 'mobile_diagnostics.dart';
 import 'mobile_task_view.dart';
 import 'rpc_bridge.dart';
 import 'rpc_frame_transport.dart';
@@ -97,6 +98,7 @@ class RelayClient {
       onTimeout: _onHeartbeatTimeout,
     );
     _taskViewReporter = MobileTaskViewReporter(_sendData);
+    _diagnostics = MobileDiagnosticReporter(_sendData);
     _requests = RelayRequestRegistry(
       sendPayload: (payload) {
         _sendData(payload);
@@ -169,6 +171,7 @@ class RelayClient {
   /// Active RPC bridges keyed by bridgeSessionId.
   final _bridges = <String, RpcBridge>{};
   late final MobileTaskViewReporter _taskViewReporter;
+  late final MobileDiagnosticReporter _diagnostics;
   int _bridgeGenerationSeq = 0;
 
   /// Opens an RPC bridge for [workspaceKey] (optionally scoped to [taskId]).
@@ -276,9 +279,25 @@ class RelayClient {
 
   void _setState(RelayState next) {
     if (_disposed || _state == next) return;
+    final previous = _state;
     _state = next;
     _stateController.add(next);
+    _diagnostics.emit(
+      event: 'state-transition',
+      state: _stateName(next),
+      previousState: _stateName(previous),
+    );
   }
+
+  static String _stateName(RelayState state) => switch (state) {
+        RelayState.idle => 'idle',
+        RelayState.connecting => 'connecting',
+        RelayState.authenticating => 'authenticating',
+        RelayState.reconnecting => 'reconnecting',
+        RelayState.waiting => 'waiting',
+        RelayState.paired => 'paired',
+        RelayState.failed => 'error',
+      };
 
   Uri get _wsUri => Uri(
         scheme: 'wss',
@@ -415,6 +434,10 @@ class RelayClient {
   }
 
   void _applyPairStatus(String? status) {
+    _diagnostics.pairStatus(
+      state: _stateName(_state),
+      pairStatus: status ?? 'unknown',
+    );
     if (status == 'matched') {
       _cancelWaitingTimer();
       _cancelDesktopOfflineTimer();
@@ -538,6 +561,11 @@ class RelayClient {
     _refreshTimer?.cancel();
     _refreshTimer = null;
     _errorController.add('$reason ${message.isNotEmpty ? message : ''}'.trim());
+    _diagnostics.failure(
+      state: _stateName(_state),
+      reason: reason,
+      message: message,
+    );
     _setState(RelayState.failed);
     _closeSocket();
   }
@@ -643,6 +671,10 @@ class RelayClient {
             response['workspaceKey'] == workspaceKey,
         timeoutMs: timeoutMs,
       );
+
+  /// Reports visibility/diagnostic event to the desktop.
+  void reportVisibility(bool visible) =>
+      _diagnostics.setVisibility(visible, state: _stateName(_state));
 
   /// Suspends the reported mobile view (background / app paused).
   void suspendMobileView() => _taskViewReporter.suspend();
