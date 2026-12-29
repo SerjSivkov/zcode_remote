@@ -13,6 +13,7 @@ import 'model_provider_catalog.dart';
 import 'models/chat_message.dart';
 import 'models/remote_task.dart';
 import 'models/task_usage.dart';
+import 'relay_backoff.dart';
 import 'relay_client.dart';
 import 'rpc_bridge.dart';
 import 'rpc_dictionary.dart';
@@ -152,10 +153,60 @@ class ChatCubit extends Cubit<ChatState> {
   bool _subscribed = false;
   bool _sessionActivated = false;
   bool _reconciling = false;
+  int _rebuildAttempt = 0;
+  Timer? _rebuildTimer;
+  StreamSubscription<void>? _rebuildSub;
 
   void start() {
     emit(state.copyWith(status: ChatStatus.connecting, error: null));
     unawaited(_boot());
+  }
+
+  /// Rebuilds a degraded bridge using the web retry ladder `[1s, 2s, 5s]`
+  /// (`RelayBackoff.bridgeRebuildDelay`), reusing `recoveryId` on the relay.
+  void _rebuildBridge(String reason) {
+    if (isClosed) return;
+    final delayMs = RelayBackoff.bridgeRebuildDelay(_rebuildAttempt);
+    if (delayMs == null) {
+      emit(state.copyWith(
+        status: ChatStatus.error,
+        error: 'Bridge degraded ($reason) after $_rebuildAttempt retries',
+      ));
+      return;
+    }
+    _rebuildAttempt += 1;
+    emit(state.copyWith(status: ChatStatus.waitingBridge, error: null));
+    _rebuildTimer?.cancel();
+    _rebuildSub?.cancel();
+    _rebuildTimer = Timer(Duration(milliseconds: delayMs), () {
+      _rebuildTimer = null;
+      if (isClosed) return;
+      _teardown();
+      final bridge = _relay.openBridge(
+        task.workspacePath,
+        taskId: task.taskId,
+      );
+      _bridge = bridge;
+      _rebuildSub = bridge.onBridgeError.listen((nextReason) {
+        if (isClosed) return;
+        _rebuildBridge(nextReason);
+      });
+      bridge.channelReady.timeout(_bridgeInitTimeout).then((_) {
+        if (isClosed) return;
+        _rebuildAttempt = 0;
+        _rebuildSub?.cancel();
+        _rebuildSub = null;
+        _initSub = bridge.onBridgeError.listen((nextReason) {
+          if (isClosed) return;
+          _rebuildBridge(nextReason);
+        });
+        _subscribe();
+        emit(state.copyWith(status: ChatStatus.live, error: null));
+      }).catchError((Object _) {
+        if (isClosed) return;
+        _rebuildBridge('bridge init timeout');
+      });
+    });
   }
 
   Future<void> _boot() async {
@@ -164,10 +215,7 @@ class ChatCubit extends Cubit<ChatState> {
     _running = task.isRunning;
     emit(state.copyWith(status: ChatStatus.waitingBridge));
 
-    _initSub = bridge.onBridgeError.listen((reason) {
-      if (isClosed) return;
-      emit(state.copyWith(status: ChatStatus.error, error: reason));
-    });
+    _initSub = bridge.onBridgeError.listen(_rebuildBridge);
 
     try {
       await bridge.channelReady.timeout(_bridgeInitTimeout);
@@ -836,6 +884,10 @@ class ChatCubit extends Cubit<ChatState> {
     _reconcileTimer?.cancel();
     _bridgeInitTimer?.cancel();
     _snapshotFallbackTimer?.cancel();
+    _rebuildTimer?.cancel();
+    _rebuildTimer = null;
+    _rebuildSub?.cancel();
+    _rebuildSub = null;
     _initSub?.cancel();
     final bridge = _bridge;
     final id = _listenerId;

@@ -150,10 +150,6 @@ viewport (бандл `/remote/v4/4.2.1/`, мобильная оболочка `b
 
 ### Приоритет 5 — надёжность и диагностика
 
-- [ ] **Bridge rebuild retry ladder при деградации** (`RelayBackoff.bridgeRebuildDelay`
-      `[1s, 2s, 5s]` уже реализован, но не подключён к `ChatCubit`):
-      веб при `onDegraded` пересобирает bridge с recoveryId и лимитом
-      попыток, а не просто показывает ошибку.
 - [ ] **Переподключение при смене сети (Wi-Fi ↔ LTE)** с сохранением
       `terminalClientSessionId` и `recoveryId`, без сброса подписки чата.
 - [ ] **Файловая диагностика relay/bridge** (уровень `traceRelayMessages`
