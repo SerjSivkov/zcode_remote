@@ -56,8 +56,6 @@
 
 ## Хранение / модель сессии
 
-- [ ] Импорт ссылки через share intent (кидать из браузера/мессенджера).
-- [ ] Deep link `zcode-remote://` для мгновенного добавления сессии.
 
 ## WebView-режим
 
@@ -95,8 +93,6 @@
 - [ ] Home screen widget (Android/iOS) с последними задачами и статусом.
 - [ ] Android App Shortcuts / iOS Siri Shortcuts для быстрого открытия сессии.
 - [ ] Wear OS / Apple Watch companion для статуса активной задачи.
-- [ ] App Links / Universal Links для `zcode-remote://`
-      (дополнение к standalone deep link).
 - [ ] Widget-тесты и golden-тесты для критичных экранов.
 
 ## Монетизация, рост и стабильность

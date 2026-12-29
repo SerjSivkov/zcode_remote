@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +15,7 @@ import 'l10n/locale_controller.dart';
 import 'screens/sessions_screen.dart';
 import 'theme/theme_controller.dart';
 import 'theme/zai_colors.dart';
+import 'utils/incoming_links.dart';
 import 'utils/update_checker.dart';
 import 'widgets/update_dialog.dart';
 
@@ -57,11 +60,25 @@ class ZcodeRemoteApp extends StatefulWidget {
 
 class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
+  IncomingLinks? _incomingLinks;
+  StreamSubscription<String>? _incomingSub;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdate());
+    _startIncomingLinks();
+  }
+
+  Future<void> _startIncomingLinks() async {
+    final links = IncomingLinks();
+    _incomingLinks = links;
+    await links.start();
+    _incomingSub = links.links.listen((raw) {
+      final cubit = _navigatorKey.currentContext
+          ?.read<SessionsCubit>();
+      cubit?.addOrRefreshFromLink(raw);
+    });
   }
 
   Future<void> _checkForUpdate() async {
@@ -74,6 +91,13 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
         builder: (_) => UpdateDialog(update: result.info!),
       );
     }
+  }
+
+  @override
+  void dispose() {
+    _incomingSub?.cancel();
+    _incomingLinks?.dispose();
+    super.dispose();
   }
 
   @override

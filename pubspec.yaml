@@ -62,6 +62,8 @@ dependencies:
   path_provider: ^2.1.5
 
   # Detect network changes (Wi-Fi <-> LTE) for relay reconnect
+  receive_sharing_intent: ^1.8.1
+  app_links: ^6.4.1
   connectivity_plus: ^6.1.5
 
   # Pick attachment files from the device
