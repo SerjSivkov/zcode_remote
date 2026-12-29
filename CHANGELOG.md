@@ -1,5 +1,16 @@
 # Changelog — ZCode Remote
 
+## 2.1.2
+
+Патч к 2.1.1: исправление OAuth-входа и повторного запроса отпечатка.
+
+- Fix: `ZcodeAuthService.startLogin` читает `flow_id` из ответа
+  `/api/v1/oauth/cli/init` (API возвращает snake_case) — ошибка
+  «OAuth init missing flowId/authorize_url» устранена.
+- Fix: убран параллельный вызов `BiometricPrompt` при старте
+  (`_authenticateOnStart`); автозапрос отпечатка выполняет только
+  `_BiometricGate` — ошибка `PlatformException(auth_in_progress)` устранена.
+
 ## 2.1.1
 
 Патч к 2.1.0: разблокировка по отпечатку и переход в нативный Live-экран.

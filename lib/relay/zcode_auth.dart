@@ -109,10 +109,10 @@ class ZcodeAuthService {
       throw ZcodeAuthException('relay-unavailable', decoded['msg']?.toString() ?? 'invalid OAuth init');
     }
     final data = decoded['data'] as Map<String, dynamic>;
-    final flowId = data['flowId'] as String?;
-    final authorizeUrl = data['authorize_url'] as String?;
+    final flowId = (data['flow_id'] ?? data['flowId']) as String?;
+    final authorizeUrl = (data['authorize_url'] ?? data['authorizeUrl']) as String?;
     if (flowId == null || flowId.isEmpty || authorizeUrl == null || authorizeUrl.isEmpty) {
-      throw ZcodeAuthException('relay-unavailable', 'OAuth init missing flowId/authorize_url');
+      throw ZcodeAuthException('relay-unavailable', 'OAuth init missing flow_id/authorize_url');
     }
     return (flowId: flowId, pollToken: pollToken, authorizeUrl: authorizeUrl);
   }

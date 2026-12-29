@@ -79,7 +79,6 @@ class ZcodeRemoteApp extends StatefulWidget {
 
 class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
-  bool _unlocked = false;
   IncomingLinks? _incomingLinks;
   StreamSubscription<String>? _incomingSub;
 
@@ -88,7 +87,8 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdate());
     _startIncomingLinks();
-    _authenticateOnStart();
+    // Unlock is driven by _BiometricGate when the lock is enabled, so don't
+    // start a parallel BiometricPrompt here (avoids auth_in_progress).
     _checkInAppUpdate();
   }
 
@@ -120,21 +120,6 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
     if (await service.startFlexibleUpdate()) {
       await service.completeFlexibleUpdate();
     }
-  }
-
-  Future<void> _authenticateOnStart() async {
-    final lock = BiometricLock(widget.prefs);
-    if (!lock.enabled) {
-      _unlocked = true;
-      return;
-    }
-    final ctx = _navigatorKey.currentContext;
-    final l10n = ctx != null ? AppLocalizations.of(ctx) : null;
-    final ok = await lock.authenticate(
-      title: l10n?.biometricUnlockTitle ?? 'Unlock ZCode Remote',
-      subtitle: l10n?.biometricUnlockSubtitle ?? 'Authenticate',
-    );
-    _unlocked = ok;
   }
 
   Future<void> _startIncomingLinks() async {
@@ -241,18 +226,18 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: _unlocked
-                ? SessionsScreen(
+            home: BiometricLock(widget.prefs).enabled
+                ? _BiometricGate(
+                    lock: BiometricLock(widget.prefs),
+                    onUnlocked: () => setState(() {}),
+                  )
+                : SessionsScreen(
                     themeController: widget.themeController,
                     localeController: widget.localeController,
                     displayPreferences: widget.displayPreferences,
                     diagnostics: widget.diagnostics,
                     webUiPreferences: widget.webUiPreferences,
                     prefs: widget.prefs,
-                  )
-                : _BiometricGate(
-                    lock: BiometricLock(widget.prefs),
-                    onUnlocked: () => setState(() => _unlocked = true),
                   ),
           );
         },
