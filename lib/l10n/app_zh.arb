@@ -357,5 +357,10 @@
   "chatSearchHistory": "搜索聊天记录",
   "chatShareMessage": "分享消息",
   "crashReportingOptIn": "崩溃报告（自愿）",
-  "anonymousAnalyticsOptIn": "匿名使用统计（自愿）"
+  "anonymousAnalyticsOptIn": "匿名使用统计（自愿）",
+  "feedbackTitle": "反馈问题",
+  "feedbackDescription": "描述发生的情况",
+  "feedbackIncludeLogs": "包含诊断信息",
+  "feedbackSubmit": "通过邮件发送",
+  "feedbackNoMail": "未找到邮件应用"
 }

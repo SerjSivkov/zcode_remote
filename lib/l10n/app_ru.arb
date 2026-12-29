@@ -357,5 +357,10 @@
   "chatSearchHistory": "Поиск по чату",
   "chatShareMessage": "Поделиться сообщением",
   "crashReportingOptIn": "Отчёты о сбоях (по желанию)",
-  "anonymousAnalyticsOptIn": "Анонимная статистика (по желанию)"
+  "anonymousAnalyticsOptIn": "Анонимная статистика (по желанию)",
+  "feedbackTitle": "Сообщить о проблеме",
+  "feedbackDescription": "Опишите, что произошло",
+  "feedbackIncludeLogs": "Включить диагностику",
+  "feedbackSubmit": "Отправить по почте",
+  "feedbackNoMail": "Почтовое приложение не найдено"
 }

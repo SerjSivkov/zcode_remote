@@ -1257,4 +1257,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get anonymousAnalyticsOptIn => 'Анонимная статистика (по желанию)';
+
+  @override
+  String get feedbackTitle => 'Сообщить о проблеме';
+
+  @override
+  String get feedbackDescription => 'Опишите, что произошло';
+
+  @override
+  String get feedbackIncludeLogs => 'Включить диагностику';
+
+  @override
+  String get feedbackSubmit => 'Отправить по почте';
+
+  @override
+  String get feedbackNoMail => 'Почтовое приложение не найдено';
 }

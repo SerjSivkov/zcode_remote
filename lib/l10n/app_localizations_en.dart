@@ -1235,4 +1235,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get anonymousAnalyticsOptIn => 'Anonymous usage stats (opt-in)';
+
+  @override
+  String get feedbackTitle => 'Report an issue';
+
+  @override
+  String get feedbackDescription => 'Describe what happened';
+
+  @override
+  String get feedbackIncludeLogs => 'Include diagnostics';
+
+  @override
+  String get feedbackSubmit => 'Send via email';
+
+  @override
+  String get feedbackNoMail => 'No mail app available';
 }

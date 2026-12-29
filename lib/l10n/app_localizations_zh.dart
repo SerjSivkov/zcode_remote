@@ -1210,4 +1210,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get anonymousAnalyticsOptIn => '匿名使用统计（自愿）';
+
+  @override
+  String get feedbackTitle => '反馈问题';
+
+  @override
+  String get feedbackDescription => '描述发生的情况';
+
+  @override
+  String get feedbackIncludeLogs => '包含诊断信息';
+
+  @override
+  String get feedbackSubmit => '通过邮件发送';
+
+  @override
+  String get feedbackNoMail => '未找到邮件应用';
 }

@@ -523,5 +523,10 @@
   "chatSearchHistory": "Search in chat",
   "chatShareMessage": "Share message",
   "crashReportingOptIn": "Crash reporting (opt-in)",
-  "anonymousAnalyticsOptIn": "Anonymous usage stats (opt-in)"
+  "anonymousAnalyticsOptIn": "Anonymous usage stats (opt-in)",
+  "feedbackTitle": "Report an issue",
+  "feedbackDescription": "Describe what happened",
+  "feedbackIncludeLogs": "Include diagnostics",
+  "feedbackSubmit": "Send via email",
+  "feedbackNoMail": "No mail app available"
 }

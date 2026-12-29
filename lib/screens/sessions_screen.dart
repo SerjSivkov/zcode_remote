@@ -429,6 +429,82 @@ class _SessionsScreenState extends State<SessionsScreen> {
     if (confirmed == true) await cubit.delete(session.sid);
   }
 
+  Future<void> _showFeedback(BuildContext context) async {
+    final packageInfo = await PackageInfo.fromPlatform();
+    final version = '${packageInfo.version}+${packageInfo.buildNumber}';
+    final diagnostics = context.read<DiagnosticsCollector>();
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController();
+    var includeLogs = true;
+    final sent = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text(l10n.feedbackTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: controller,
+                maxLines: 5,
+                decoration: InputDecoration(
+                  hintText: l10n.feedbackDescription,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              CheckboxListTile(
+                dense: true,
+                value: includeLogs,
+                onChanged: (v) => setState(() => includeLogs = v ?? false),
+                title: Text(l10n.feedbackIncludeLogs),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.feedbackSubmit),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (sent != true || !context.mounted) return;
+    final body = StringBuffer()
+      ..writeln(controller.text.trim())
+      ..writeln()
+      ..writeln('---')
+      ..writeln('App: ZCode Remote $version');
+    if (includeLogs) {
+      final report = diagnostics.exportReport();
+      if (report.isNotEmpty) {
+        body
+          ..writeln()
+          ..writeln('Diagnostics:')
+          ..writeln(report);
+      }
+    }
+    final uri = Uri(
+      scheme: 'mailto',
+      path: 'serjsivkov@gmail.com',
+      queryParameters: {
+        'subject': 'ZCode Remote bug report',
+        'body': body.toString(),
+      },
+    );
+    if (!await launchUrl(uri)) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.feedbackNoMail)),
+        );
+      }
+    }
+  }
+
   Future<void> _showAbout(BuildContext context) async {
     final diagnostics = context.read<DiagnosticsCollector>();
     final packageInfo = await PackageInfo.fromPlatform();
@@ -499,6 +575,12 @@ class _SessionsScreenState extends State<SessionsScreen> {
                     ],
                   ),
                 ),
+                _AboutLink(
+                  icon: Icons.feedback_outlined,
+                  label: l10n.feedbackTitle,
+                  onTap: () => _showFeedback(context),
+                ),
+                const SizedBox(height: 8),
                 _AboutLink(
                   icon: Icons.bug_report_outlined,
                   label: l10n.exportDiagnosticLog,

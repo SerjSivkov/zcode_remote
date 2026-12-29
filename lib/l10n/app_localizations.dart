@@ -2247,6 +2247,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Anonymous usage stats (opt-in)'**
   String get anonymousAnalyticsOptIn;
+
+  /// No description provided for @feedbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report an issue'**
+  String get feedbackTitle;
+
+  /// No description provided for @feedbackDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe what happened'**
+  String get feedbackDescription;
+
+  /// No description provided for @feedbackIncludeLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Include diagnostics'**
+  String get feedbackIncludeLogs;
+
+  /// No description provided for @feedbackSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send via email'**
+  String get feedbackSubmit;
+
+  /// No description provided for @feedbackNoMail.
+  ///
+  /// In en, this message translates to:
+  /// **'No mail app available'**
+  String get feedbackNoMail;
 }
 
 class _AppLocalizationsDelegate
