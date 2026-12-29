@@ -10,6 +10,7 @@ import 'models/remote_task.dart';
 import 'relay_backoff.dart';
 import 'relay_requests.dart';
 import 'ipc_codec.dart';
+import 'mobile_task_view.dart';
 import 'rpc_bridge.dart';
 import 'rpc_frame_transport.dart';
 
@@ -91,6 +92,7 @@ class RelayClient {
       onPing: _sendPairStatusQuery,
       onTimeout: _onHeartbeatTimeout,
     );
+    _taskViewReporter = MobileTaskViewReporter(_sendData);
     _requests = RelayRequestRegistry(
       sendPayload: (payload) {
         _sendData(payload);
@@ -161,6 +163,7 @@ class RelayClient {
 
   /// Active RPC bridges keyed by bridgeSessionId.
   final _bridges = <String, RpcBridge>{};
+  late final MobileTaskViewReporter _taskViewReporter;
   int _bridgeGenerationSeq = 0;
 
   /// Opens an RPC bridge for [workspaceKey] (optionally scoped to [taskId]).
@@ -237,6 +240,7 @@ class RelayClient {
 
   /// Tells the desktop which workspace/task the mobile UI is viewing (web parity).
   void updateMobileViewState(String workspaceKey, {String? activeTaskId}) {
+    _taskViewReporter.updateView(workspaceKey, activeTaskId: activeTaskId);
     _sendData({
       'zcode_type': 'mobile-view-state-update',
       'viewState': {
@@ -552,6 +556,7 @@ class RelayClient {
         if (bridge != null) {
           if (ztype == 'workspace-bridge-ready') {
             bridge.acceptBridgeReady(payload);
+            _taskViewReporter.setBridge(bridge);
             updateMobileViewState(
               bridge.workspaceKey,
               activeTaskId: bridge.effectiveTaskId,
@@ -572,6 +577,11 @@ class RelayClient {
       if (sid is String) {
         _bridges[sid]?.acceptPayload(payload);
       }
+      return;
+    }
+
+    if (ztype == 'mobile-task-view-request') {
+      _taskViewReporter.acceptRequest(payload);
       return;
     }
 
@@ -632,6 +642,12 @@ class RelayClient {
             response['workspaceKey'] == workspaceKey,
         timeoutMs: timeoutMs,
       );
+
+  /// Suspends the reported mobile view (background / app paused).
+  void suspendMobileView() => _taskViewReporter.suspend();
+
+  /// Reports a bridge-disconnected state to the desktop.
+  void mobileViewDisconnected() => _taskViewReporter.disconnected();
 
   /// Pauses periodic `workspace-list-request` polling while the Live screen
   /// is not visible; heartbeat keeps the relay pairing alive.

@@ -150,13 +150,6 @@ viewport (бандл `/remote/v4/4.2.1/`, мобильная оболочка `b
 
 ### Приоритет 2 — синхронизация состояния просмотра с десктопом
 
-- [ ] **`mobile-task-view-request` → `mobile-task-view-update`**: веб отвечает
-      на запрос десктопа `{epoch, seq, bridgeSessionId, bridgeGeneration, view}`
-      и при `suspend` / `pagehide` / `freeze` отправляет `view: null`.
-      Сейчас `RelayClient` игнорирует `mobile-task-view-request`, а
-      `mobile-view-state-update` шлётся только при открытии bridge и follow-up.
-      Нужно: хранить `{epoch, seq, view}`, отвечать по запросу, слать
-      `mobile-task-view-update` при смене чата/задачи и при уходе в фон.
 - [ ] **Расширить `deviceInfo` в `mobile-view-state-update`** до веб-схемы
       `fDr`: `platform`, `version`, `name`, `viewport{width,height,devicePixelRatio}`,
       `screen`, `language`, `languages`, `timezone`, `online`, `updatedAt`.
