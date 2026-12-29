@@ -12,6 +12,7 @@ import 'data/session_repository.dart';
 import 'data/snapshot_cache.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/locale_controller.dart';
+import 'screens/live_monitor_screen.dart';
 import 'screens/sessions_screen.dart';
 import 'theme/display_preferences.dart';
 import 'theme/theme_controller.dart';
@@ -136,10 +137,23 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
     final links = IncomingLinks();
     _incomingLinks = links;
     await links.start();
-    _incomingSub = links.links.listen((raw) {
+    _incomingSub = links.links.listen((raw) async {
       final cubit = _navigatorKey.currentContext
           ?.read<SessionsCubit>();
-      cubit?.addOrRefreshFromLink(raw);
+      if (cubit == null) return;
+      if (raw == 'zcode-remote://open/last') {
+        final sessions = await widget.repository.load();
+        final last = sessions.where((s) => !s.archived).firstOrNull;
+        if (last != null && _navigatorKey.currentContext?.mounted == true) {
+          Navigator.of(_navigatorKey.currentContext!).push(
+            MaterialPageRoute(
+              builder: (_) => LiveMonitorScreen(session: last),
+            ),
+          );
+        }
+        return;
+      }
+      await cubit.addOrRefreshFromLink(raw);
     });
   }
 

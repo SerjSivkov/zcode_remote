@@ -68,6 +68,7 @@ dependencies:
   local_auth: ^2.3.0
   speech_to_text: ^7.3.0
   in_app_update: ^4.2.5
+  quick_actions: ^1.1.0
 
   # Pick attachment files from the device
   file_picker: ^11.0.3

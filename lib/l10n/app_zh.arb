@@ -364,5 +364,6 @@
   "feedbackSubmit": "通过邮件发送",
   "feedbackNoMail": "未找到邮件应用",
   "inAppUpdateAvailable": "更新已就绪",
-  "inAppUpdateInstall": "安装更新"
+  "inAppUpdateInstall": "安装更新",
+  "shortcutOpenSession": "打开 {name}"
 }

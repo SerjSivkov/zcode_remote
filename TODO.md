@@ -81,7 +81,6 @@
 ## Платформенные интеграции
 
 - [ ] Home screen widget (Android/iOS) с последними задачами и статусом.
-- [ ] Android App Shortcuts / iOS Siri Shortcuts для быстрого открытия сессии.
 - [ ] Wear OS / Apple Watch companion для статуса активной задачи.
 
 ## Монетизация, рост и стабильность

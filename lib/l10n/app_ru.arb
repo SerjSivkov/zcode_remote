@@ -364,5 +364,6 @@
   "feedbackSubmit": "Отправить по почте",
   "feedbackNoMail": "Почтовое приложение не найдено",
   "inAppUpdateAvailable": "Обновление готово к установке",
-  "inAppUpdateInstall": "Установить обновление"
+  "inAppUpdateInstall": "Установить обновление",
+  "shortcutOpenSession": "Открыть {name}"
 }

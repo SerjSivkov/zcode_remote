@@ -1231,4 +1231,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get inAppUpdateInstall => '安装更新';
+
+  @override
+  String shortcutOpenSession(Object name) {
+    return '打开 $name';
+  }
 }

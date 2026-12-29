@@ -530,5 +530,6 @@
   "feedbackSubmit": "Send via email",
   "feedbackNoMail": "No mail app available",
   "inAppUpdateAvailable": "An update is ready to install",
-  "inAppUpdateInstall": "Install update"
+  "inAppUpdateInstall": "Install update",
+  "shortcutOpenSession": "Open {name}"
 }

@@ -1278,4 +1278,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get inAppUpdateInstall => 'Установить обновление';
+
+  @override
+  String shortcutOpenSession(Object name) {
+    return 'Открыть $name';
+  }
 }

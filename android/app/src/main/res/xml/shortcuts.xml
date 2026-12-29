@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="open_last_session"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_open_last"
+        android:shortcutLongLabel="@string/shortcut_open_last_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="ai.zcode.zcode_remote"
+            android:targetClass="ai.zcode.zcode_remote.MainActivity">
+            <data android:scheme="zcode-remote" android:host="open" android:path="/last"/>
+        </intent>
+    </shortcut>
+</shortcuts>

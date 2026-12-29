@@ -2289,6 +2289,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Install update'**
   String get inAppUpdateInstall;
+
+  /// No description provided for @shortcutOpenSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}'**
+  String shortcutOpenSession(Object name);
 }
 
 class _AppLocalizationsDelegate
