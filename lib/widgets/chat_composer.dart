@@ -995,3 +995,18 @@ class _SendButton extends StatelessWidget {
   }
 }
 
+
+/// Mobile focus policy mirroring the web client's `npn` helper: on a mobile
+/// viewport the composer never focuses automatically (`skip`), so the soft
+/// keyboard only opens on an explicit user tap/insert action.
+enum ComposerFocusPolicy { skip, defer, focusNow }
+
+ComposerFocusPolicy resolveComposerFocusPolicy({
+  required bool autoFocusEnabled,
+  required bool disabled,
+  bool isMobileViewport = true,
+}) {
+  if (!autoFocusEnabled || isMobileViewport) return ComposerFocusPolicy.skip;
+  if (disabled) return ComposerFocusPolicy.defer;
+  return ComposerFocusPolicy.focusNow;
+}

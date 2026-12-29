@@ -156,7 +156,12 @@ class _NewChatScreenState extends State<NewChatScreen> {
       text: next,
       selection: TextSelection.collapsed(offset: start + token.length),
     );
-    _focusNode.requestFocus();
+    if (resolveComposerFocusPolicy(
+          autoFocusEnabled: true,
+          disabled: false,
+        ) != ComposerFocusPolicy.skip) {
+      _focusNode.requestFocus();
+    }
     setState(() {});
   }
 

@@ -200,7 +200,12 @@ class _ChatViewState extends State<_ChatView> {
       text: next,
       selection: TextSelection.collapsed(offset: start + token.length),
     );
-    _composerFocus.requestFocus();
+    if (resolveComposerFocusPolicy(
+          autoFocusEnabled: true,
+          disabled: false,
+        ) != ComposerFocusPolicy.skip) {
+      _composerFocus.requestFocus();
+    }
     setState(() {});
   }
 
