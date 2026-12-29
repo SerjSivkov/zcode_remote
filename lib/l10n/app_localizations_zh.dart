@@ -1158,4 +1158,10 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get sessionOnboardingBody =>
       '在电脑上开启远程控制，复制链接或扫描二维码并粘贴到此处。链接过期后复制相同 sid 的新链接，历史记录会保留。';
+
+  @override
+  String get viewerShareScreenshot => '分享截图';
+
+  @override
+  String get viewerScreenshotFailed => '无法截取屏幕';
 }

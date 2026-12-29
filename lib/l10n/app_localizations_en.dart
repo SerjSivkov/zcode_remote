@@ -1182,4 +1182,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sessionOnboardingBody =>
       'Enable Web Remote Control on your desktop, copy the link or scan its QR code, then paste it here. When the link expires, copy a fresh one with the same sid — history is kept.';
+
+  @override
+  String get viewerShareScreenshot => 'Share screenshot';
+
+  @override
+  String get viewerScreenshotFailed => 'Could not capture screenshot';
 }

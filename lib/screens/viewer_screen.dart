@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -190,6 +193,35 @@ class _ViewerScreenState extends State<ViewerScreen> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
+  Future<void> _shareScreenshot() async {
+    try {
+      final image = await _controller.runJavaScriptReturningResult(
+        '(() => { const c = document.createElement("canvas");'
+        ' c.width = window.innerWidth; c.height = window.innerHeight;'
+        ' return c.toDataURL("image/png"); })()',
+      );
+      final data = image.toString().replaceAll('"', '');
+      final comma = data.indexOf(',');
+      if (comma < 0) throw StateError('Invalid screenshot data');
+      final bytes = base64.decode(data.substring(comma + 1));
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/zcode_viewer_${DateTime.now().millisecondsSinceEpoch}.png');
+      await file.writeAsBytes(bytes);
+      if (!mounted) return;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          subject: AppLocalizations.of(context).viewerShareScreenshot,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).viewerScreenshotFailed)),
+      );
+    }
+  }
+
   Future<void> _openExternally() async {
     final uri = Uri.parse(widget.session.url);
     await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -225,6 +257,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
               onZoomReset: () => _setZoom(1.0),
               onFullscreen: _toggleFullscreen,
               onRotate: _toggleOrientation,
+              onShareScreenshot: _shareScreenshot,
               pinchZoomEnabled: _pinchZoomEnabled,
               onTogglePinchZoom: _togglePinchZoom,
             ),
@@ -340,6 +373,7 @@ class _ViewerToolbar extends StatelessWidget {
     required this.onZoomReset,
     required this.onFullscreen,
     required this.onRotate,
+    this.onShareScreenshot,
     required this.pinchZoomEnabled,
     required this.onTogglePinchZoom,
   });
@@ -350,6 +384,7 @@ class _ViewerToolbar extends StatelessWidget {
   final VoidCallback onZoomReset;
   final VoidCallback onFullscreen;
   final VoidCallback onRotate;
+  final VoidCallback? onShareScreenshot;
   final bool pinchZoomEnabled;
   final VoidCallback onTogglePinchZoom;
 
@@ -397,6 +432,12 @@ class _ViewerToolbar extends StatelessWidget {
             ),
             onPressed: onTogglePinchZoom,
           ),
+          if (onShareScreenshot != null)
+            IconButton(
+              tooltip: l10n.viewerShareScreenshot,
+              icon: const Icon(Icons.screenshot_rounded),
+              onPressed: onShareScreenshot,
+            ),
           IconButton(
             tooltip: l10n.fullscreenTooltip,
             icon: const Icon(Icons.fullscreen_rounded),

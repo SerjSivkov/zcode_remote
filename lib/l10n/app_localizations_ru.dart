@@ -1204,4 +1204,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get sessionOnboardingBody =>
       'Включите веб-трансляцию на компьютере, скопируйте ссылку или отсканируйте QR, затем вставьте её здесь. Когда ссылка истечёт, скопируйте новую с тем же sid — история сохранится.';
+
+  @override
+  String get viewerShareScreenshot => 'Поделиться скриншотом';
+
+  @override
+  String get viewerScreenshotFailed => 'Не удалось сделать скриншот';
 }

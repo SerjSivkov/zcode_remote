@@ -2145,6 +2145,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enable Web Remote Control on your desktop, copy the link or scan its QR code, then paste it here. When the link expires, copy a fresh one with the same sid — history is kept.'**
   String get sessionOnboardingBody;
+
+  /// No description provided for @viewerShareScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Share screenshot'**
+  String get viewerShareScreenshot;
+
+  /// No description provided for @viewerScreenshotFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not capture screenshot'**
+  String get viewerScreenshotFailed;
 }
 
 class _AppLocalizationsDelegate
