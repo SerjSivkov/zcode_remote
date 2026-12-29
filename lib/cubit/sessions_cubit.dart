@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../data/secure_session_repository.dart';
+import '../utils/session_organization.dart';
 import '../models/zcode_session.dart';
 
 part 'sessions_state.dart';
@@ -24,6 +25,28 @@ class SessionsCubit extends Cubit<SessionsState> {
 
   /// Parse [rawLink] and either add a new session or refresh the token of an
   /// existing one (matched by `sid`). Returns what happened for UI feedback.
+  Future<void> setArchived(String sid, bool archived) async {
+    final next = [
+      for (final s in state.sessions)
+        s.sid == sid ? s.copyWith(archived: archived) : s,
+    ];
+    await _persist(next);
+    emit(state.copyWith(sessions: _sorted(next)));
+  }
+
+  Future<void> importSessions(String raw) async {
+    final imported = SessionOrganization.decodeImport(raw);
+    final existing = {for (final s in state.sessions) s.sid: s};
+    for (final s in imported) {
+      existing[s.sid] = existing.containsKey(s.sid)
+          ? existing[s.sid]!.refreshedFrom(s)
+          : s;
+    }
+    final next = existing.values.toList();
+    await _persist(next);
+    emit(state.copyWith(sessions: _sorted(next)));
+  }
+
   Future<AddOutcome> addOrRefreshFromLink(String rawLink) async {
     final parsed = ZcodeSession.tryParse(rawLink);
     if (parsed == null) return AddOutcome.invalid;

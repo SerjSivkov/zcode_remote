@@ -1167,4 +1167,41 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get bookmarkedMessage => 'В закладках';
+
+  @override
+  String get sessionSearchHint => 'Поиск сессий…';
+
+  @override
+  String get sessionShowArchived => 'Показать архив';
+
+  @override
+  String get sessionArchive => 'В архив';
+
+  @override
+  String get sessionUnarchive => 'Из архива';
+
+  @override
+  String get sessionExport => 'Экспорт сессий';
+
+  @override
+  String get sessionImport => 'Импорт сессий';
+
+  @override
+  String get sessionSameDeviceHint =>
+      'Для этого устройства уже есть ссылка. Добавить всё равно?';
+
+  @override
+  String sessionTokenExpiresIn(Object duration) {
+    return 'Токен истечёт через $duration';
+  }
+
+  @override
+  String get sessionTokenExpired => 'Токен истёк';
+
+  @override
+  String get sessionOnboardingTitle => 'Как подключиться';
+
+  @override
+  String get sessionOnboardingBody =>
+      'Включите веб-трансляцию на компьютере, скопируйте ссылку или отсканируйте QR, затем вставьте её здесь. Когда ссылка истечёт, скопируйте новую с тем же sid — история сохранится.';
 }

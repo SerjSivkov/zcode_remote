@@ -14,6 +14,8 @@ import '../l10n/locale_controller.dart';
 import '../models/zcode_session.dart';
 import '../theme/theme_controller.dart';
 import '../theme/zai_colors.dart';
+import '../utils/session_organization.dart';
+import '../utils/updated_label.dart';
 import '../utils/update_checker.dart';
 import '../widgets/add_session_sheet.dart';
 import '../widgets/session_card.dart';
@@ -22,7 +24,7 @@ import 'live_monitor_screen.dart';
 import 'viewer_screen.dart';
 
 /// Home screen: the list of saved zcode sessions with add/manage actions.
-class SessionsScreen extends StatelessWidget {
+class SessionsScreen extends StatefulWidget {
   const SessionsScreen({
     super.key,
     required this.themeController,
@@ -31,6 +33,16 @@ class SessionsScreen extends StatelessWidget {
 
   final ThemeController themeController;
   final LocaleController localeController;
+
+  @override
+  State<SessionsScreen> createState() => _SessionsScreenState();
+}
+
+class _SessionsScreenState extends State<SessionsScreen> {
+  String _query = '';
+  bool _showArchived = false;
+  String? _deviceGroup;
+  bool _onboarded = false;
 
   @override
   Widget build(BuildContext context) {
@@ -50,15 +62,19 @@ class SessionsScreen extends StatelessWidget {
           children: [
             _SessionsHeader(
               onAbout: () => _showAbout(context),
-              themeController: themeController,
-              localeController: localeController,
+              themeController: widget.themeController,
+              localeController: widget.localeController,
             ),
             Expanded(
               child: BlocBuilder<SessionsCubit, SessionsState>(
                 builder: (context, state) {
-                  if (state.isEmpty) {
-                    return _EmptyState(onAdd: () => _addSession(context));
-                  }
+                  final visible = SessionOrganization.filter(
+                    sessions: state.sessions,
+                    query: _query,
+                    showArchived: _showArchived,
+                    deviceGroup: _deviceGroup,
+                  );
+                  final groups = SessionOrganization.groupByDevice(visible);
                   return RefreshIndicator(
                     color: colors.foreground,
                     backgroundColor: colors.card,
@@ -67,24 +83,141 @@ class SessionsScreen extends StatelessWidget {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
                       children: [
-                        const _InfoBanner(),
-                        const SizedBox(height: 16),
-                        _SectionHeader(count: state.sessions.length),
-                        const SizedBox(height: 12),
-                        for (var i = 0; i < state.sessions.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 8),
-                          SessionCard(
-                            session: state.sessions[i],
-                            onOpen: () => _open(context, state.sessions[i]),
-                            onLive: () =>
-                                _openLive(context, state.sessions[i]),
-                            onRename: () =>
-                                _rename(context, state.sessions[i]),
-                            onCopy: () => _copy(context, state.sessions[i]),
-                            onShare: () => _share(context, state.sessions[i]),
-                            onDelete: () =>
-                                _confirmDelete(context, state.sessions[i]),
+                        if (!_onboarded && state.sessions.isNotEmpty)
+                          _OnboardingCard(
+                            title: l10n.sessionOnboardingTitle,
+                            body: l10n.sessionOnboardingBody,
+                            onDismiss: () => setState(() => _onboarded = true),
                           ),
+                        if (!_onboarded && state.sessions.isEmpty)
+                          _OnboardingCard(
+                            title: l10n.sessionOnboardingTitle,
+                            body: l10n.sessionOnboardingBody,
+                            onDismiss: () => setState(() => _onboarded = true),
+                          ),
+                        const _InfoBanner(),
+                        const SizedBox(height: 12),
+                        TextField(
+                          onChanged: (v) => setState(() => _query = v),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: l10n.sessionSearchHint,
+                            prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                            suffixIcon: _query.isEmpty
+                                ? null
+                                : IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(Icons.close_rounded, size: 16),
+                                    onPressed: () => setState(() => _query = ''),
+                                  ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            FilterChip(
+                              label: Text(l10n.sessionShowArchived),
+                              selected: _showArchived,
+                              onSelected: (v) =>
+                                  setState(() => _showArchived = v),
+                            ),
+                            if (_deviceGroup != null)
+                              FilterChip(
+                                label: Text(_deviceGroup!),
+                                selected: true,
+                                onSelected: (_) =>
+                                    setState(() => _deviceGroup = null),
+                              ),
+                            ActionChip(
+                              label: Text(l10n.sessionImport),
+                              onPressed: () => _importSessions(context),
+                            ),
+                            ActionChip(
+                              label: Text(l10n.sessionExport),
+                              onPressed: () => _exportSessions(context),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        _SectionHeader(count: visible.length),
+                        const SizedBox(height: 12),
+                        if (visible.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 48),
+                            child: Center(
+                              child: Text(
+                                state.isEmpty ? l10n.noSavedSessions : l10n.liveNoMatchingTasks,
+                                style: TextStyle(
+                                  color: colors.foregroundSubtle,
+                                ),
+                              ),
+                            ),
+                          ),
+                        for (final entry in groups.entries) ...[
+                          if (groups.length > 1) ...[
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+                              child: InkWell(
+                                onTap: () => setState(() =>
+                                    _deviceGroup = _deviceGroup == entry.key
+                                        ? null
+                                        : entry.key),
+                                child: Text(
+                                  entry.key,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: colors.foregroundSubtle,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                          for (final session in entry.value) ...[
+                            const SizedBox(height: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (session.ttlRemaining != null)
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 2),
+                                    child: Text(
+                                      session.ttlRemaining == Duration.zero
+                                          ? l10n.sessionTokenExpired
+                                          : l10n.sessionTokenExpiresIn(
+                                              compactAgeLabel(
+                                                l10n,
+                                                DateTime.now()
+                                                    .add(session.ttlRemaining!),
+                                              ),
+                                            ),
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: session.ttlRemaining == Duration.zero
+                                            ? colors.destructive
+                                            : colors.foregroundSubtlest,
+                                      ),
+                                    ),
+                                  ),
+                                SessionCard(
+                              session: session,
+                              onOpen: () => _open(context, session),
+                              onLive: () => _openLive(context, session),
+                              onRename: () => _rename(context, session),
+                              onCopy: () => _copy(context, session),
+                              onShare: () => _share(context, session),
+                              onDelete: () => _confirmDelete(context, session),
+                              onToggleArchive: () => context
+                                  .read<SessionsCubit>()
+                                  .setArchived(session.sid, !session.archived),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ],
                     ),
@@ -98,6 +231,27 @@ class SessionsScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _exportSessions(BuildContext context) async {
+    final sessions = context.read<SessionsCubit>().state.sessions;
+    await SharePlus.instance.share(
+      ShareParams(
+        text: SessionOrganization.encodeExport(sessions),
+        subject: AppLocalizations.of(context).sessionExport,
+      ),
+    );
+  }
+
+  Future<void> _importSessions(BuildContext context) async {
+    final raw = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = raw?.text?.trim();
+    if (text == null || text.isEmpty) return;
+    await context.read<SessionsCubit>().importSessions(text);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).sessionAdded)),
+    );
+  }
+
   Future<void> _addSession(BuildContext context) async {
     final cubit = context.read<SessionsCubit>();
     final messenger = ScaffoldMessenger.of(context);
@@ -105,6 +259,28 @@ class SessionsScreen extends StatelessWidget {
     if (raw == null || !context.mounted) return;
 
     final l10n = AppLocalizations.of(context);
+    final candidate = ZcodeSession.tryParse(raw);
+    if (candidate != null &&
+        SessionOrganization.duplicatesForDevice(cubit.state.sessions, candidate)
+            .isNotEmpty) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(AppLocalizations.of(dialogContext).sessionSameDeviceHint),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(AppLocalizations.of(dialogContext).cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(AppLocalizations.of(dialogContext).save),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+    }
     final outcome = await cubit.addOrRefreshFromLink(raw);
     final text = switch (outcome) {
       AddOutcome.added => l10n.sessionAdded,
@@ -934,6 +1110,66 @@ class _ShareChoiceDialog extends StatelessWidget {
           child: Text(l10n.cancel),
         ),
       ],
+    );
+  }
+}
+
+class _OnboardingCard extends StatelessWidget {
+  const _OnboardingCard({
+    required this.title,
+    required this.body,
+    required this.onDismiss,
+  });
+
+  final String title;
+  final String body;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ZaiColors.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: colors.foreground,
+                  ),
+                ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.close_rounded,
+                    size: 16, color: colors.foregroundSubtle),
+                onPressed: onDismiss,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            body,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.45,
+              color: colors.foregroundSubtle,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

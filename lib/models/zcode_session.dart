@@ -22,6 +22,7 @@ class ZcodeSession extends Equatable {
     required this.addedAt,
     required this.lastOpenedAt,
     this.label,
+    this.archived = false,
   });
 
   /// Session id (`sid`) — stable identity of the remote session.
@@ -54,6 +55,21 @@ class ZcodeSession extends Equatable {
 
   /// Optional user-defined label overriding [deviceName] in lists.
   final String? label;
+
+  /// Archived sessions are hidden from the main list by default.
+  final bool archived;
+
+  /// Approximate remaining token lifetime based on [issuedAt] (24h TTL hint).
+  Duration? get ttlRemaining {
+    final issued = issuedAt;
+    if (issued == null) return null;
+    final remaining = const Duration(hours: 24) - DateTime.now().difference(issued);
+    return remaining.isNegative ? Duration.zero : remaining;
+  }
+
+  /// Stable device grouping key (`mid` when available, else `deviceName`).
+  String get deviceGroupKey =>
+      deviceId.isNotEmpty ? deviceId : deviceName;
 
   /// Display title: user [label] if set, otherwise the device name.
   String get displayName =>
@@ -146,6 +162,7 @@ class ZcodeSession extends Equatable {
     DateTime? issuedAt,
     DateTime? lastOpenedAt,
     Object? label = _sentinel,
+    bool? archived,
   }) {
     return ZcodeSession(
       sid: sid,
@@ -158,6 +175,7 @@ class ZcodeSession extends Equatable {
       addedAt: addedAt,
       lastOpenedAt: lastOpenedAt ?? this.lastOpenedAt,
       label: label == _sentinel ? this.label : label as String?,
+      archived: archived ?? this.archived,
     );
   }
 
@@ -172,6 +190,7 @@ class ZcodeSession extends Equatable {
         'addedAt': addedAt.millisecondsSinceEpoch,
         'lastOpenedAt': lastOpenedAt?.millisecondsSinceEpoch,
         'label': label,
+        'archived': archived,
       };
 
   static ZcodeSession fromJson(Map<String, dynamic> json) {
@@ -189,6 +208,7 @@ class ZcodeSession extends Equatable {
       addedAt: fromMillis(json['addedAt']) ?? DateTime.now(),
       lastOpenedAt: fromMillis(json['lastOpenedAt']),
       label: json['label'] as String?,
+      archived: json['archived'] == true,
     );
   }
 
@@ -216,6 +236,7 @@ class ZcodeSession extends Equatable {
         addedAt,
         lastOpenedAt,
         label,
+        archived,
       ];
 }
 

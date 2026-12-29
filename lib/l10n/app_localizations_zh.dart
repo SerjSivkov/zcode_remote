@@ -1122,4 +1122,40 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get bookmarkedMessage => '已收藏';
+
+  @override
+  String get sessionSearchHint => '搜索会话…';
+
+  @override
+  String get sessionShowArchived => '显示已归档';
+
+  @override
+  String get sessionArchive => '归档';
+
+  @override
+  String get sessionUnarchive => '取消归档';
+
+  @override
+  String get sessionExport => '导出会话';
+
+  @override
+  String get sessionImport => '导入会话';
+
+  @override
+  String get sessionSameDeviceHint => '此设备已有链接，仍要添加吗？';
+
+  @override
+  String sessionTokenExpiresIn(Object duration) {
+    return '令牌将在 $duration 后过期';
+  }
+
+  @override
+  String get sessionTokenExpired => '令牌已过期';
+
+  @override
+  String get sessionOnboardingTitle => '如何连接';
+
+  @override
+  String get sessionOnboardingBody =>
+      '在电脑上开启远程控制，复制链接或扫描二维码并粘贴到此处。链接过期后复制相同 sid 的新链接，历史记录会保留。';
 }

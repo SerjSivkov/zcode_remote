@@ -1145,4 +1145,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookmarkedMessage => 'Bookmarked';
+
+  @override
+  String get sessionSearchHint => 'Search sessions…';
+
+  @override
+  String get sessionShowArchived => 'Show archived';
+
+  @override
+  String get sessionArchive => 'Archive';
+
+  @override
+  String get sessionUnarchive => 'Unarchive';
+
+  @override
+  String get sessionExport => 'Export sessions';
+
+  @override
+  String get sessionImport => 'Import sessions';
+
+  @override
+  String get sessionSameDeviceHint =>
+      'Another link for this device already exists. Add anyway?';
+
+  @override
+  String sessionTokenExpiresIn(Object duration) {
+    return 'Token expires in $duration';
+  }
+
+  @override
+  String get sessionTokenExpired => 'Token expired';
+
+  @override
+  String get sessionOnboardingTitle => 'How to connect';
+
+  @override
+  String get sessionOnboardingBody =>
+      'Enable Web Remote Control on your desktop, copy the link or scan its QR code, then paste it here. When the link expires, copy a fresh one with the same sid — history is kept.';
 }

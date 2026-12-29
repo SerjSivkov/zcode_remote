@@ -495,5 +495,16 @@
   "liveStatusFilter": "Status filter",
   "liveStatusAll": "All statuses",
   "bookmarkMessage": "Bookmark",
-  "bookmarkedMessage": "Bookmarked"
+  "bookmarkedMessage": "Bookmarked",
+  "sessionSearchHint": "Search sessions…",
+  "sessionShowArchived": "Show archived",
+  "sessionArchive": "Archive",
+  "sessionUnarchive": "Unarchive",
+  "sessionExport": "Export sessions",
+  "sessionImport": "Import sessions",
+  "sessionSameDeviceHint": "Another link for this device already exists. Add anyway?",
+  "sessionTokenExpiresIn": "Token expires in {duration}",
+  "sessionTokenExpired": "Token expired",
+  "sessionOnboardingTitle": "How to connect",
+  "sessionOnboardingBody": "Enable Web Remote Control on your desktop, copy the link or scan its QR code, then paste it here. When the link expires, copy a fresh one with the same sid — history is kept."
 }

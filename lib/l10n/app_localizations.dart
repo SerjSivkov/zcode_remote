@@ -2079,6 +2079,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bookmarked'**
   String get bookmarkedMessage;
+
+  /// No description provided for @sessionSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search sessions…'**
+  String get sessionSearchHint;
+
+  /// No description provided for @sessionShowArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Show archived'**
+  String get sessionShowArchived;
+
+  /// No description provided for @sessionArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get sessionArchive;
+
+  /// No description provided for @sessionUnarchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Unarchive'**
+  String get sessionUnarchive;
+
+  /// No description provided for @sessionExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export sessions'**
+  String get sessionExport;
+
+  /// No description provided for @sessionImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import sessions'**
+  String get sessionImport;
+
+  /// No description provided for @sessionSameDeviceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Another link for this device already exists. Add anyway?'**
+  String get sessionSameDeviceHint;
+
+  /// No description provided for @sessionTokenExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Token expires in {duration}'**
+  String sessionTokenExpiresIn(Object duration);
+
+  /// No description provided for @sessionTokenExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Token expired'**
+  String get sessionTokenExpired;
+
+  /// No description provided for @sessionOnboardingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to connect'**
+  String get sessionOnboardingTitle;
+
+  /// No description provided for @sessionOnboardingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Web Remote Control on your desktop, copy the link or scan its QR code, then paste it here. When the link expires, copy a fresh one with the same sid — history is kept.'**
+  String get sessionOnboardingBody;
 }
 
 class _AppLocalizationsDelegate

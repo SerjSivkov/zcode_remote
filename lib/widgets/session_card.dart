@@ -16,6 +16,7 @@ class SessionCard extends StatelessWidget {
     required this.onCopy,
     required this.onShare,
     required this.onDelete,
+    this.onToggleArchive,
   });
 
   final ZcodeSession session;
@@ -25,6 +26,7 @@ class SessionCard extends StatelessWidget {
   final VoidCallback onCopy;
   final VoidCallback onShare;
   final VoidCallback onDelete;
+  final VoidCallback? onToggleArchive;
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +130,8 @@ class SessionCard extends StatelessWidget {
                   onCopy: onCopy,
                   onShare: onShare,
                   onDelete: onDelete,
+                  onToggleArchive: onToggleArchive ?? () {},
+                  archived: session.archived,
                 ),
               ],
             ),
@@ -240,7 +244,7 @@ class _ExpiredBadge extends StatelessWidget {
   }
 }
 
-enum _SessionAction { openWeb, rename, copy, share, delete }
+enum _SessionAction { openWeb, rename, copy, share, archive, delete }
 
 class _SessionMenu extends StatelessWidget {
   const _SessionMenu({
@@ -249,6 +253,8 @@ class _SessionMenu extends StatelessWidget {
     required this.onCopy,
     required this.onShare,
     required this.onDelete,
+    required this.onToggleArchive,
+    required this.archived,
   });
 
   final VoidCallback onOpen;
@@ -256,6 +262,8 @@ class _SessionMenu extends StatelessWidget {
   final VoidCallback onCopy;
   final VoidCallback onShare;
   final VoidCallback onDelete;
+  final VoidCallback onToggleArchive;
+  final bool archived;
 
   @override
   Widget build(BuildContext context) {
@@ -280,6 +288,8 @@ class _SessionMenu extends StatelessWidget {
             onCopy();
           case _SessionAction.share:
             onShare();
+          case _SessionAction.archive:
+            onToggleArchive.call();
           case _SessionAction.delete:
             onDelete();
         }
@@ -305,6 +315,11 @@ class _SessionMenu extends StatelessWidget {
           value: _SessionAction.share,
           height: 36,
           child: Text(l10n.share),
+        ),
+        PopupMenuItem(
+          value: _SessionAction.archive,
+          height: 36,
+          child: Text(archived ? l10n.sessionUnarchive : l10n.sessionArchive),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(

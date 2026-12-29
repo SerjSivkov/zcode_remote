@@ -329,5 +329,16 @@
   "liveStatusFilter": "Фильтр по статусу",
   "liveStatusAll": "Все статусы",
   "bookmarkMessage": "В закладки",
-  "bookmarkedMessage": "В закладках"
+  "bookmarkedMessage": "В закладках",
+  "sessionSearchHint": "Поиск сессий…",
+  "sessionShowArchived": "Показать архив",
+  "sessionArchive": "В архив",
+  "sessionUnarchive": "Из архива",
+  "sessionExport": "Экспорт сессий",
+  "sessionImport": "Импорт сессий",
+  "sessionSameDeviceHint": "Для этого устройства уже есть ссылка. Добавить всё равно?",
+  "sessionTokenExpiresIn": "Токен истечёт через {duration}",
+  "sessionTokenExpired": "Токен истёк",
+  "sessionOnboardingTitle": "Как подключиться",
+  "sessionOnboardingBody": "Включите веб-трансляцию на компьютере, скопируйте ссылку или отсканируйте QR, затем вставьте её здесь. Когда ссылка истечёт, скопируйте новую с тем же sid — история сохранится."
 }
