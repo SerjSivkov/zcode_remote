@@ -1,70 +1,103 @@
 # Changelog — ZCode Remote
 
-## Unreleased
+## 2.0.0
 
-- Fix: боковая панель чата блокирует касания под оверлеем (`AbsorbPointer`)
-  и добавляет семантику для закрытия по тапу.
-- Feat: приветствие пустого чата по времени суток и индикатор «Working for N»
-  с живым таймером.
-- Feat: WebView — инъекция темы до загрузки, мобильный user-agent,
-  переключатель pinch-to-zoom, сохранение сессионной cookie.
-- Feat: безопасность ссылок — подтверждение перед Share, выбор «имя/sid»
-  или полная ссылка при копировании, маскировка `hash` в превью.
-- Feat: пауза автообновления `workspace-list` в фоне (`RouteAware` +
-  `AppLifecycleState`), heartbeat relay остаётся активным.
-- Feat: кэш последнего снапшота Live на диск (`SnapshotCache`) — мгновенный
-  показ задач/воркспейсов при открытии экрана.
-- Feat: актуализация нативного протокола под веб-клиент v4.2.1
-  (`/remote/v4/4.2.1`) — `rpc-frame` транспорт, outbound replay/backpressure,
-  relay lifecycle и bootstrap.
-- Feat: интерактивные ответы на `pendingInteractions` — карточка разрешений /
-  ввода (`PendingInteractionBanner`), команды `resolveInteraction` и
-  `snoozeInteractionAutoResolution`, V4 command envelope (`conversation_commands.dart`).
-- Feat: остановка генерации (`stop`) — кнопка Stop в композере и команда
-  `stop` через `zcode-agent.sendConversationCommandV4`.
-- Feat: редактирование последнего запроса (`editUserQuery`) и режим
-  доставки follow-up (`setFollowupMode`: queue / guide).
-- Feat: пагинация истории (`conversationRowsRangeV4` с fallback на
-  `readSession`) — кнопка «Загрузить ранние сообщения» больше не no-op.
-- Feat: карточка активности в чате — цель (pauseGoal / resumeGoal),
-  workflow runs, фоновые задачи (cancelBackgroundWork), subagents.
-- Feat: метрики задачи — токены, кэш, контекст, стоимость (`TaskUsage`).
-- Feat: загрузка вложений (V4 `attachmentBeginV4` / `ChunkV4` / `CommitV4` /
-  `AbortV4`, SHA-256, чанки 384 KiB) и превью списка файлов в композере.
-- Feat: публикация ссылки на чат (`conversation-share` `publish` / `preflight`)
-  с выбором доступа и копированием/шерингом.
-- Feat: поиск по задачам и фильтр архива в Live, трекер уведомлений о смене
-  статуса задачи и `pendingInteractionIds`.
-- Feat: graceful degradation при несовпадении `desktopAppVersion` из
-  `bootstrap-response` — диалог с переходом в WebView.
-- Fix: IPC-кодек — `promiseCancel` (101), структурированный
-  `PromiseErrorObj` (203), вложенные `__zcode_rpc_nested_uint8array_v1`,
-  защита varint от переполнения и усечения.
+Полная актуализация под веб-клиент ZCode `/remote/v4/4.2.1` и мобильный UX
+(84 коммита после `v1.1.0`).
 
-### Детали
+### Протокол и транспорт v4.2.1
 
-- **Frame-транспорт** (`rpc_frame_transport.dart`): строгий канонический
-  base64, проверки верхней границы `2^53-1` для `seq` / `messageSeq` /
-  `bridgeGeneration`, ранняя проверка `invalidBase64` / `envelopeTooLarge`,
-  актуальные константы и ссылки на схемы v4.2.1.
-- **Outbound replay** (`rpc_frame_session.dart`, `rpc_bridge.dart`): буфер
-  неподтверждённых фреймов, high/low watermark (1 MiB / 256 KiB),
-  «replayUnacknowledged» при reconnect, grace 45 с и деградация при
-  `futureAck` / `replayBufferExceeded` / `sendFailed`.
-- **Relay lifecycle** (`relay_client.dart`, `relay_backoff.dart`):
-  экспоненциальный reconnect backoff (0.5 → 10 с, jitter 20 %), heartbeat
+- Feat: точность `rpc-frame` (`rpc_frame_transport.dart`) — канонический
+  base64, проверки `2^53-1` для `seq` / `messageSeq` / `bridgeGeneration`,
+  ранние `invalidBase64` / `envelopeTooLarge`, актуальные схемы v4.2.1.
+- Feat: `RpcFrameSession` — outbound replay-буфер, high/low watermark
+  (1 MiB / 256 KiB), `replayUnacknowledged` при reconnect, grace 45 с,
+  деградация при `futureAck` / `replayBufferExceeded` / `sendFailed`.
+- Feat: relay lifecycle v4.2.1 (`relay_client.dart`, `relay_backoff.dart`) —
+  экспоненциальный reconnect (0.5 → 10 с, jitter 20 %), heartbeat
   `pair_status_query` с ACK-таймаутом 3 с, `waiting_terminal`,
-  `desktopOfflineGraceMs` (15 с), `waitingTimeoutMs` (30 с), защита от
-  устаревших сокетов по `socketGeneration`, лимит конверта 1 MiB, состояние
-  `RelayState.reconnecting`.
-- **Bootstrap / bridge-open** (`relay_requests.dart`, `rpc_bridge.dart`):
-  `terminalClientSessionId`, корреляция ответов по `requestId`,
-  `bootstrap-request` / `workspace-reconnect-request`, поля `recoveryId`,
-  `taskHostId`, `project` в `workspace-bridge-open`, «app-error» по
-  `requestId`.
-- Fix: таймауты RPC в `ChatCubit`: молчащий релей больше не подвешивает чат.
-- Docs: README (ru/en/zh) и TODO приведены в соответствие с `/remote/v4`
-  и v4.2.1.
+  `desktopOfflineGraceMs` 15 с, `waitingTimeoutMs` 30 с, `socketGeneration`,
+  лимит конверта 1 MiB, состояние `RelayState.reconnecting`.
+- Feat: `RelayRequestRegistry` — `terminalClientSessionId`, корреляция по
+  `requestId`, `bootstrap-request` / `workspace-reconnect-request`, поля
+  `recoveryId`, `taskHostId`, `project` в `workspace-bridge-open`,
+  `app-error` по `requestId`.
+- Feat: `MobileTaskViewReporter` — `mobile-task-view-request` →
+  `mobile-task-view-update` (`epoch`/`seq`/`view`, `view: null` при suspend).
+- Feat: `MobileDeviceInfo` — полная веб-схема `fDr` (`viewport`, `screen`,
+  `language`, `timezone`, `online`, `updatedAt`).
+- Feat: `MobileDiagnosticReporter` — `mobile-diagnostic` (`state-transition`,
+  `pair-status`, `failure`, `visibility` с `hiddenDurationMs`).
+- Feat: `suspendForBackground` / `resumeFromBackground` — пауза heartbeat,
+  refresh и view reporting в фоне.
+- Feat: bridge rebuild retry ladder `[1s, 2s, 5s]` в `ChatCubit` при
+  деградации транспорта.
+- Feat: health-check relay перед подключением — быстрый отказ «нет сети».
+- Feat: автопереподключение relay при смене сети (Wi-Fi ↔ LTE) через
+  `connectivity_plus` с сохранением identity.
+- Feat: IPC-кодек — `promiseCancel` (101), `PromiseErrorObj` (203), вложенные
+  `__zcode_rpc_nested_uint8array_v1`, защита varint от переполнения.
+- Fix: таймауты RPC в `ChatCubit` — молчащий релей больше не подвешивает чат.
+
+### Интерактивные команды и чат
+
+- Feat: `pendingInteractions` + `resolveInteraction` /
+  `snoozeInteractionAutoResolution`, `PendingInteractionBanner` и
+  полноэкранный `PendingInteractionDialog`, авто-пауза auto-resolution.
+- Feat: `stop` generation — кнопка Stop в композере.
+- Feat: `editUserQuery`, `setFollowupMode`, UI очереди сообщений
+  (`MessageQueuePanel`: Enqueue / Run now / Edit / Remove,
+  `clearQueueAndSend` / `keepQueueAndSend`).
+- Feat: пагинация истории (`conversationRowsRangeV4` + `prependOlderMessages`).
+- Feat: карточка активности — цель (`pauseGoal`/`resumeGoal`), workflow runs,
+  фоновые задачи (`cancelBackgroundWork`), subagents, `TodoStepsCard`.
+- Feat: `TaskUsage` — токены, кэш, контекст, стоимость (в чипе и композере).
+- Feat: V4 chunked attachments (`attachmentBeginV4`/`ChunkV4`/`CommitV4`/
+  `AbortV4`, SHA-256, 384 KiB) + системный `file_picker` + прогресс.
+- Feat: `conversation-share` (`publish`/`preflight`) — публикация ссылки на чат.
+- Feat: `RemoteTerminal` (`terminal` IPC) и открытие воркспейса во внешнем
+  браузере в боковой панели; Git Graph (`git.getCommitGraph`).
+- Feat: голосовой ввод (`speech_to_text`), поиск по истории чата, шеринг
+  отдельных сообщений, закладки (`BookmarkStore`), кнопка Retry при ошибке.
+- Perf: `VirtualizedToolOutput` и виртуализация `ToolDiffView`.
+- Fix: блокировка ввода под оверлеем боковой панели (`AbsorbPointer`).
+
+### Мобильный UX и синхронизация
+
+- Feat: оболочка home↔chat — системный Back закрывает side pane, затем
+  возвращает в Live с сохранением скролла; отложенный фокус композера;
+  скелетон переключения воркспейса; компактная шапка на 320–360 px.
+- Feat: приветствие пустого чата по времени суток, индикатор «Working for N».
+- Feat: кэш последнего снапшота Live на диск (`SnapshotCache`), пауза
+  автообновления в фоне (`RouteAware` + lifecycle), фильтр по статусам,
+  поиск по задачам, фильтр архива, долгое нажатие → открытие в WebView.
+- Feat: пуш-уведомления о смене статуса задачи (`flutter_local_notifications`),
+  трекер уведомлений, onboarding «Обновить токен» при истечении/конфликте.
+- Feat: `DisplayPreferences` — размер шрифта чата, динамические цвета
+  Material You, accessibility; `WebUiPreferences` — реакции, уведомления,
+  производительность, compact/stacked layout; меню темы/языка в чате.
+- Feat: WebView — инъекция темы до загрузки, мобильный user-agent,
+  pinch-to-zoom, сохранение cookie, «Поделиться скриншотом».
+
+### Хранение, безопасность и платформа
+
+- Feat: `SecureSessionRepository` (`flutter_secure_storage`) — `hash` в
+  Keychain/Keystore, миграция legacy-ссылок и очистка токена из prefs.
+- Feat: поиск, группировка по устройству, архив, экспорт/импорт, TTL токена,
+  onboarding и предупреждение о дубле `mid`; share intent и deep link
+  `zcode-remote://` (`IncomingLinks`).
+- Feat: предупреждение о полном доступе при добавлении ссылки, копирование
+  «имя/sid» без токена, маскировка `hash`, очистка clipboard, опциональный
+  биометрический замок (`local_auth`), таймаут бездействия в фоне.
+- Feat: opt-in crash reporting и анонимной аналитики (`DiagnosticsCollector`),
+  файловая диагностика relay с экспортом, форма баг-репорта в About.
+- Feat: Google Play In-App Updates, Android App Shortcuts / iOS Quick Actions,
+  Android home screen widget + Wear OS companion bridge.
+- Feat: иконки приложения для Android/iOS и тёмный splash; CI workflow
+  (`flutter analyze` + `flutter test`).
+- Test: widget-тесты `SessionCard`, `ActivityStatusCard`, `TodoStepsCard`,
+  темы и группировки задач; 202 unit/widget теста при релизе.
+- Docs: README (ru/en/zh), TODO и CHANGELOG актуализированы под v4.2.1.
 
 ## 1.1.0
 
