@@ -342,5 +342,7 @@
   "sessionOnboardingTitle": "Как подключиться",
   "sessionOnboardingBody": "Включите веб-трансляцию на компьютере, скопируйте ссылку или отсканируйте QR, затем вставьте её здесь. Когда ссылка истечёт, скопируйте новую с тем же sid — история сохранится.",
   "viewerShareScreenshot": "Поделиться скриншотом",
-  "viewerScreenshotFailed": "Не удалось сделать скриншот"
+  "viewerScreenshotFailed": "Не удалось сделать скриншот",
+  "chatFontSize": "Размер шрифта в чате",
+  "dynamicColors": "Динамические цвета (Material You)"
 }

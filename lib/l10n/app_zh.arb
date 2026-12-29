@@ -342,5 +342,7 @@
   "sessionOnboardingTitle": "如何连接",
   "sessionOnboardingBody": "在电脑上开启远程控制，复制链接或扫描二维码并粘贴到此处。链接过期后复制相同 sid 的新链接，历史记录会保留。",
   "viewerShareScreenshot": "分享截图",
-  "viewerScreenshotFailed": "无法截取屏幕"
+  "viewerScreenshotFailed": "无法截取屏幕",
+  "chatFontSize": "聊天字体大小",
+  "dynamicColors": "动态颜色 (Material You)"
 }

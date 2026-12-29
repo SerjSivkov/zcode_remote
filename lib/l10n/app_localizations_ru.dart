@@ -1210,4 +1210,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get viewerScreenshotFailed => 'Не удалось сделать скриншот';
+
+  @override
+  String get chatFontSize => 'Размер шрифта в чате';
+
+  @override
+  String get dynamicColors => 'Динамические цвета (Material You)';
 }

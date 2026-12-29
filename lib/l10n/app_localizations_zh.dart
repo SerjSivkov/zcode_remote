@@ -1164,4 +1164,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get viewerScreenshotFailed => '无法截取屏幕';
+
+  @override
+  String get chatFontSize => '聊天字体大小';
+
+  @override
+  String get dynamicColors => '动态颜色 (Material You)';
 }

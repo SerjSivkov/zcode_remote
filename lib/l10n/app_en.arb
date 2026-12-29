@@ -508,5 +508,7 @@
   "sessionOnboardingTitle": "How to connect",
   "sessionOnboardingBody": "Enable Web Remote Control on your desktop, copy the link or scan its QR code, then paste it here. When the link expires, copy a fresh one with the same sid — history is kept.",
   "viewerShareScreenshot": "Share screenshot",
-  "viewerScreenshotFailed": "Could not capture screenshot"
+  "viewerScreenshotFailed": "Could not capture screenshot",
+  "chatFontSize": "Chat font size",
+  "dynamicColors": "Dynamic colors (Material You)"
 }

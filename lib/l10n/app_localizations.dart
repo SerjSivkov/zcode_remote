@@ -2157,6 +2157,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not capture screenshot'**
   String get viewerScreenshotFailed;
+
+  /// No description provided for @chatFontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat font size'**
+  String get chatFontSize;
+
+  /// No description provided for @dynamicColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamic colors (Material You)'**
+  String get dynamicColors;
 }
 
 class _AppLocalizationsDelegate

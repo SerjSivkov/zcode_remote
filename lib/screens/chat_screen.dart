@@ -20,6 +20,7 @@ import '../relay/models/chat_message.dart';
 import '../relay/models/remote_task.dart';
 import '../relay/relay_client.dart';
 import '../relay/task_service.dart';
+import '../theme/display_preferences.dart';
 import '../theme/theme_controller.dart';
 import '../theme/zai_colors.dart';
 import '../utils/markdown.dart';
@@ -2098,7 +2099,10 @@ class _AssistantTurnTileState extends State<_AssistantTurnTile> {
             padding: const EdgeInsets.only(top: 4),
             child: MarkdownText(
               latestText,
-              baseStyle: const TextStyle(fontSize: 13, height: 1.75),
+              baseStyle: TextStyle(
+                fontSize: context.watch<DisplayPreferences>().chatFont(13),
+                height: 1.75,
+              ),
               color: colors.foreground,
             ),
           ),
@@ -2154,7 +2158,10 @@ class _HistoryPartView extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 16),
           child: MarkdownText(
             text,
-            baseStyle: const TextStyle(fontSize: 13, height: 1.75),
+            baseStyle: TextStyle(
+              fontSize: context.watch<DisplayPreferences>().chatFont(13),
+              height: 1.75,
+            ),
             color: ZaiColors.of(context).foreground,
           ),
         ),

@@ -1188,4 +1188,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewerScreenshotFailed => 'Could not capture screenshot';
+
+  @override
+  String get chatFontSize => 'Chat font size';
+
+  @override
+  String get dynamicColors => 'Dynamic colors (Material You)';
 }

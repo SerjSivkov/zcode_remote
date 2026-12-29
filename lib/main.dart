@@ -13,6 +13,7 @@ import 'data/snapshot_cache.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/locale_controller.dart';
 import 'screens/sessions_screen.dart';
+import 'theme/display_preferences.dart';
 import 'theme/theme_controller.dart';
 import 'theme/zai_colors.dart';
 import 'utils/incoming_links.dart';
@@ -26,12 +27,14 @@ Future<void> main() async {
   await repository.migrate();
   final themeController = ThemeController.create(prefs);
   final localeController = LocaleController.create(prefs);
+  final displayPreferences = DisplayPreferences(prefs);
   runApp(
     ZcodeRemoteApp(
       repository: repository,
       prefs: prefs,
       themeController: themeController,
       localeController: localeController,
+      displayPreferences: displayPreferences,
     ),
   );
 }
@@ -47,12 +50,14 @@ class ZcodeRemoteApp extends StatefulWidget {
     required this.prefs,
     required this.themeController,
     required this.localeController,
+    required this.displayPreferences,
   });
 
   final SecureSessionRepository repository;
   final SharedPreferences prefs;
   final ThemeController themeController;
   final LocaleController localeController;
+  final DisplayPreferences displayPreferences;
 
   @override
   State<ZcodeRemoteApp> createState() => _ZcodeRemoteAppState();
@@ -106,6 +111,7 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
       providers: [
         ChangeNotifierProvider<ThemeController>.value(value: widget.themeController),
         ChangeNotifierProvider<LocaleController>.value(value: widget.localeController),
+        ChangeNotifierProvider<DisplayPreferences>.value(value: widget.displayPreferences),
       ],
       child: BlocProvider(
       create: (_) => SessionsCubit(widget.repository)..loadSessions(),
@@ -119,13 +125,22 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
           widget.localeController,
         ]),
         builder: (context, _) {
+          final dynamicScheme = widget.displayPreferences.dynamicColors
+              ? ColorScheme.fromSeed(seedColor: const Color(0xFF6366F1))
+              : null;
           return MaterialApp(
             navigatorKey: _navigatorKey,
             navigatorObservers: [routeObserver],
             onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
             debugShowCheckedModeBanner: false,
-            theme: ZaiColors.lightTheme(),
-            darkTheme: ZaiColors.darkTheme(),
+            theme: widget.displayPreferences.applyDynamicColors(
+              ZaiColors.lightTheme(),
+              dynamicScheme,
+            ),
+            darkTheme: widget.displayPreferences.applyDynamicColors(
+              ZaiColors.darkTheme(),
+              dynamicScheme,
+            ),
             themeMode: widget.themeController.themeMode,
             locale: widget.localeController.locale,
             supportedLocales: LocaleController.supportedLocales,
@@ -139,6 +154,7 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
             home: SessionsScreen(
               themeController: widget.themeController,
               localeController: widget.localeController,
+              displayPreferences: widget.displayPreferences,
             ),
           );
         },

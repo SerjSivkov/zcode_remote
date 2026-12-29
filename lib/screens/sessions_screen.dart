@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,6 +14,7 @@ import '../cubit/sessions_cubit.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/locale_controller.dart';
 import '../models/zcode_session.dart';
+import '../theme/display_preferences.dart';
 import '../theme/theme_controller.dart';
 import '../theme/zai_colors.dart';
 import '../utils/session_organization.dart';
@@ -29,10 +32,12 @@ class SessionsScreen extends StatefulWidget {
     super.key,
     required this.themeController,
     required this.localeController,
+    required this.displayPreferences,
   });
 
   final ThemeController themeController;
   final LocaleController localeController;
+  final DisplayPreferences displayPreferences;
 
   @override
   State<SessionsScreen> createState() => _SessionsScreenState();
@@ -64,6 +69,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
               onAbout: () => _showAbout(context),
               themeController: widget.themeController,
               localeController: widget.localeController,
+              displayPreferences: widget.displayPreferences,
             ),
             Expanded(
               child: BlocBuilder<SessionsCubit, SessionsState>(
@@ -593,11 +599,13 @@ class _SessionsHeader extends StatelessWidget {
     required this.onAbout,
     required this.themeController,
     required this.localeController,
+    required this.displayPreferences,
   });
 
   final VoidCallback onAbout;
   final ThemeController themeController;
   final LocaleController localeController;
+  final DisplayPreferences displayPreferences;
 
   @override
   Widget build(BuildContext context) {
@@ -648,6 +656,8 @@ class _SessionsHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 _LocaleMenuButton(localeController: localeController),
+                const SizedBox(width: 4),
+                _DisplayMenuButton(displayPreferences: displayPreferences),
                 const SizedBox(width: 4),
                 _ThemeMenuButton(themeController: themeController),
                 const SizedBox(width: 4),
@@ -1169,6 +1179,82 @@ class _OnboardingCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DisplayMenuButton extends StatelessWidget {
+  const _DisplayMenuButton({required this.displayPreferences});
+
+  final DisplayPreferences displayPreferences;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = ZaiColors.of(context);
+    return ListenableBuilder(
+      listenable: displayPreferences,
+      builder: (context, _) => PopupMenuButton<String>(
+        tooltip: l10n.chatFontSize,
+        padding: EdgeInsets.zero,
+        iconSize: 18,
+        constraints: const BoxConstraints(minWidth: 200),
+        position: PopupMenuPosition.under,
+        color: colors.menu,
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            enabled: false,
+            height: 32,
+            child: Text(
+              '${l10n.chatFontSize}: ${(displayPreferences.chatFontScale * 100).round()}%',
+              style: TextStyle(fontSize: 12, color: colors.foregroundSubtle),
+            ),
+          ),
+          for (final scale in [
+            DisplayPreferences.minFontScale,
+            1.0,
+            1.15,
+            DisplayPreferences.maxFontScale,
+          ])
+            PopupMenuItem(
+              value: scale.toString(),
+              height: 36,
+              child: Row(
+                children: [
+                  if (displayPreferences.chatFontScale == scale)
+                    Icon(Icons.check_rounded, size: 14, color: colors.primary)
+                  else
+                    const SizedBox(width: 14),
+                  const SizedBox(width: 8),
+                  Text('${(scale * 100).round()}%'),
+                ],
+              ),
+            ),
+          const PopupMenuDivider(height: 8),
+          CheckedPopupMenuItem(
+            value: 'dynamic',
+            checked: displayPreferences.dynamicColors,
+            height: 36,
+            child: Text(l10n.dynamicColors),
+          ),
+        ],
+        onSelected: (value) {
+          if (value == 'dynamic') {
+            unawaited(displayPreferences
+                .setDynamicColors(!displayPreferences.dynamicColors));
+          } else {
+            final scale = double.tryParse(value);
+            if (scale != null) {
+              unawaited(displayPreferences.setChatFontScale(scale));
+            }
+          }
+        },
+        child: SizedBox.square(
+          dimension: 24,
+          child: Icon(Icons.text_fields_rounded,
+              size: 16, color: colors.foreground),
+        ),
       ),
     );
   }
