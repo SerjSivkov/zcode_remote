@@ -49,7 +49,7 @@ class GitChangeInfo {
     final rel = workspaceRelativePath.replaceAll(RegExp(r'/+$'), '');
     final slash = rel.lastIndexOf('/');
     if (slash < 0) return '';
-    return '${rel.substring(0, slash + 1)}';
+    return rel.substring(0, slash + 1);
   }
 }
 
@@ -604,7 +604,7 @@ class GitService {
   static List<GitChangeInfo> parseChanges(Object? raw) {
     if (raw is List) {
       return [
-        for (final item in raw) if (_parseChangeItem(item) case final c?) c,
+        for (final item in raw) ?_parseChangeItem(item),
       ];
     }
     final map = _unwrapMap(raw);

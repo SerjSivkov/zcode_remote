@@ -11,14 +11,11 @@ import 'rpc_dictionary.dart';
 /// session so git/model/task channels behave like the browser composer.
 class WorkspaceComposerSession {
   WorkspaceComposerSession({
-    required RelayClient relay,
-    required String workspacePath,
+    required this._relay,
+    required this.workspacePath,
     String? workspaceIdentity,
-    Duration initializeTimeout = const Duration(seconds: 25),
-  })  : _relay = relay,
-        workspacePath = workspacePath,
-        workspaceIdentity = workspaceIdentity?.trim(),
-        _initializeTimeout = initializeTimeout;
+    this._initializeTimeout = const Duration(seconds: 25),
+  }) : workspaceIdentity = workspaceIdentity?.trim();
 
   final RelayClient _relay;
   final String workspacePath;

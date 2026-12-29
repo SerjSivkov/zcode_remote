@@ -9,7 +9,6 @@ import '../data/secure_session_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../data/snapshot_cache.dart';
 import '../models/zcode_session.dart';
-import '../models/zcode_session.dart';
 import 'models/remote_task.dart';
 import 'relay_client.dart';
 import 'task_notifications.dart';
@@ -76,10 +75,9 @@ const Object _sentinel = Object();
 class LiveMonitorCubit extends Cubit<LiveMonitorState> {
   LiveMonitorCubit(
     this._session, {
-    SnapshotCache? cache,
+    this._cache,
     required this._repository,
-  })  : _cache = cache,
-        super(const LiveMonitorState());
+  })  : super(const LiveMonitorState());
 
   ZcodeSession _session;
 
@@ -88,7 +86,6 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
   final SnapshotCache? _cache;
   RelayClient? _client;
   TaskNotificationTracker _notifications = TaskNotificationTracker();
-  TaskPushNotifications? _pushNotifications;
   final _companion = NativeCompanionBridge();
   Timer? _idleTimer;
   final _subs = <StreamSubscription<dynamic>>[];
@@ -103,7 +100,6 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
   /// them to status transitions from [TaskNotificationTracker].
   Future<void> enablePushNotifications(AppLocalizations l10n) async {
     final push = TaskPushNotifications(l10n);
-    _pushNotifications = push;
     _notifications.attach(_client!.snapshotStream);
     await push.initialize();
     _notifications.dispose();

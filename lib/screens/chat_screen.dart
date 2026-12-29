@@ -396,14 +396,16 @@ class _ChatViewState extends State<_ChatView> {
       return;
     }
     final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     if (bytes.length > attachmentMaxBytes) {
-      _showBranchError(AppLocalizations.of(context).chatAttachmentTooLarge);
+      _showBranchError(l10n.chatAttachmentTooLarge);
       return;
     }
     final cubit = context.read<ChatCubit>();
     final bridge = cubit.bridgeForAttachments;
     if (bridge == null) {
-      _showBranchError(AppLocalizations.of(context).chatBridgeNotReady);
+      _showBranchError(l10n.chatBridgeNotReady);
       return;
     }
     try {
@@ -590,13 +592,6 @@ class _ChatViewState extends State<_ChatView> {
         ),
       ),
     );
-  }
-
-  Future<void> _loadBookmarks() async {
-    final prefs = await SharedPreferences.getInstance();
-    final ids = BookmarkStore(prefs).load(widget.task.taskId);
-    if (!mounted) return;
-    setState(() => _bookmarks.addAll(ids));
   }
 
   Future<void> _loadTaskPaths() async {
@@ -961,15 +956,15 @@ class _ChatViewState extends State<_ChatView> {
                                   onToggleBookmark: _toggleBookmark,
                                   searchQuery: _chatQuery,
                                   onEditUserMessage: (text) async {
+                                    final messenger = ScaffoldMessenger.of(context);
+                                    final l10n = AppLocalizations.of(context);
                                     final ok = await context
                                         .read<ChatCubit>()
                                         .editLastUserQuery(text);
                                     if (!ok && mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
+                                      messenger.showSnackBar(
                                         SnackBar(
-                                          content: Text(AppLocalizations.of(
-                                                  context)
-                                              .chatEditRequestFailed),
+                                          content: Text(l10n.chatEditRequestFailed),
                                         ),
                                       );
                                     }

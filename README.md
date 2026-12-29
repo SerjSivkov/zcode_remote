@@ -155,6 +155,10 @@ flutter analyze
 flutter test
 ```
 
+CI (`.github/workflows/ci.yml`) на каждый push в `master` и pull request запускает
+`flutter analyze` и `flutter test`. При pushes тега `v*` дополнительно собираются
+релизные APK (universal + split-per-abi) и публикуются как артефакты workflow.
+
 ## Релиз
 
 Релизные артефакты собираются скриптом [`scripts/flutter_build_release.sh`](scripts/flutter_build_release.sh).

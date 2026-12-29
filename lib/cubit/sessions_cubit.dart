@@ -10,9 +10,8 @@ part 'sessions_state.dart';
 /// Manages the saved-sessions list: add/refresh from a pasted link, relabel,
 /// mark opened, and delete. Persists every mutation via [SessionRepository].
 class SessionsCubit extends Cubit<SessionsState> {
-  SessionsCubit(this._repository, {Future<void> Function()? onReady})
-      : _onReady = onReady,
-        super(const SessionsState());
+  SessionsCubit(this._repository, {this._onReady})
+      : super(const SessionsState());
 
   final SecureSessionRepository _repository;
   final Future<void> Function()? _onReady;

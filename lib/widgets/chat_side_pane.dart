@@ -1072,9 +1072,7 @@ class _BrowserPane extends StatelessWidget {
     final colors = ZaiColors.of(context);
     final l10n = AppLocalizations.of(context);
     final uri = Uri.tryParse(sessionUrl);
-    final workspaceUrl = uri == null
-        ? null
-        : uri.replace(queryParameters: {
+    final workspaceUrl = uri?.replace(queryParameters: {
             ...uri.queryParameters,
             'workspace': workspaceLabel,
           });

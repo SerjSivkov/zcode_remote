@@ -35,22 +35,22 @@ class GitGraphCommit {
     final map = asStringKeyedMap(raw) ?? const <String, dynamic>{};
     final hash = map['hash']?.toString();
     if (hash == null || hash.isEmpty) return null;
-    final refs = (map?['refs'] as List<dynamic>? ?? const [])
+    final refs = (map['refs'] as List<dynamic>? ?? const [])
         .map((r) => asStringKeyedMap(r)?['name']?.toString() ?? r.toString())
         .where((s) => s.isNotEmpty)
         .toList(growable: false);
     return GitGraphCommit(
       hash: hash,
-      subject: map?['subject']?.toString() ?? '',
-      author: map?['author']?.toString(),
-      authoredAtMs: map?['authoredAtMs'] is num
-          ? (map?['authoredAtMs'] as num).toInt()
+      subject: map['subject']?.toString() ?? '',
+      author: map['author']?.toString(),
+      authoredAtMs: map['authoredAtMs'] is num
+          ? (map['authoredAtMs'] as num).toInt()
           : null,
       refs: refs,
-      parents: (map?['parents'] as List<dynamic>? ?? const [])
+      parents: (map['parents'] as List<dynamic>? ?? const [])
           .map((p) => p.toString())
           .toList(growable: false),
-      files: (map?['files'] as List<dynamic>? ?? const [])
+      files: (map['files'] as List<dynamic>? ?? const [])
           .map((f) => asStringKeyedMap(f)?['path']?.toString() ?? f.toString())
           .toList(growable: false),
     );
@@ -65,13 +65,13 @@ class GitGraphResult {
 
   static GitGraphResult fromJson(Object? raw) {
     final map = asStringKeyedMap(raw) ?? const {};
-    final commits = (map?['commits'] as List<dynamic>? ?? const [])
+    final commits = (map['commits'] as List<dynamic>? ?? const [])
         .map(GitGraphCommit.fromJson)
         .whereType<GitGraphCommit>()
         .toList(growable: false);
     return GitGraphResult(
       commits: commits,
-      hasMore: map?['hasMore'] == true,
+      hasMore: map['hasMore'] == true,
     );
   }
 }

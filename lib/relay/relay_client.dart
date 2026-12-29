@@ -5,8 +5,6 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:crypto/crypto.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
-import 'relay_health_check.dart';
-
 import 'models/remote_task.dart';
 import 'relay_backoff.dart';
 import 'relay_requests.dart';

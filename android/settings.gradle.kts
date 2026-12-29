@@ -24,3 +24,16 @@ plugins {
 }
 
 include(":app")
+
+// file_picker 11.x skips the Kotlin plugin on AGP 9+, so its Kotlin sources
+// are not compiled unless we apply the plugin to its Android module explicitly.
+gradle.beforeProject {
+    if (path == ":file_picker") {
+        plugins.apply("org.jetbrains.kotlin.android")
+        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>()
+            .configureEach {
+                compilerOptions.jvmTarget
+                    .set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+            }
+    }
+}

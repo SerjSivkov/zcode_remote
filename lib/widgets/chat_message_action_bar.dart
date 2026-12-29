@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/zai_colors.dart';
-import '../theme/web_ui_preferences.dart';
 import 'lucide_icon.dart';
 
 /// Action row under an assistant reply (copy, like, dislike, fork, timestamp).

@@ -3,7 +3,6 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../l10n/app_localizations.dart';
 import '../relay/task_notifications.dart';
-import '../theme/web_ui_preferences.dart';
 
 /// Local push notifications for task status transitions (web
 /// `task-notification` / `notification.permissionRequired`).

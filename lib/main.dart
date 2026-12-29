@@ -8,7 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cubit/sessions_cubit.dart';
 import 'data/secure_session_repository.dart';
-import 'data/session_repository.dart';
 import 'data/snapshot_cache.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/locale_controller.dart';
@@ -22,7 +21,6 @@ import 'utils/biometric_lock.dart';
 import 'utils/diagnostics_collector.dart';
 import 'utils/in_app_update_service.dart';
 import 'utils/incoming_links.dart';
-import 'l10n/app_localizations.dart';
 import 'utils/update_checker.dart';
 import 'widgets/update_dialog.dart';
 

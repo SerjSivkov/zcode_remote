@@ -257,13 +257,16 @@ class _SessionsScreenState extends State<SessionsScreen> {
   }
 
   Future<void> _importSessions(BuildContext context) async {
+    final cubit = context.read<SessionsCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final raw = await Clipboard.getData(Clipboard.kTextPlain);
     final text = raw?.text?.trim();
     if (text == null || text.isEmpty) return;
-    await context.read<SessionsCubit>().importSessions(text);
+    await cubit.importSessions(text);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).sessionAdded)),
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.sessionAdded)),
     );
   }
 
@@ -433,15 +436,17 @@ class _SessionsScreenState extends State<SessionsScreen> {
     if (confirmed == true) await cubit.delete(session.sid);
   }
 
-  Future<void> _showFeedback(BuildContext context) async {
+  Future<void> _showFeedback(BuildContext screenContext) async {
+    final diagnostics = screenContext.read<DiagnosticsCollector>();
+    final l10n = AppLocalizations.of(screenContext);
+    final dialogContext = screenContext;
     final packageInfo = await PackageInfo.fromPlatform();
     final version = '${packageInfo.version}+${packageInfo.buildNumber}';
-    final diagnostics = context.read<DiagnosticsCollector>();
-    final l10n = AppLocalizations.of(context);
     final controller = TextEditingController();
     var includeLogs = true;
     final sent = await showDialog<bool>(
-      context: context,
+      // ignore: use_build_context_synchronously
+      context: dialogContext,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
           title: Text(l10n.feedbackTitle),
@@ -477,7 +482,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
         ),
       ),
     );
-    if (sent != true || !context.mounted) return;
+    if (sent != true || !dialogContext.mounted) return;
     final body = StringBuffer()
       ..writeln(controller.text.trim())
       ..writeln()
@@ -501,8 +506,8 @@ class _SessionsScreenState extends State<SessionsScreen> {
       },
     );
     if (!await launchUrl(uri)) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+      if (dialogContext.mounted) {
+        ScaffoldMessenger.of(dialogContext).showSnackBar(
           SnackBar(content: Text(l10n.feedbackNoMail)),
         );
       }
@@ -1174,65 +1179,6 @@ class _AboutLink extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onAdd});
-
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = ZaiColors.of(context);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-      children: [
-        const _InfoBanner(),
-        const SizedBox(height: 48),
-        Icon(
-          Icons.cast_rounded,
-          size: 40,
-          color: colors.foregroundSubtle,
-        ),
-        const SizedBox(height: 12),
-        Text(
-          l10n.noSavedSessions,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: colors.foreground,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          l10n.emptyStateHint,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 13,
-            color: colors.foregroundSubtle,
-            height: 1.45,
-          ),
-        ),
-        const SizedBox(height: 20),
-        Center(
-          child: OutlinedButton.icon(
-            onPressed: onAdd,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: colors.foreground,
-              side: BorderSide(color: colors.border),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            icon: const Icon(Icons.add, size: 16),
-            label: Text(l10n.addSession),
-          ),
-        ),
-      ],
     );
   }
 }

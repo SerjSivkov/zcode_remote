@@ -10,8 +10,7 @@ import 'workspace_composer_session.dart';
 /// Creates a new desktop task/session over the RPC bridge and optionally
 /// sends the first prompt (mirrors web remote `createTask` + `sendPrompt`).
 class TaskFactory {
-  TaskFactory(this._relay, {WorkspaceComposerSession? session})
-      : _session = session;
+  TaskFactory(this._relay, {this._session});
 
   final RelayClient _relay;
   final WorkspaceComposerSession? _session;
@@ -35,7 +34,7 @@ class TaskFactory {
     final session = _session;
     if (session != null) {
       await session.ensureReady();
-      return _createWithCall(
+      return await _createWithCall(
         call: session.call,
         workspacePath: workspacePath,
         workspaceLabel: workspaceLabel,
@@ -52,7 +51,7 @@ class TaskFactory {
     final bridge = _relay.openBridge(workspacePath);
     try {
       await bridge.channelReady.timeout(initializeTimeout);
-      return _createWithCall(
+      return await _createWithCall(
         call: bridge.call,
         workspacePath: workspacePath,
         workspaceLabel: workspaceLabel,

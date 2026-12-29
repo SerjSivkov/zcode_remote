@@ -132,8 +132,7 @@ class ComposerSettingsSnapshot {
 
 /// Loads model providers + workspace preferred mode/thought over RPC.
 class ModelProviderCatalog {
-  ModelProviderCatalog(this._relay, {WorkspaceComposerSession? session})
-      : _session = session;
+  ModelProviderCatalog(this._relay, {this._session});
 
   final RelayClient _relay;
   final WorkspaceComposerSession? _session;
@@ -147,7 +146,7 @@ class ModelProviderCatalog {
     final session = _session;
     if (session != null) {
       await session.ensureReady();
-      return _loadWithCall(
+      return await _loadWithCall(
         call: session.call,
         workspacePath: workspacePath,
         provider: provider,
@@ -157,7 +156,7 @@ class ModelProviderCatalog {
     final bridge = _relay.openBridge(workspacePath);
     try {
       await _waitInitialized(bridge, initializeTimeout);
-      return _loadWithCall(
+      return await _loadWithCall(
         call: bridge.call,
         workspacePath: workspacePath,
         provider: provider,

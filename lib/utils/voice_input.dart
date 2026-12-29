@@ -30,9 +30,11 @@ class VoiceInputController {
         onResult: (result) {
           if (result.finalResult) onResult(result.recognizedWords.trim());
         },
-        listenFor: const Duration(seconds: 30),
-        pauseFor: const Duration(seconds: 3),
-        partialResults: false,
+        listenOptions: SpeechListenOptions(
+          listenFor: const Duration(seconds: 30),
+          pauseFor: const Duration(seconds: 3),
+          partialResults: false,
+        ),
       );
     } catch (_) {
       return false;
