@@ -16,19 +16,21 @@ class ToolDiffView extends StatelessWidget {
       height: 1.35,
     );
 
+    final height = (diff.lines.length * 20.0).clamp(0.0, 360.0).toDouble();
     return Container(
       width: double.infinity,
+      height: height,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final line in diff.lines)
-            _DiffLineRow(line: line, style: mono),
-        ],
+      child: ListView.builder(
+        physics: const ClampingScrollPhysics(),
+        itemCount: diff.lines.length,
+        itemExtent: 20,
+        itemBuilder: (context, index) =>
+            _DiffLineRow(line: diff.lines[index], style: mono),
       ),
     );
   }
