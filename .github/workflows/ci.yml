@@ -64,7 +64,7 @@ jobs:
           yes | "${SDKMANAGER}" --sdk_root="${ANDROID_HOME}" --licenses >/dev/null
           set -o pipefail
           "${SDKMANAGER}" --sdk_root="${ANDROID_HOME}" \
-            "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+            "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "ndk;28.2.13676358"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -72,7 +72,12 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Build release APKs
-        run: flutter build apk --release --split-per-abi
+        run: |
+          set -o pipefail
+          flutter build apk --release --split-per-abi 2>&1 | tee build-apk.log || {
+            tail -n 120 build-apk.log
+            exit 1
+          }
       - name: Collect release APKs
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
