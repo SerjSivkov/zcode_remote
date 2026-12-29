@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -75,7 +76,12 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<ThemeController>.value(value: widget.themeController),
+        ChangeNotifierProvider<LocaleController>.value(value: widget.localeController),
+      ],
+      child: BlocProvider(
       create: (_) => SessionsCubit(widget.repository)..loadSessions(),
       child: RepositoryProvider<SnapshotCache>(
         create: (_) => SnapshotCache(widget.prefs),
@@ -109,6 +115,7 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
           );
         },
         ),
+      ),
       ),
     );
   }

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
+import '../l10n/locale_controller.dart';
 import '../relay/attachment_upload.dart';
 import '../relay/chat_cubit.dart';
 import '../relay/conversation_commands.dart';
@@ -16,6 +17,7 @@ import '../relay/models/chat_message.dart';
 import '../relay/models/remote_task.dart';
 import '../relay/relay_client.dart';
 import '../relay/task_service.dart';
+import '../theme/theme_controller.dart';
 import '../theme/zai_colors.dart';
 import '../utils/markdown.dart';
 import '../utils/message_timestamp.dart';
@@ -310,7 +312,6 @@ class _ChatViewState extends State<_ChatView> {
   }
 
   Future<void> _editQueuedItem(QueuedMessage item) async {
-    final l10n = AppLocalizations.of(context);
     final edited = await showDialog<String>(
       context: context,
       builder: (_) => _EditRequestDialog(initialText: item.text),
@@ -825,6 +826,8 @@ class _ChatViewState extends State<_ChatView> {
                 _ChatTopBar(
                   title: l10n.taskChatTitle,
                   onBack: () => Navigator.of(context).maybePop(),
+                  themeController: context.read<ThemeController>(),
+                  localeController: context.read<LocaleController>(),
                 ),
                 BlocBuilder<ChatCubit, ChatState>(
                   builder: (context, chatState) {
@@ -1161,10 +1164,17 @@ String _basename(String path) {
 }
 
 class _ChatTopBar extends StatelessWidget {
-  const _ChatTopBar({required this.title, required this.onBack});
+  const _ChatTopBar({
+    required this.title,
+    required this.onBack,
+    required this.themeController,
+    required this.localeController,
+  });
 
   final String title;
   final VoidCallback onBack;
+  final ThemeController themeController;
+  final LocaleController localeController;
 
   @override
   Widget build(BuildContext context) {
@@ -1200,6 +1210,88 @@ class _ChatTopBar extends StatelessWidget {
                 fontWeight: FontWeight.w500,
                 color: colors.foreground,
               ),
+            ),
+          ),
+          ListenableBuilder(
+            listenable: localeController,
+            builder: (context, _) => PopupMenuButton<LocalePreference>(
+              tooltip: AppLocalizations.of(context).chooseLanguageTooltip,
+              padding: EdgeInsets.zero,
+              iconSize: 18,
+              constraints: const BoxConstraints(minWidth: 180),
+              position: PopupMenuPosition.under,
+              color: colors.menu,
+              onSelected: localeController.setPreference,
+              itemBuilder: (context) {
+                final l10n = AppLocalizations.of(context);
+                final pref = localeController.preference;
+                return [
+                  for (final entry in [
+                    (LocalePreference.system, l10n.languageSystemDefault),
+                    (LocalePreference.en, l10n.languageEnglish),
+                    (LocalePreference.ru, l10n.languageRussian),
+                    (LocalePreference.zh, l10n.languageChinese),
+                  ])
+                    PopupMenuItem(
+                      value: entry.$1,
+                      height: 36,
+                      child: Row(
+                        children: [
+                          if (pref == entry.$1)
+                            Icon(Icons.check_rounded,
+                                size: 14, color: colors.primary)
+                          else
+                            const SizedBox(width: 14),
+                          const SizedBox(width: 8),
+                          Text(entry.$2),
+                        ],
+                      ),
+                    ),
+                ];
+              },
+              child: Icon(Icons.language_rounded,
+                  size: 16, color: colors.foreground),
+            ),
+          ),
+          const SizedBox(width: 4),
+          ListenableBuilder(
+            listenable: themeController,
+            builder: (context, _) => PopupMenuButton<ThemePreference>(
+              tooltip: AppLocalizations.of(context).chooseThemeTooltip,
+              padding: EdgeInsets.zero,
+              iconSize: 18,
+              constraints: const BoxConstraints(minWidth: 180),
+              position: PopupMenuPosition.under,
+              color: colors.menu,
+              onSelected: themeController.setPreference,
+              itemBuilder: (context) {
+                final l10n = AppLocalizations.of(context);
+                final pref = themeController.preference;
+                return [
+                  for (final entry in [
+                    (ThemePreference.system, l10n.themeSystemDefault),
+                    (ThemePreference.dark, l10n.themeDark),
+                    (ThemePreference.light, l10n.themeLight),
+                  ])
+                    PopupMenuItem(
+                      value: entry.$1,
+                      height: 36,
+                      child: Row(
+                        children: [
+                          if (pref == entry.$1)
+                            Icon(Icons.check_rounded,
+                                size: 14, color: colors.primary)
+                          else
+                            const SizedBox(width: 14),
+                          const SizedBox(width: 8),
+                          Text(entry.$2),
+                        ],
+                      ),
+                    ),
+                ];
+              },
+              child: Icon(Icons.brightness_6_outlined,
+                  size: 16, color: colors.foreground),
             ),
           ),
         ],
