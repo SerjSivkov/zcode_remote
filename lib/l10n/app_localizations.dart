@@ -2013,6 +2013,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Steps ({done}/{total})'**
   String chatTodoSteps(Object done, Object total);
+
+  /// No description provided for @exportDiagnosticLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Export diagnostic log'**
+  String get exportDiagnosticLog;
+
+  /// No description provided for @diagnosticLogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No diagnostic events yet'**
+  String get diagnosticLogEmpty;
 }
 
 class _AppLocalizationsDelegate

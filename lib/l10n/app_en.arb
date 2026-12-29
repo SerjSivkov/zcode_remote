@@ -484,5 +484,7 @@
   "chatQueueDelete": "Remove",
   "chatQueueEdit": "Edit",
   "chatQueueEmpty": "Queue is empty",
-  "chatTodoSteps": "Steps ({done}/{total})"
+  "chatTodoSteps": "Steps ({done}/{total})",
+  "exportDiagnosticLog": "Export diagnostic log",
+  "diagnosticLogEmpty": "No diagnostic events yet"
 }

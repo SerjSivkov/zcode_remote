@@ -318,5 +318,7 @@
   "chatQueueDelete": "Удалить",
   "chatQueueEdit": "Изменить",
   "chatQueueEmpty": "Очередь пуста",
-  "chatTodoSteps": "Шаги ({done}/{total})"
+  "chatTodoSteps": "Шаги ({done}/{total})",
+  "exportDiagnosticLog": "Экспорт лога диагностики",
+  "diagnosticLogEmpty": "Событий диагностики пока нет"
 }

@@ -318,5 +318,7 @@
   "chatQueueDelete": "移除",
   "chatQueueEdit": "编辑",
   "chatQueueEmpty": "队列为空",
-  "chatTodoSteps": "步骤 ({done}/{total})"
+  "chatTodoSteps": "步骤 ({done}/{total})",
+  "exportDiagnosticLog": "导出诊断日志",
+  "diagnosticLogEmpty": "暂无诊断事件"
 }

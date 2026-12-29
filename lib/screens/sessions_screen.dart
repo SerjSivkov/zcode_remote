@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
+
+import '../utils/relay_diagnostic_log.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../cubit/sessions_cubit.dart';
@@ -286,6 +288,27 @@ class SessionsScreen extends StatelessWidget {
                   icon: Icons.system_update_alt_rounded,
                   label: l10n.checkForUpdates,
                   onTap: () => _checkUpdate(context),
+                ),
+                const SizedBox(height: 8),
+                _AboutLink(
+                  icon: Icons.bug_report_outlined,
+                  label: l10n.exportDiagnosticLog,
+                  onTap: () async {
+                    final file = await relayDiagnosticLog.exportFile();
+                    if (!context.mounted) return;
+                    if (file == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l10n.diagnosticLogEmpty)),
+                      );
+                      return;
+                    }
+                    await SharePlus.instance.share(
+                      ShareParams(
+                        files: [XFile(file.path)],
+                        subject: l10n.exportDiagnosticLog,
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 8),
                 _ExpandableSection(

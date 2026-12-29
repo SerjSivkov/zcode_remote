@@ -1088,4 +1088,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String chatTodoSteps(Object done, Object total) {
     return '步骤 ($done/$total)';
   }
+
+  @override
+  String get exportDiagnosticLog => '导出诊断日志';
+
+  @override
+  String get diagnosticLogEmpty => '暂无诊断事件';
 }

@@ -52,6 +52,9 @@ dependencies:
   url_launcher: ^6.3.2
   share_plus: ^12.0.0
 
+  # Diagnostic log export directory
+  path_provider: ^2.1.5
+
   # Detect network changes (Wi-Fi <-> LTE) for relay reconnect
   connectivity_plus: ^6.1.5
 

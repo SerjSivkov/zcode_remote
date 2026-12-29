@@ -1132,4 +1132,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String chatTodoSteps(Object done, Object total) {
     return 'Шаги ($done/$total)';
   }
+
+  @override
+  String get exportDiagnosticLog => 'Экспорт лога диагностики';
+
+  @override
+  String get diagnosticLogEmpty => 'Событий диагностики пока нет';
 }

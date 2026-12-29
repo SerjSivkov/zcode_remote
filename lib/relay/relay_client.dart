@@ -13,6 +13,7 @@ import 'relay_requests.dart';
 import 'ipc_codec.dart';
 import 'mobile_device_info.dart';
 import 'mobile_diagnostics.dart';
+import '../utils/relay_diagnostic_log.dart';
 import 'mobile_task_view.dart';
 import 'rpc_bridge.dart';
 import 'rpc_frame_transport.dart';
@@ -285,6 +286,10 @@ class RelayClient {
     if (_disposed || _state == next) return;
     final previous = _state;
     _state = next;
+    relayDiagnosticLog.log('state', {
+      'from': _stateName(previous),
+      'to': _stateName(next),
+    });
     _stateController.add(next);
     _diagnostics.emit(
       event: 'state-transition',
@@ -620,6 +625,7 @@ class RelayClient {
     }
 
     // Correlate request/response pairs (bootstrap, bridge open, reconnect...).
+    relayDiagnosticLog.log('data', {'zcode_type': ztype ?? 'unknown'});
     if (_requests.acceptPayload(payload)) return;
     if (ztype == 'bootstrap-response') {
       final result = asStringKeyedMap(payload['result']) ?? payload;
