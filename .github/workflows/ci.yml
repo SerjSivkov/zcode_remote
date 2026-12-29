@@ -79,9 +79,13 @@ jobs:
         run: |
           set -o pipefail
           flutter build apk --release --split-per-abi 2>&1 | tee build-apk.log || {
-            while IFS= read -r line; do
-              echo "::error::$line"
-            done < <(tail -n 120 build-apk.log)
+            {
+              echo '### Gradle failure'
+              echo '```'
+              tail -n 120 build-apk.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::$(grep -E 'Caused by|What went wrong|Failed to apply|Could not|Execution failed|Error|error:' build-apk.log | head -n 5 | tr '\n' ' | ')"
             exit 1
           }
       - name: Collect release APKs
