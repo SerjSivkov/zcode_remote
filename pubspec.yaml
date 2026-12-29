@@ -52,6 +52,9 @@ dependencies:
   url_launcher: ^6.3.2
   share_plus: ^12.0.0
 
+  # Store access token hashes in Keychain / Keystore
+  flutter_secure_storage: ^9.2.4
+
   # Local push notifications for task status changes
   flutter_local_notifications: ^19.5.0
 

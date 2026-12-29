@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
-import '../data/session_repository.dart';
+import '../data/secure_session_repository.dart';
 import '../data/snapshot_cache.dart';
 import '../main.dart' show routeObserver;
 import '../models/zcode_session.dart';
@@ -34,7 +34,7 @@ class LiveMonitorScreen extends StatelessWidget {
         final cubit = LiveMonitorCubit(
           session,
           cache: context.read<SnapshotCache>(),
-          repository: context.read<SessionRepository>(),
+          repository: context.read<SecureSessionRepository>(),
         )..start();
         unawaited(cubit.enablePushNotifications(AppLocalizations.of(context)));
         // Web v4.2.1 checks `bootstrap-response.desktopAppVersion` and

@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cubit/sessions_cubit.dart';
+import 'data/secure_session_repository.dart';
 import 'data/session_repository.dart';
 import 'data/snapshot_cache.dart';
 import 'l10n/app_localizations.dart';
@@ -18,7 +19,8 @@ import 'widgets/update_dialog.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
-  final repository = SessionRepository(prefs);
+  final repository = SecureSessionRepository(prefs);
+  await repository.migrate();
   final themeController = ThemeController.create(prefs);
   final localeController = LocaleController.create(prefs);
   runApp(
@@ -44,7 +46,7 @@ class ZcodeRemoteApp extends StatefulWidget {
     required this.localeController,
   });
 
-  final SessionRepository repository;
+  final SecureSessionRepository repository;
   final SharedPreferences prefs;
   final ThemeController themeController;
   final LocaleController localeController;
@@ -83,7 +85,7 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
       ],
       child: BlocProvider(
       create: (_) => SessionsCubit(widget.repository)..loadSessions(),
-      child: RepositoryProvider<SessionRepository>(
+      child: RepositoryProvider<SecureSessionRepository>(
         create: (_) => widget.repository,
         child: RepositoryProvider<SnapshotCache>(
         create: (_) => SnapshotCache(widget.prefs),

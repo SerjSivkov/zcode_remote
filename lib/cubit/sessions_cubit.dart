@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../data/session_repository.dart';
+import '../data/secure_session_repository.dart';
 import '../models/zcode_session.dart';
 
 part 'sessions_state.dart';
@@ -9,12 +9,16 @@ part 'sessions_state.dart';
 /// Manages the saved-sessions list: add/refresh from a pasted link, relabel,
 /// mark opened, and delete. Persists every mutation via [SessionRepository].
 class SessionsCubit extends Cubit<SessionsState> {
-  SessionsCubit(this._repository) : super(const SessionsState());
+  SessionsCubit(this._repository, {Future<void> Function()? onReady})
+      : _onReady = onReady,
+        super(const SessionsState());
 
-  final SessionRepository _repository;
+  final SecureSessionRepository _repository;
+  final Future<void> Function()? _onReady;
 
-  void loadSessions() {
-    final sessions = _sorted(_repository.load());
+  Future<void> loadSessions() async {
+    await _onReady?.call();
+    final sessions = _sorted(await _repository.load());
     emit(state.copyWith(status: SessionsStatus.ready, sessions: sessions));
   }
 

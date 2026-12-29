@@ -4,7 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../cubit/sessions_cubit.dart';
-import '../data/session_repository.dart';
+import '../data/secure_session_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../data/snapshot_cache.dart';
 import '../models/zcode_session.dart';
@@ -81,7 +81,7 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
   ZcodeSession _session;
 
   ZcodeSession get session => _session;
-  final SessionRepository _repository;
+  final SecureSessionRepository _repository;
   final SnapshotCache? _cache;
   RelayClient? _client;
   TaskNotificationTracker _notifications = TaskNotificationTracker();
@@ -158,7 +158,7 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
     final refreshed = _session.refreshedFrom(
       ZcodeSession.tryParse(link) ?? _session,
     );
-    final sessions = _repository.load();
+    final sessions = await _repository.load();
     final parsed = ZcodeSession.tryParse(link);
     if (parsed == null) return AddOutcome.invalid;
     final index = sessions.indexWhere((s) => s.sid == parsed.sid);
