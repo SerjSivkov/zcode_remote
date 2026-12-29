@@ -150,10 +150,6 @@ viewport (бандл `/remote/v4/4.2.1/`, мобильная оболочка `b
 
 ### Приоритет 4 — живой чат и медиа
 
-- [ ] **Todos / Steps в ленте чата** (`messageStreamShowTodos`,
-      `AgentEventType` / `ProjectedType` из `rpc_dictionary.dart` объявлены,
-      но не рендерятся): веб показывает прогресс шагов и плана, у нас —
-      только text/reasoning/tool.
 - [ ] **Виртуализация длинных сообщений и tool-выводов** (веб
       `subscriberBufferMaxOps` / `rowsRangeMaxLimit`, у нас `_maxDiffLines=600`
       и полный `ListView.builder` по turn-ам).

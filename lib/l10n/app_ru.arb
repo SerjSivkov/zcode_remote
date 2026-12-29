@@ -317,5 +317,6 @@
   "chatQueueRunNow": "Выполнить сейчас",
   "chatQueueDelete": "Удалить",
   "chatQueueEdit": "Изменить",
-  "chatQueueEmpty": "Очередь пуста"
+  "chatQueueEmpty": "Очередь пуста",
+  "chatTodoSteps": "Шаги ({done}/{total})"
 }

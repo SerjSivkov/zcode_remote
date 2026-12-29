@@ -1127,4 +1127,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatQueueEmpty => 'Очередь пуста';
+
+  @override
+  String chatTodoSteps(Object done, Object total) {
+    return 'Шаги ($done/$total)';
+  }
 }

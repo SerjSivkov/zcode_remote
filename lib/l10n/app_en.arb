@@ -483,5 +483,6 @@
   "chatQueueRunNow": "Run now",
   "chatQueueDelete": "Remove",
   "chatQueueEdit": "Edit",
-  "chatQueueEmpty": "Queue is empty"
+  "chatQueueEmpty": "Queue is empty",
+  "chatTodoSteps": "Steps ({done}/{total})"
 }

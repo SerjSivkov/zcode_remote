@@ -1083,4 +1083,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatQueueEmpty => '队列为空';
+
+  @override
+  String chatTodoSteps(Object done, Object total) {
+    return '步骤 ($done/$total)';
+  }
 }

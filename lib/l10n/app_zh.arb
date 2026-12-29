@@ -317,5 +317,6 @@
   "chatQueueRunNow": "立即执行",
   "chatQueueDelete": "移除",
   "chatQueueEdit": "编辑",
-  "chatQueueEmpty": "队列为空"
+  "chatQueueEmpty": "队列为空",
+  "chatTodoSteps": "步骤 ({done}/{total})"
 }

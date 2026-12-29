@@ -1105,4 +1105,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatQueueEmpty => 'Queue is empty';
+
+  @override
+  String chatTodoSteps(Object done, Object total) {
+    return 'Steps ($done/$total)';
+  }
 }

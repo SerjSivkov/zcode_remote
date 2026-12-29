@@ -25,6 +25,7 @@ import '../widgets/chat_message_action_bar.dart';
 import '../widgets/chat_side_pane.dart';
 import '../widgets/chat_task_menu.dart';
 import '../widgets/message_queue_panel.dart';
+import '../widgets/todo_steps_card.dart';
 import '../widgets/pending_interaction_banner.dart';
 import '../widgets/activity_status_card.dart';
 import '../widgets/composer_context_bar.dart';
@@ -901,6 +902,7 @@ class _ChatViewState extends State<_ChatView> {
                                 ),
                               ),
                               if (state.status == ChatStatus.live) ...[
+                                TodoStepsCard(steps: state.todoSteps),
                                 ActivityStatusCard(
                                   goal: state.goal,
                                   workflowRuns: state.workflowRuns,

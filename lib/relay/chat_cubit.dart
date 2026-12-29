@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'ipc_codec.dart';
 import 'conversation_commands.dart';
 import '../widgets/activity_status_card.dart';
+import '../widgets/todo_steps_card.dart';
 import 'git_service.dart';
 import 'message_store.dart';
 import 'model_provider_catalog.dart';
@@ -33,6 +34,7 @@ class ChatState extends Equatable {
     this.workflowRuns = const [],
     this.backgroundWorks = const [],
     this.goalPaused = false,
+    this.todoSteps = const [],
     this.usage,
     this.error,
   });
@@ -47,6 +49,7 @@ class ChatState extends Equatable {
   final List<WorkflowRunInfo> workflowRuns;
   final List<BackgroundWorkInfo> backgroundWorks;
   final bool goalPaused;
+  final List<TodoStep> todoSteps;
   final TaskUsage? usage;
   final String? error;
 
@@ -61,6 +64,7 @@ class ChatState extends Equatable {
     List<WorkflowRunInfo>? workflowRuns,
     List<BackgroundWorkInfo>? backgroundWorks,
     bool? goalPaused,
+    List<TodoStep>? todoSteps,
     TaskUsage? usage,
     Object? error = _sentinel,
   }) {
@@ -76,6 +80,7 @@ class ChatState extends Equatable {
       workflowRuns: workflowRuns ?? this.workflowRuns,
       backgroundWorks: backgroundWorks ?? this.backgroundWorks,
       goalPaused: goalPaused ?? this.goalPaused,
+      todoSteps: todoSteps ?? this.todoSteps,
       usage: usage ?? this.usage,
       error: error == _sentinel ? this.error : error as String?,
     );
@@ -93,6 +98,7 @@ class ChatState extends Equatable {
         workflowRuns,
         backgroundWorks,
         goalPaused,
+        todoSteps,
         usage,
         error,
       ];
@@ -312,6 +318,7 @@ class ChatCubit extends Cubit<ChatState> {
       workflowRuns: runs,
       backgroundWorks: works,
       goalPaused: paused,
+      todoSteps: TodoStep.fromJson(snapshot['todos'] ?? snapshot['todoSteps']),
       usage: TaskUsage.fromSnapshot(snapshot),
     ));
   }

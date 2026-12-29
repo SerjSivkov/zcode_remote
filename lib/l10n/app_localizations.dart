@@ -2007,6 +2007,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Queue is empty'**
   String get chatQueueEmpty;
+
+  /// No description provided for @chatTodoSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps ({done}/{total})'**
+  String chatTodoSteps(Object done, Object total);
 }
 
 class _AppLocalizationsDelegate
