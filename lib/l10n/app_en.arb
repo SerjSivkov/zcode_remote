@@ -472,5 +472,6 @@
   "greetingEvening": "Good evening",
   "greetingLateNight": "It's late, take it easy",
   "chatWorkingFor": "Working for {duration}",
-  "relayNoNetwork": "No network connection to the relay"
+  "relayNoNetwork": "No network connection to the relay",
+  "workspaceSwitching": "Switching workspace…"
 }

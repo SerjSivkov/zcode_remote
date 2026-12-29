@@ -1941,6 +1941,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No network connection to the relay'**
   String get relayNoNetwork;
+
+  /// No description provided for @workspaceSwitching.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching workspace…'**
+  String get workspaceSwitching;
 }
 
 class _AppLocalizationsDelegate

@@ -14,6 +14,7 @@ import '../theme/zai_colors.dart';
 import '../utils/message_timestamp.dart';
 import '../widgets/chat_composer.dart';
 import '../widgets/composer_context_bar.dart';
+import '../widgets/workspace_transition_overlay.dart';
 import 'chat_screen.dart';
 
 /// Draft "Task chat" screen matching web remote empty-chat UI.
@@ -117,7 +118,10 @@ class _NewChatScreenState extends State<NewChatScreen> {
     return null;
   }
 
+  bool _switchingWorkspace = false;
+
   Future<void> _bootstrapComposer() async {
+    setState(() => _switchingWorkspace = true);
     try {
       await _composerSession.ensureReady();
       await Future.wait([
@@ -127,6 +131,8 @@ class _NewChatScreenState extends State<NewChatScreen> {
     } catch (e) {
       if (!mounted) return;
       _showBranchError(e.toString());
+    } finally {
+      if (mounted) setState(() => _switchingWorkspace = false);
     }
   }
 
@@ -386,8 +392,10 @@ class _NewChatScreenState extends State<NewChatScreen> {
     return Scaffold(
       backgroundColor: colors.background,
       body: SafeArea(
-        child: Column(
+        child: Stack(
           children: [
+            Column(
+              children: [
             _NewChatHeader(
               title: l10n.taskChatTitle,
               onBack: () => Navigator.of(context).maybePop(),
@@ -445,6 +453,10 @@ class _NewChatScreenState extends State<NewChatScreen> {
               onModelChanged: (model) => setState(() => _model = model),
               onOpenModelPicker: _ensureModelsLoaded,
             ),
+              ],
+            ),
+            if (_switchingWorkspace)
+              const WorkspaceTransitionOverlay(),
           ],
         ),
       ),

@@ -1072,4 +1072,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get relayNoNetwork => 'No network connection to the relay';
+
+  @override
+  String get workspaceSwitching => 'Switching workspace…';
 }

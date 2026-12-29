@@ -1050,4 +1050,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get relayNoNetwork => '无法连接到中继服务器（无网络）';
+
+  @override
+  String get workspaceSwitching => '正在切换工作区…';
 }

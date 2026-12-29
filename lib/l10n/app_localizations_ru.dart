@@ -1094,4 +1094,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get relayNoNetwork => 'Нет сети для подключения к relay';
+
+  @override
+  String get workspaceSwitching => 'Переключение воркспейса…';
 }
