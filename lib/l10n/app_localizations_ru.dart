@@ -1161,4 +1161,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get liveStatusAll => 'Все статусы';
+
+  @override
+  String get bookmarkMessage => 'В закладки';
+
+  @override
+  String get bookmarkedMessage => 'В закладках';
 }

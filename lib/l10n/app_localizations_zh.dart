@@ -1116,4 +1116,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get liveStatusAll => '全部状态';
+
+  @override
+  String get bookmarkMessage => '收藏';
+
+  @override
+  String get bookmarkedMessage => '已收藏';
 }

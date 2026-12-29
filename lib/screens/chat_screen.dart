@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
 import '../l10n/locale_controller.dart';
+import '../data/bookmark_store.dart';
 import '../relay/attachment_upload.dart';
 import '../relay/chat_cubit.dart';
 import '../relay/conversation_commands.dart';
@@ -97,6 +100,7 @@ class _ChatViewState extends State<_ChatView> {
   final List<QueuedMessage> _queuedMessages = [];
   final List<String> _attachmentNames = [];
   final List<String> _attachmentRefs = [];
+  final Set<String> _bookmarks = {};
   final Map<String, double> _attachmentProgress = {};
   bool _respondingToInteraction = false;
   String? _composerError;
@@ -342,6 +346,19 @@ class _ChatViewState extends State<_ChatView> {
     }
   }
 
+  Future<void> _toggleBookmark(String messageId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await BookmarkStore(prefs).toggle(widget.task.taskId, messageId);
+    if (!mounted) return;
+    setState(() {
+      if (_bookmarks.contains(messageId)) {
+        _bookmarks.remove(messageId);
+      } else {
+        _bookmarks.add(messageId);
+      }
+    });
+  }
+
   Future<void> _shareConversation() async {
     final bridge = context.read<ChatCubit>().bridgeForAttachments;
     if (bridge == null) return;
@@ -560,6 +577,13 @@ class _ChatViewState extends State<_ChatView> {
         ),
       ),
     );
+  }
+
+  Future<void> _loadBookmarks() async {
+    final prefs = await SharedPreferences.getInstance();
+    final ids = BookmarkStore(prefs).load(widget.task.taskId);
+    if (!mounted) return;
+    setState(() => _bookmarks.addAll(ids));
   }
 
   Future<void> _loadTaskPaths() async {
@@ -889,6 +913,8 @@ class _ChatViewState extends State<_ChatView> {
                                   relay: widget.relay,
                                   workspaces: _availableWorkspaces,
                                   workspaceIdentity: widget.workspaceIdentity,
+                                  bookmarks: _bookmarks,
+                                  onToggleBookmark: _toggleBookmark,
                                   onEditUserMessage: (text) async {
                                     final ok = await context
                                         .read<ChatCubit>()
@@ -1489,6 +1515,8 @@ class _Body extends StatelessWidget {
     required this.workspaces,
     this.workspaceIdentity,
     this.onEditUserMessage,
+    this.bookmarks = const {},
+    this.onToggleBookmark,
   });
 
   final ChatState state;
@@ -1497,6 +1525,8 @@ class _Body extends StatelessWidget {
   final List<RemoteWorkspace> workspaces;
   final String? workspaceIdentity;
   final Future<void> Function(String text)? onEditUserMessage;
+  final Set<String> bookmarks;
+  final Future<void> Function(String messageId)? onToggleBookmark;
 
   @override
   Widget build(BuildContext context) {
@@ -1539,6 +1569,8 @@ class _Body extends StatelessWidget {
           workspaces: workspaces,
           workspaceIdentity: workspaceIdentity,
           onEditUserMessage: onEditUserMessage,
+          bookmarks: bookmarks,
+          onToggleBookmark: onToggleBookmark,
           hasMoreHistory: state.hasMoreHistory,
           isLoadingEarlier: state.isLoadingEarlier,
         );
@@ -1628,6 +1660,8 @@ class _MessageList extends StatefulWidget {
     required this.workspaces,
     this.workspaceIdentity,
     this.onEditUserMessage,
+    this.bookmarks = const {},
+    this.onToggleBookmark,
     this.hasMoreHistory = true,
     this.isLoadingEarlier = false,
   });
@@ -1639,6 +1673,8 @@ class _MessageList extends StatefulWidget {
   final List<RemoteWorkspace> workspaces;
   final String? workspaceIdentity;
   final Future<void> Function(String text)? onEditUserMessage;
+  final Set<String> bookmarks;
+  final Future<void> Function(String messageId)? onToggleBookmark;
   final bool hasMoreHistory;
   final bool isLoadingEarlier;
 
@@ -1806,6 +1842,8 @@ class _MessageListState extends State<_MessageList> {
                       onEditUser: isLastTurn && turns[turnIndex].user != null
                           ? widget.onEditUserMessage
                           : null,
+                      bookmarks: widget.bookmarks,
+                      onToggleBookmark: widget.onToggleBookmark,
                     ),
                   ),
                 ),
@@ -1846,6 +1884,8 @@ class _ChatTurnView extends StatelessWidget {
     required this.onFeedback,
     required this.onFork,
     this.onEditUser,
+    this.bookmarks = const {},
+    this.onToggleBookmark,
   });
 
   final _ChatTurn turn;
@@ -1855,6 +1895,8 @@ class _ChatTurnView extends StatelessWidget {
   final Future<void> Function(String? feedback) onFeedback;
   final Future<void> Function(String messageId) onFork;
   final Future<void> Function(String text)? onEditUser;
+  final Set<String> bookmarks;
+  final Future<void> Function(String messageId)? onToggleBookmark;
 
   @override
   Widget build(BuildContext context) {
@@ -1872,6 +1914,11 @@ class _ChatTurnView extends StatelessWidget {
             forking: forking,
             onFeedback: onFeedback,
             onFork: onFork,
+            bookmarked: turn.assistants.isNotEmpty &&
+                bookmarks.contains(turn.assistants.last.messageId),
+            onToggleBookmark: turn.assistants.isNotEmpty && onToggleBookmark != null
+                ? () => onToggleBookmark!(turn.assistants.last.messageId)
+                : null,
           ),
       ],
     );
@@ -1958,6 +2005,8 @@ class _AssistantTurnTile extends StatefulWidget {
     required this.forking,
     required this.onFeedback,
     required this.onFork,
+    this.bookmarked = false,
+    this.onToggleBookmark,
   });
 
   final List<ChatMessage> assistants;
@@ -1965,6 +2014,8 @@ class _AssistantTurnTile extends StatefulWidget {
   final bool forking;
   final Future<void> Function(String? feedback) onFeedback;
   final Future<void> Function(String messageId) onFork;
+  final bool bookmarked;
+  final VoidCallback? onToggleBookmark;
 
   @override
   State<_AssistantTurnTile> createState() => _AssistantTurnTileState();
@@ -2067,6 +2118,8 @@ class _AssistantTurnTileState extends State<_AssistantTurnTile> {
             onFeedback: widget.onFeedback,
             onFork: () => widget.onFork(lastAssistant.messageId),
             forking: widget.forking,
+            bookmarked: widget.bookmarked,
+            onToggleBookmark: widget.onToggleBookmark,
           ),
         ],
       ],

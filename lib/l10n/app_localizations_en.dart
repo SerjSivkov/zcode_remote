@@ -1139,4 +1139,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get liveStatusAll => 'All statuses';
+
+  @override
+  String get bookmarkMessage => 'Bookmark';
+
+  @override
+  String get bookmarkedMessage => 'Bookmarked';
 }

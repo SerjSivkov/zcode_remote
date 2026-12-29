@@ -327,5 +327,7 @@
   "sessionConflictBody": "К тому же компьютеру подключилось другое устройство. Если это вы — скопируйте новую ссылку с компьютера, чтобы вернуть управление.",
   "refreshTokenAction": "Обновить токен",
   "liveStatusFilter": "Фильтр по статусу",
-  "liveStatusAll": "Все статусы"
+  "liveStatusAll": "Все статусы",
+  "bookmarkMessage": "В закладки",
+  "bookmarkedMessage": "В закладках"
 }

@@ -18,6 +18,8 @@ class ChatMessageActionBar extends StatefulWidget {
     this.onFeedback,
     this.onFork,
     this.forking = false,
+    this.bookmarked = false,
+    this.onToggleBookmark,
   });
 
   final String timestamp;
@@ -27,6 +29,8 @@ class ChatMessageActionBar extends StatefulWidget {
   final Future<void> Function(String? nextFeedback)? onFeedback;
   final Future<void> Function()? onFork;
   final bool forking;
+  final bool bookmarked;
+  final VoidCallback? onToggleBookmark;
 
   @override
   State<ChatMessageActionBar> createState() => _ChatMessageActionBarState();
@@ -80,6 +84,23 @@ class _ChatMessageActionBarState extends State<ChatMessageActionBar> {
               _copied ? LucideIconKind.check : LucideIconKind.copy,
               size: 14,
               color: _copied ? colors.success : colors.foreground,
+            ),
+          ),
+        if (widget.onToggleBookmark != null)
+          _GhostIconButton(
+            tooltip: widget.bookmarked
+                ? l10n.bookmarkedMessage
+                : l10n.bookmarkMessage,
+            selected: widget.bookmarked,
+            selectedBackground: colors.primary.withValues(alpha: 0.12),
+            selectedColor: colors.primary,
+            onPressed: widget.onToggleBookmark,
+            child: Icon(
+              widget.bookmarked
+                  ? Icons.bookmark_rounded
+                  : Icons.bookmark_border_rounded,
+              size: 15,
+              color: widget.bookmarked ? colors.primary : colors.foreground,
             ),
           ),
         if (widget.showFeedbackActions) ...[

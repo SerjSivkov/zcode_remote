@@ -2067,6 +2067,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All statuses'**
   String get liveStatusAll;
+
+  /// No description provided for @bookmarkMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark'**
+  String get bookmarkMessage;
+
+  /// No description provided for @bookmarkedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarked'**
+  String get bookmarkedMessage;
 }
 
 class _AppLocalizationsDelegate

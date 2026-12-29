@@ -493,5 +493,7 @@
   "sessionConflictBody": "Another device connected to the same desktop. If this is you, paste a fresh link from the desktop to take control back.",
   "refreshTokenAction": "Refresh token",
   "liveStatusFilter": "Status filter",
-  "liveStatusAll": "All statuses"
+  "liveStatusAll": "All statuses",
+  "bookmarkMessage": "Bookmark",
+  "bookmarkedMessage": "Bookmarked"
 }

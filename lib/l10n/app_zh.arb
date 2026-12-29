@@ -327,5 +327,7 @@
   "sessionConflictBody": "另一台设备已连接到同一台电脑。如果是您本人，请从电脑复制新链接以重新取得控制权。",
   "refreshTokenAction": "更新令牌",
   "liveStatusFilter": "状态筛选",
-  "liveStatusAll": "全部状态"
+  "liveStatusAll": "全部状态",
+  "bookmarkMessage": "收藏",
+  "bookmarkedMessage": "已收藏"
 }
