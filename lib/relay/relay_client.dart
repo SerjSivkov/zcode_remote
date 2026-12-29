@@ -10,6 +10,7 @@ import 'models/remote_task.dart';
 import 'relay_backoff.dart';
 import 'relay_requests.dart';
 import 'ipc_codec.dart';
+import 'mobile_device_info.dart';
 import 'mobile_task_view.dart';
 import 'rpc_bridge.dart';
 import 'rpc_frame_transport.dart';
@@ -76,7 +77,10 @@ class RelayClient {
     this.config = const RelayClientConfig(),
     this.healthCheck,
     double Function()? random,
-  })  : _backoff = RelayBackoff(
+    MobileDeviceInfo? deviceInfo,
+  })  : _deviceInfo = deviceInfo ??
+            MobileDeviceInfo.capture(appVersion: appVersion),
+        _backoff = RelayBackoff(
           initialMs: config.backoffInitialMs,
           maxMs: config.backoffMaxMs,
           random: random,
@@ -130,6 +134,7 @@ class RelayClient {
   /// Optional pre-connect reachability probe; when it fails the client goes
   /// straight to `failed` with «no network» instead of hanging on `connecting`.
   final Future<bool> Function(String host)? healthCheck;
+  final MobileDeviceInfo _deviceInfo;
   final RelayBackoff _backoff;
   late final RelayHeartbeat _heartbeat;
   late final RelayRequestRegistry _requests;
@@ -249,11 +254,7 @@ class RelayClient {
           'activeTaskId': activeTaskId,
         'updatedAt': _now(),
       },
-      'deviceInfo': {
-        'platform': 'mobile',
-        'version': appVersion.isEmpty ? 'mobile' : appVersion,
-        'name': 'zcode-remote-mobile',
-      },
+      'deviceInfo': _deviceInfo.toJson(),
     });
   }
 

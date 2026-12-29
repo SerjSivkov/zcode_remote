@@ -150,11 +150,6 @@ viewport (бандл `/remote/v4/4.2.1/`, мобильная оболочка `b
 
 ### Приоритет 2 — синхронизация состояния просмотра с десктопом
 
-- [ ] **Расширить `deviceInfo` в `mobile-view-state-update`** до веб-схемы
-      `fDr`: `platform`, `version`, `name`, `viewport{width,height,devicePixelRatio}`,
-      `screen`, `language`, `languages`, `timezone`, `online`, `updatedAt`.
-      Сейчас шлётся минимальный `{platform,version,name}` — десктоп не знает
-      мобильный viewport и не адаптирует подсказки.
 - [ ] **Отправка `mobile-diagnostic`** (события socket/state/pair-status/failure
       с `visibilityState`, `online`, `hiddenDurationMs`) — в вебе это основной
       канал диагностики десктопом состояния телефона; у нас логируются только
