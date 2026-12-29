@@ -1010,3 +1010,7 @@ ComposerFocusPolicy resolveComposerFocusPolicy({
   if (disabled) return ComposerFocusPolicy.defer;
   return ComposerFocusPolicy.focusNow;
 }
+
+/// True when a narrow mobile screen should use the compact chat header
+/// (web `compactForRemoteControl`).
+bool isCompactChatHeader(double screenWidth) => screenWidth < 400;

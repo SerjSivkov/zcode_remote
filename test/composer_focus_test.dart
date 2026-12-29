@@ -39,4 +39,11 @@ void main() {
       ComposerFocusPolicy.skip,
     );
   });
+  test('compact chat header applies to 320-360px screens', () {
+    expect(isCompactChatHeader(320), isTrue);
+    expect(isCompactChatHeader(360), isTrue);
+    expect(isCompactChatHeader(400), isFalse);
+    expect(isCompactChatHeader(768), isFalse);
+  });
+
 }

@@ -1024,11 +1024,15 @@ class _ChatWorkspaceHeader extends StatelessWidget {
     final colors = ZaiColors.of(context);
     final l10n = AppLocalizations.of(context);
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final titleMaxWidth = screenWidth * 0.32;
+    // Compact remote-control layout (web `compactForRemoteControl`): on
+    // 320–360 px screens give the title less space so the workspace/branch
+    // picker and action buttons never overflow.
+    final compact = isCompactChatHeader(screenWidth);
+    final titleMaxWidth = screenWidth * (compact ? 0.18 : 0.32);
 
     return Container(
       height: 44,
-      padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+      padding: EdgeInsets.fromLTRB(compact ? 10 : 16, 0, compact ? 4 : 8, 0),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: colors.border)),
       ),
@@ -1057,10 +1061,16 @@ class _ChatWorkspaceHeader extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Flexible(
-                  flex: 2,
+                  flex: compact ? 3 : 2,
                   child: contextBar,
                 ),
-                taskMenu,
+                if (compact)
+                  SizedBox(
+                    width: 28,
+                    child: FittedBox(child: taskMenu),
+                  )
+                else
+                  taskMenu,
               ],
             ),
           ),
