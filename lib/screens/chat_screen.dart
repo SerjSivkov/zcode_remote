@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../l10n/app_localizations.dart';
 import '../relay/attachment_upload.dart';
 import '../relay/chat_cubit.dart';
+import '../relay/conversation_commands.dart';
 import '../relay/conversation_share.dart';
 import '../relay/model_provider_catalog.dart';
 import '../relay/git_service.dart';
@@ -23,6 +24,7 @@ import '../widgets/chat_composer.dart';
 import '../widgets/chat_message_action_bar.dart';
 import '../widgets/chat_side_pane.dart';
 import '../widgets/chat_task_menu.dart';
+import '../widgets/message_queue_panel.dart';
 import '../widgets/pending_interaction_banner.dart';
 import '../widgets/activity_status_card.dart';
 import '../widgets/composer_context_bar.dart';
@@ -86,6 +88,9 @@ class _ChatViewState extends State<_ChatView> {
   final _composerFocus = FocusNode();
   bool _sending = false;
   bool _stopping = false;
+  String _deliveryMode = 'sendNow';
+  bool _queueConfirming = false;
+  final List<QueuedMessage> _queuedMessages = [];
   final List<String> _attachmentNames = [];
   final List<String> _attachmentRefs = [];
   bool _respondingToInteraction = false;
@@ -219,7 +224,33 @@ class _ChatViewState extends State<_ChatView> {
     });
 
     try {
-      await context.read<ChatCubit>().sendFollowUp(
+      if (_deliveryMode == 'enqueue' && _queuedMessages.isNotEmpty) {
+        setState(() => _queueConfirming = true);
+        return;
+      }
+      final cubit = context.read<ChatCubit>();
+      if (_deliveryMode == 'enqueue') {
+        final bridge = cubit.bridgeForAttachments;
+        if (bridge == null) throw StateError(AppLocalizations.of(context).chatBridgeNotReady);
+        await ConversationCommandService(
+          bridge: bridge,
+          workspacePath: _workspacePath,
+          workspaceIdentity: widget.workspaceIdentity,
+          sessionId: widget.task.taskId,
+        ).sendTextWithDelivery(text, delivery: 'queue');
+        if (!mounted) return;
+        setState(() {
+          _queuedMessages.add(QueuedMessage(
+            queueItemId: 'local_${DateTime.now().microsecondsSinceEpoch}',
+            text: text,
+            delivery: 'queue',
+          ));
+          _composerController.clear();
+          _sending = false;
+        });
+        return;
+      }
+      await cubit.sendFollowUp(
             content: text,
             mode: _composerSettingsDirty ? _mode.id : null,
             thoughtLevel:
@@ -240,6 +271,70 @@ class _ChatViewState extends State<_ChatView> {
       });
       // Roll back optimistic message on failure.
       context.read<ChatCubit>().refresh();
+    }
+  }
+
+  Future<void> _runQueuedItem(String queueItemId) async {
+    try {
+      await ConversationCommandService(
+        bridge: context.read<ChatCubit>().bridgeForAttachments!,
+        workspacePath: _workspacePath,
+        workspaceIdentity: widget.workspaceIdentity,
+        sessionId: widget.task.taskId,
+      ).runQueueItem(queueItemId);
+      if (!mounted) return;
+      setState(() =>
+          _queuedMessages.removeWhere((e) => e.queueItemId == queueItemId));
+    } catch (e) {
+      if (mounted) _showBranchError(e.toString());
+    }
+  }
+
+  Future<void> _removeQueuedItem(String queueItemId) async {
+    try {
+      await ConversationCommandService(
+        bridge: context.read<ChatCubit>().bridgeForAttachments!,
+        workspacePath: _workspacePath,
+        workspaceIdentity: widget.workspaceIdentity,
+        sessionId: widget.task.taskId,
+      ).removeQueueItem(queueItemId);
+      if (!mounted) return;
+      setState(() =>
+          _queuedMessages.removeWhere((e) => e.queueItemId == queueItemId));
+    } catch (e) {
+      if (mounted) _showBranchError(e.toString());
+    }
+  }
+
+  Future<void> _editQueuedItem(QueuedMessage item) async {
+    final l10n = AppLocalizations.of(context);
+    final edited = await showDialog<String>(
+      context: context,
+      builder: (_) => _EditRequestDialog(initialText: item.text),
+    );
+    if (edited == null || edited.trim().isEmpty || !mounted) return;
+    try {
+      await ConversationCommandService(
+        bridge: context.read<ChatCubit>().bridgeForAttachments!,
+        workspacePath: _workspacePath,
+        workspaceIdentity: widget.workspaceIdentity,
+        sessionId: widget.task.taskId,
+      ).editQueueItem(queueItemId: item.queueItemId, newText: edited.trim());
+      if (!mounted) return;
+      setState(() {
+        final i = _queuedMessages.indexWhere(
+          (e) => e.queueItemId == item.queueItemId,
+        );
+        if (i >= 0) {
+          _queuedMessages[i] = QueuedMessage(
+            queueItemId: item.queueItemId,
+            text: edited.trim(),
+            delivery: item.delivery,
+          );
+        }
+      });
+    } catch (e) {
+      if (mounted) _showBranchError(e.toString());
     }
   }
 
@@ -859,12 +954,74 @@ class _ChatViewState extends State<_ChatView> {
                                       ),
                                     ),
                                   ),
+                                MessageQueuePanel(
+                                  items: _queuedMessages,
+                                  confirming: _queueConfirming,
+                                  onRunNow: _runQueuedItem,
+                                  onEdit: _editQueuedItem,
+                                  onRemove: _removeQueuedItem,
+                                  onClearAndSend: () async {
+                                    final text = _composerController.text.trim();
+                                    setState(() => _queueConfirming = false);
+                                    if (text.isEmpty) return;
+                                    final bridge = context
+                                        .read<ChatCubit>()
+                                        .bridgeForAttachments;
+                                    if (bridge == null) return;
+                                    await ConversationCommandService(
+                                      bridge: bridge,
+                                      workspacePath: _workspacePath,
+                                      workspaceIdentity: widget.workspaceIdentity,
+                                      sessionId: widget.task.taskId,
+                                    ).sendTextWithQueueAction(
+                                      text,
+                                      queueAction: 'clearQueueAndSend',
+                                      queueItemIds: _queuedMessages
+                                          .map((e) => e.queueItemId)
+                                          .toList(),
+                                    );
+                                    if (!mounted) return;
+                                    setState(() {
+                                      _queuedMessages.clear();
+                                      _composerController.clear();
+                                    });
+                                  },
+                                  onKeepAndSend: () async {
+                                    final text = _composerController.text.trim();
+                                    setState(() => _queueConfirming = false);
+                                    if (text.isEmpty) return;
+                                    final bridge = context
+                                        .read<ChatCubit>()
+                                        .bridgeForAttachments;
+                                    if (bridge == null) return;
+                                    await ConversationCommandService(
+                                      bridge: bridge,
+                                      workspacePath: _workspacePath,
+                                      workspaceIdentity: widget.workspaceIdentity,
+                                      sessionId: widget.task.taskId,
+                                    ).sendTextWithQueueAction(
+                                      text,
+                                      queueAction: 'keepQueueAndSend',
+                                    );
+                                    if (!mounted) return;
+                                    setState(() => _composerController.clear());
+                                  },
+                                  onCancelConfirm: () =>
+                                      setState(() => _queueConfirming = false),
+                                ),
                                 ChatComposer(
                                   controller: _composerController,
                                   focusNode: _composerFocus,
                                   sending: _sending || _stopping,
                                   isTaskRunning: state.isTaskRunning,
                                   onStop: _stopGeneration,
+                                  deliveryMode: _deliveryMode,
+                                  onToggleDeliveryMode: () => setState(() {
+                                    _deliveryMode = _deliveryMode == 'enqueue'
+                                        ? 'sendNow'
+                                        : 'enqueue';
+                                    _queueConfirming = false;
+                                  }),
                                   onPickAttachment: _pickAttachment,
                                   attachments: _attachmentNames,
                                   onRemoveAttachment: (index) => setState(() {

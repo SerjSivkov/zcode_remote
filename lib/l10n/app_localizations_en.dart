@@ -1075,4 +1075,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceSwitching => 'Switching workspace…';
+
+  @override
+  String get chatQueueTitle => 'Message queue';
+
+  @override
+  String get chatQueueDelivery => 'Delivery';
+
+  @override
+  String get chatQueueSendNow => 'Send now';
+
+  @override
+  String get chatQueueEnqueue => 'Queue';
+
+  @override
+  String get chatQueueClearAndSend => 'Clear queue & send';
+
+  @override
+  String get chatQueueKeepAndSend => 'Keep queue & send';
+
+  @override
+  String get chatQueueRunNow => 'Run now';
+
+  @override
+  String get chatQueueDelete => 'Remove';
+
+  @override
+  String get chatQueueEdit => 'Edit';
+
+  @override
+  String get chatQueueEmpty => 'Queue is empty';
 }

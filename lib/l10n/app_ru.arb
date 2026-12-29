@@ -307,5 +307,15 @@
   "greetingLateNight": "Уже поздно — не торопись",
   "chatWorkingFor": "Работает {duration}",
   "relayNoNetwork": "Нет сети для подключения к relay",
-  "workspaceSwitching": "Переключение воркспейса…"
+  "workspaceSwitching": "Переключение воркспейса…",
+  "chatQueueTitle": "Очередь сообщений",
+  "chatQueueDelivery": "Отправка",
+  "chatQueueSendNow": "Отправить сейчас",
+  "chatQueueEnqueue": "В очередь",
+  "chatQueueClearAndSend": "Очистить очередь и отправить",
+  "chatQueueKeepAndSend": "Сохранить очередь и отправить",
+  "chatQueueRunNow": "Выполнить сейчас",
+  "chatQueueDelete": "Удалить",
+  "chatQueueEdit": "Изменить",
+  "chatQueueEmpty": "Очередь пуста"
 }

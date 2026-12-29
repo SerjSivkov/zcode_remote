@@ -473,5 +473,15 @@
   "greetingLateNight": "It's late, take it easy",
   "chatWorkingFor": "Working for {duration}",
   "relayNoNetwork": "No network connection to the relay",
-  "workspaceSwitching": "Switching workspace…"
+  "workspaceSwitching": "Switching workspace…",
+  "chatQueueTitle": "Message queue",
+  "chatQueueDelivery": "Delivery",
+  "chatQueueSendNow": "Send now",
+  "chatQueueEnqueue": "Queue",
+  "chatQueueClearAndSend": "Clear queue & send",
+  "chatQueueKeepAndSend": "Keep queue & send",
+  "chatQueueRunNow": "Run now",
+  "chatQueueDelete": "Remove",
+  "chatQueueEdit": "Edit",
+  "chatQueueEmpty": "Queue is empty"
 }

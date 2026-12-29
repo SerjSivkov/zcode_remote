@@ -2,6 +2,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zcode_remote/relay/conversation_commands.dart';
 import 'package:zcode_remote/relay/rpc_bridge.dart';
 
+class _FakeCommandBridge extends RpcBridge {
+  _FakeCommandBridge(this.sent)
+      : super(
+          workspaceKey: '/ws',
+          openBridgeGeneration: 1,
+          sendPayload: (_) {},
+        );
+
+  final List<Map<String, dynamic>> sent;
+
+  @override
+  Future<Object?> call(String channel, String method, [Object? arg]) async {
+    sent.add(Map<String, dynamic>.from(arg as Map));
+    return {'status': 'accepted'};
+  }
+}
+
 void main() {
   group('PendingInteraction.fromJson', () {
     test('parses permission options and actionable flag', () {
@@ -13,16 +30,8 @@ void main() {
           'toolCallId': 'tc_1',
           'summary': 'Run rm -rf /tmp/build?',
           'options': [
-            {
-              'optionId': 'allow-once',
-              'kind': 'allowOnce',
-              'label': 'Approve',
-            },
-            {
-              'optionId': 'reject-once',
-              'kind': 'rejectOnce',
-              'label': 'Deny',
-            },
+            {'optionId': 'allow-once', 'kind': 'allowOnce', 'label': 'Approve'},
+            {'optionId': 'reject-once', 'kind': 'rejectOnce', 'label': 'Deny'},
           ],
         },
       });
@@ -113,8 +122,9 @@ void main() {
         commandId: 'cmd_1',
         issuedAt: 12345,
       );
-      final encoded = encodeCommandEnvelope(envelope);
-      final decoded = ConversationCommandService.decodeEnvelope(encoded);
+      final decoded = ConversationCommandService.decodeEnvelope(
+        encodeCommandEnvelope(envelope),
+      );
       expect(decoded, isNotNull);
       expect(decoded!.commandId, 'cmd_1');
       expect(decoded.sessionId, 'sess_1');
@@ -125,17 +135,19 @@ void main() {
     });
 
     test('isAccepted handles accepted / duplicate / noop', () {
-      expect(ConversationCommandService.isAccepted({'status': 'accepted'}), isTrue);
-      expect(ConversationCommandService.isAccepted({'status': 'duplicate'}), isTrue);
+      expect(
+          ConversationCommandService.isAccepted({'status': 'accepted'}), isTrue);
+      expect(
+          ConversationCommandService.isAccepted({'status': 'duplicate'}), isTrue);
       expect(ConversationCommandService.isAccepted('noop'), isTrue);
-      expect(ConversationCommandService.isAccepted({'status': 'failed'}), isFalse);
+      expect(
+          ConversationCommandService.isAccepted({'status': 'failed'}), isFalse);
     });
 
     test('stopGeneration builds a stop envelope with optional execution id', () async {
       final sent = <Map<String, dynamic>>[];
-      final bridge = _FakeCommandBridge(sent);
       final service = ConversationCommandService(
-        bridge: bridge,
+        bridge: _FakeCommandBridge(sent),
         workspacePath: '/ws',
         workspaceIdentity: 'ws-1',
         sessionId: 'sess_1',
@@ -188,22 +200,41 @@ void main() {
       expect(envelope.type, 'setFollowupMode');
       expect(envelope.payload, {'mode': 'queue'});
     });
+
+    test('queue commands carry correct envelope types and payloads', () async {
+      final sent = <Map<String, dynamic>>[];
+      final service = ConversationCommandService(
+        bridge: _FakeCommandBridge(sent),
+        workspacePath: '/ws',
+        sessionId: 'sess_1',
+      );
+      await service.sendTextWithDelivery('hello', delivery: 'queue');
+      await service.sendTextWithQueueAction(
+        'now',
+        queueAction: 'clearQueueAndSend',
+        queueItemIds: ['q1'],
+      );
+      await service.runQueueItem('q1');
+      await service.editQueueItem(
+          queueItemId: 'q2', newText: 'edited', baseRevision: 7);
+      await service.removeQueueItem('q2');
+      final envelopes = sent
+          .map((e) => ConversationCommandService.decodeEnvelope(e['envelope'])!)
+          .toList();
+      expect(
+        envelopes.map((e) => e.type).toList(),
+        [
+          'sendText',
+          'sendText',
+          'runQueueItem',
+          'editQueueItem',
+          'removeQueueItem',
+        ],
+      );
+      expect(envelopes[0].payload['delivery'], 'queue');
+      expect(envelopes[1].payload['queueAction'], 'clearQueueAndSend');
+      expect(envelopes[3].payload, {'queueItemId': 'q2', 'newText': 'edited'});
+      expect(sent[3]['envelope']['baseRevision'], 7);
+    });
   });
-}
-
-class _FakeCommandBridge extends RpcBridge {
-  _FakeCommandBridge(this.sent)
-      : super(
-          workspaceKey: '/ws',
-          openBridgeGeneration: 1,
-          sendPayload: (_) {},
-        );
-
-  final List<Map<String, dynamic>> sent;
-
-  @override
-  Future<Object?> call(String channel, String method, [Object? arg]) async {
-    sent.add(Map<String, dynamic>.from(arg as Map));
-    return {'status': 'accepted'};
-  }
 }

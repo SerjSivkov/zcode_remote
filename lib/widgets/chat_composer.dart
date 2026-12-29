@@ -25,6 +25,8 @@ class ChatComposer extends StatelessWidget {
     required this.onChanged,
     required this.onSend,
     this.onStop,
+    this.deliveryMode = 'sendNow',
+    this.onToggleDeliveryMode,
     this.onPickAttachment,
     this.attachments = const [],
     this.onRemoveAttachment,
@@ -51,6 +53,8 @@ class ChatComposer extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback onSend;
   final VoidCallback? onStop;
+  final String deliveryMode;
+  final VoidCallback? onToggleDeliveryMode;
   final Future<void> Function(String path, String name, String mime)?
       onPickAttachment;
   final List<String> attachments;
@@ -155,6 +159,8 @@ class ChatComposer extends StatelessWidget {
                         canSend: canSend,
                         isTaskRunning: isTaskRunning,
                         onStop: onStop,
+                        deliveryMode: deliveryMode,
+                        onToggleDeliveryMode: onToggleDeliveryMode,
                         onPickAttachment: onPickAttachment,
                         mode: mode,
                         thoughtLevel: thoughtLevel,
@@ -187,6 +193,8 @@ class _ComposerToolbar extends StatelessWidget {
     required this.canSend,
     required this.isTaskRunning,
     this.onStop,
+    this.deliveryMode = 'sendNow',
+    this.onToggleDeliveryMode,
     this.onPickAttachment,
     required this.mode,
     required this.thoughtLevel,
@@ -206,6 +214,8 @@ class _ComposerToolbar extends StatelessWidget {
   final bool canSend;
   final bool isTaskRunning;
   final VoidCallback? onStop;
+  final String deliveryMode;
+  final VoidCallback? onToggleDeliveryMode;
   final Future<void> Function(String path, String name, String mime)?
       onPickAttachment;
   final AgentMode mode;
@@ -223,6 +233,7 @@ class _ComposerToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -265,6 +276,20 @@ class _ComposerToolbar extends StatelessWidget {
                 onChanged: onThoughtLevelChanged,
               ),
               const SizedBox(width: 4),
+              if (onToggleDeliveryMode != null)
+                TextButton(
+                  onPressed: sending ? null : onToggleDeliveryMode,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: const Size(0, 28),
+                  ),
+                  child: Text(
+                    deliveryMode == 'enqueue'
+                        ? l10n.chatQueueEnqueue
+                        : l10n.chatQueueSendNow,
+                    style: TextStyle(fontSize: 11),
+                  ),
+                ),
               _SendButton(
                 canSend: canSend,
                 sending: sending,

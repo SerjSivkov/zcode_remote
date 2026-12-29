@@ -307,5 +307,15 @@
   "greetingLateNight": "夜深了，慢慢来",
   "chatWorkingFor": "已运行 {duration}",
   "relayNoNetwork": "无法连接到中继服务器（无网络）",
-  "workspaceSwitching": "正在切换工作区…"
+  "workspaceSwitching": "正在切换工作区…",
+  "chatQueueTitle": "消息队列",
+  "chatQueueDelivery": "发送方式",
+  "chatQueueSendNow": "立即发送",
+  "chatQueueEnqueue": "加入队列",
+  "chatQueueClearAndSend": "清空队列并发送",
+  "chatQueueKeepAndSend": "保留队列并发送",
+  "chatQueueRunNow": "立即执行",
+  "chatQueueDelete": "移除",
+  "chatQueueEdit": "编辑",
+  "chatQueueEmpty": "队列为空"
 }

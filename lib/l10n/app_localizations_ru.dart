@@ -1097,4 +1097,34 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get workspaceSwitching => 'Переключение воркспейса…';
+
+  @override
+  String get chatQueueTitle => 'Очередь сообщений';
+
+  @override
+  String get chatQueueDelivery => 'Отправка';
+
+  @override
+  String get chatQueueSendNow => 'Отправить сейчас';
+
+  @override
+  String get chatQueueEnqueue => 'В очередь';
+
+  @override
+  String get chatQueueClearAndSend => 'Очистить очередь и отправить';
+
+  @override
+  String get chatQueueKeepAndSend => 'Сохранить очередь и отправить';
+
+  @override
+  String get chatQueueRunNow => 'Выполнить сейчас';
+
+  @override
+  String get chatQueueDelete => 'Удалить';
+
+  @override
+  String get chatQueueEdit => 'Изменить';
+
+  @override
+  String get chatQueueEmpty => 'Очередь пуста';
 }

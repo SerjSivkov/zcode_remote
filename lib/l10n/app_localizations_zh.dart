@@ -1053,4 +1053,34 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workspaceSwitching => '正在切换工作区…';
+
+  @override
+  String get chatQueueTitle => '消息队列';
+
+  @override
+  String get chatQueueDelivery => '发送方式';
+
+  @override
+  String get chatQueueSendNow => '立即发送';
+
+  @override
+  String get chatQueueEnqueue => '加入队列';
+
+  @override
+  String get chatQueueClearAndSend => '清空队列并发送';
+
+  @override
+  String get chatQueueKeepAndSend => '保留队列并发送';
+
+  @override
+  String get chatQueueRunNow => '立即执行';
+
+  @override
+  String get chatQueueDelete => '移除';
+
+  @override
+  String get chatQueueEdit => '编辑';
+
+  @override
+  String get chatQueueEmpty => '队列为空';
 }

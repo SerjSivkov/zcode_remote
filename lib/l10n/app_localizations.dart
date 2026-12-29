@@ -1947,6 +1947,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switching workspace…'**
   String get workspaceSwitching;
+
+  /// No description provided for @chatQueueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Message queue'**
+  String get chatQueueTitle;
+
+  /// No description provided for @chatQueueDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get chatQueueDelivery;
+
+  /// No description provided for @chatQueueSendNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Send now'**
+  String get chatQueueSendNow;
+
+  /// No description provided for @chatQueueEnqueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get chatQueueEnqueue;
+
+  /// No description provided for @chatQueueClearAndSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear queue & send'**
+  String get chatQueueClearAndSend;
+
+  /// No description provided for @chatQueueKeepAndSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep queue & send'**
+  String get chatQueueKeepAndSend;
+
+  /// No description provided for @chatQueueRunNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Run now'**
+  String get chatQueueRunNow;
+
+  /// No description provided for @chatQueueDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get chatQueueDelete;
+
+  /// No description provided for @chatQueueEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get chatQueueEdit;
+
+  /// No description provided for @chatQueueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue is empty'**
+  String get chatQueueEmpty;
 }
 
 class _AppLocalizationsDelegate

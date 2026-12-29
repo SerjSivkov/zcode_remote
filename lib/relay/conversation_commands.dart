@@ -332,6 +332,77 @@ class ConversationCommandService {
     ));
   }
 
+  /// Sends a queued message immediately (web `sendText` with `delivery`).
+  Future<Object?> sendTextWithDelivery(
+    String text, {
+    String delivery = 'startNow',
+    String? targetSessionId,
+  }) =>
+      sendText(
+        text,
+        extra: {'delivery': delivery},
+        targetSessionId: targetSessionId,
+      );
+
+  /// Edits a queued item (web `editQueueItem`).
+  Future<Object?> editQueueItem({
+    required String queueItemId,
+    required String newText,
+    int? baseRevision,
+    String? targetSessionId,
+  }) {
+    final envelope = ConversationCommandEnvelope(
+      sessionId: targetSessionId ?? sessionId ?? '',
+      type: 'editQueueItem',
+      payload: {'queueItemId': queueItemId, 'newText': newText},
+    );
+    if (baseRevision != null) {
+      final json = envelope.toJson();
+      json['baseRevision'] = baseRevision;
+      return sendEnvelopeJson(json);
+    }
+    return send(envelope);
+  }
+
+  /// Removes a queued item (web `removeQueueItem`).
+  Future<Object?> removeQueueItem(
+    String queueItemId, {
+    String? targetSessionId,
+  }) =>
+      send(ConversationCommandEnvelope(
+        sessionId: targetSessionId ?? sessionId ?? '',
+        type: 'removeQueueItem',
+        payload: {'queueItemId': queueItemId},
+      ));
+
+  /// Runs a queued item now (web `runQueueItem` / `sendText` startNow).
+  Future<Object?> runQueueItem(
+    String queueItemId, {
+    String? targetSessionId,
+  }) =>
+      send(ConversationCommandEnvelope(
+        sessionId: targetSessionId ?? sessionId ?? '',
+        type: 'runQueueItem',
+        payload: {'queueItemId': queueItemId},
+      ));
+
+  /// Acknowledges a queue-confirmation dialog (web `clearQueueAndSend` /
+  /// `keepQueueAndSend` sent as `sendText` with `queueAction`).
+  Future<Object?> sendTextWithQueueAction(
+    String text, {
+    required String queueAction,
+    List<String>? queueItemIds,
+    String? targetSessionId,
+  }) =>
+      sendText(
+        text,
+        extra: {
+          'queueAction': queueAction,
+          'queueItemIds': ?queueItemIds,
+        },
+        targetSessionId: targetSessionId,
+      );
+
   /// Pauses the active goal (web `pauseGoal`).
   Future<Object?> pauseGoal({String? targetSessionId}) =>
       send(ConversationCommandEnvelope(
