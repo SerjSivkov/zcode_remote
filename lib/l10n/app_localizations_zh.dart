@@ -1251,4 +1251,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get browserOpenExternal => '在外部浏览器中打开';
+
+  @override
+  String get gitGraphTitle => 'Git 图谱';
+
+  @override
+  String get gitGraphRefresh => '刷新';
+
+  @override
+  String get gitGraphLoadMore => '加载更多';
+
+  @override
+  String get gitGraphEmpty => '暂无提交';
+
+  @override
+  String get gitGraphCommit => '提交';
+
+  @override
+  String get gitGraphFiles => '变更文件';
 }

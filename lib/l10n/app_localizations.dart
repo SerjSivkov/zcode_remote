@@ -2325,6 +2325,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open in external browser'**
   String get browserOpenExternal;
+
+  /// No description provided for @gitGraphTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Git Graph'**
+  String get gitGraphTitle;
+
+  /// No description provided for @gitGraphRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get gitGraphRefresh;
+
+  /// No description provided for @gitGraphLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get gitGraphLoadMore;
+
+  /// No description provided for @gitGraphEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No commits'**
+  String get gitGraphEmpty;
+
+  /// No description provided for @gitGraphCommit.
+  ///
+  /// In en, this message translates to:
+  /// **'Commit'**
+  String get gitGraphCommit;
+
+  /// No description provided for @gitGraphFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed files'**
+  String get gitGraphFiles;
 }
 
 class _AppLocalizationsDelegate

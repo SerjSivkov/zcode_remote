@@ -28,6 +28,7 @@ import '../utils/markdown.dart';
 import '../utils/message_timestamp.dart';
 import '../utils/task_feedback_template.dart';
 import '../widgets/chat_composer.dart';
+import '../widgets/git_graph_dialog.dart';
 import '../widgets/chat_message_action_bar.dart';
 import '../widgets/chat_side_pane.dart';
 import '../widgets/chat_task_menu.dart';
@@ -558,9 +559,16 @@ class _ChatViewState extends State<_ChatView> {
   }
 
   void _openGitGraph() {
-    final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.gitGraphComingSoon)),
+    final cubit = context.read<ChatCubit>();
+    final bridge = cubit.bridgeForAttachments;
+    if (bridge == null) return;
+    showDialog<void>(
+      context: context,
+      builder: (_) => GitGraphDialog(
+        service: GitGraphService(bridge),
+        workspacePath: _workspacePath,
+        git: _git(cubit),
+      ),
     );
   }
 

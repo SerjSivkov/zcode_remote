@@ -1298,4 +1298,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get browserOpenExternal => 'Открыть во внешнем браузере';
+
+  @override
+  String get gitGraphTitle => 'Git Graph';
+
+  @override
+  String get gitGraphRefresh => 'Обновить';
+
+  @override
+  String get gitGraphLoadMore => 'Загрузить ещё';
+
+  @override
+  String get gitGraphEmpty => 'Коммитов нет';
+
+  @override
+  String get gitGraphCommit => 'Коммит';
+
+  @override
+  String get gitGraphFiles => 'Изменённые файлы';
 }

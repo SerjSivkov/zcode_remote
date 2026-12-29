@@ -370,5 +370,11 @@
   "terminalInputHint": "Команда…",
   "terminalExited": "Терминал завершён",
   "terminalSend": "Отправить",
-  "browserOpenExternal": "Открыть во внешнем браузере"
+  "browserOpenExternal": "Открыть во внешнем браузере",
+  "gitGraphTitle": "Git Graph",
+  "gitGraphRefresh": "Обновить",
+  "gitGraphLoadMore": "Загрузить ещё",
+  "gitGraphEmpty": "Коммитов нет",
+  "gitGraphCommit": "Коммит",
+  "gitGraphFiles": "Изменённые файлы"
 }

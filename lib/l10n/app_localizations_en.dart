@@ -1276,4 +1276,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get browserOpenExternal => 'Open in external browser';
+
+  @override
+  String get gitGraphTitle => 'Git Graph';
+
+  @override
+  String get gitGraphRefresh => 'Refresh';
+
+  @override
+  String get gitGraphLoadMore => 'Load more';
+
+  @override
+  String get gitGraphEmpty => 'No commits';
+
+  @override
+  String get gitGraphCommit => 'Commit';
+
+  @override
+  String get gitGraphFiles => 'Changed files';
 }

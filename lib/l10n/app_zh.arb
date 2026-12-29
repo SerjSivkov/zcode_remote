@@ -370,5 +370,11 @@
   "terminalInputHint": "命令…",
   "terminalExited": "终端已退出",
   "terminalSend": "发送",
-  "browserOpenExternal": "在外部浏览器中打开"
+  "browserOpenExternal": "在外部浏览器中打开",
+  "gitGraphTitle": "Git 图谱",
+  "gitGraphRefresh": "刷新",
+  "gitGraphLoadMore": "加载更多",
+  "gitGraphEmpty": "暂无提交",
+  "gitGraphCommit": "提交",
+  "gitGraphFiles": "变更文件"
 }

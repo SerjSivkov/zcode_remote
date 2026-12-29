@@ -536,5 +536,11 @@
   "terminalInputHint": "Command…",
   "terminalExited": "Terminal exited",
   "terminalSend": "Send",
-  "browserOpenExternal": "Open in external browser"
+  "browserOpenExternal": "Open in external browser",
+  "gitGraphTitle": "Git Graph",
+  "gitGraphRefresh": "Refresh",
+  "gitGraphLoadMore": "Load more",
+  "gitGraphEmpty": "No commits",
+  "gitGraphCommit": "Commit",
+  "gitGraphFiles": "Changed files"
 }
