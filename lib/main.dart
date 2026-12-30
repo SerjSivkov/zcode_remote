@@ -79,13 +79,22 @@ class ZcodeRemoteApp extends StatefulWidget {
 
 class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
+  late bool _unlocked;
   IncomingLinks? _incomingLinks;
   StreamSubscription<String>? _incomingSub;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdate());
+    _unlocked = !BiometricLock(widget.prefs).enabled;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkForUpdate();
+      if (!_unlocked) {
+        // Start Fingerprint immediately once the Activity is attached;
+        // do not wait for the user to tap "Разблокировать" on the gate.
+        _startBiometricUnlock();
+      }
+    });
     _startIncomingLinks();
     // Unlock is driven by _BiometricGate when the lock is enabled, so don't
     // start a parallel BiometricPrompt here (avoids auth_in_progress).
@@ -119,6 +128,22 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
     final service = InAppUpdateService();
     if (await service.startFlexibleUpdate()) {
       await service.completeFlexibleUpdate();
+    }
+  }
+
+  Future<void> _startBiometricUnlock() async {
+    if (_unlocked) return;
+    final ctx = _navigatorKey.currentContext;
+    final l10n = ctx != null ? AppLocalizations.of(ctx) : null;
+    final lock = BiometricLock(widget.prefs);
+    try {
+      final ok = await lock.authenticate(
+        title: l10n?.biometricUnlockTitle ?? 'Unlock ZCode Remote',
+        subtitle: l10n?.biometricUnlockSubtitle ?? 'Authenticate',
+      );
+      if (ok && mounted) setState(() => _unlocked = true);
+    } on BiometricUnavailableException catch (_) {
+      // Keep the gate visible so the user can retry or disable the lock.
     }
   }
 
@@ -226,10 +251,11 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: BiometricLock(widget.prefs).enabled
+            home: !_unlocked
                 ? _BiometricGate(
                     lock: BiometricLock(widget.prefs),
-                    onUnlocked: () => setState(() {}),
+                    onUnlocked: () => setState(() => _unlocked = true),
+                    onRetry: _startBiometricUnlock,
                   )
                 : SessionsScreen(
                     themeController: widget.themeController,
@@ -249,40 +275,16 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
   }
 }
 
-class _BiometricGate extends StatefulWidget {
-  const _BiometricGate({required this.lock, required this.onUnlocked});
+class _BiometricGate extends StatelessWidget {
+  const _BiometricGate({
+    required this.lock,
+    required this.onUnlocked,
+    required this.onRetry,
+  });
 
   final BiometricLock lock;
   final VoidCallback onUnlocked;
-
-  @override
-  State<_BiometricGate> createState() => _BiometricGateState();
-}
-
-class _BiometricGateState extends State<_BiometricGate> {
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    // Prompt for the fingerprint as soon as the lock screen appears.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _unlock());
-  }
-
-  Future<void> _unlock() async {
-    if (!mounted) return;
-    final l10n = AppLocalizations.of(context);
-    setState(() => _error = null);
-    try {
-      final ok = await widget.lock.authenticate(
-        title: l10n.biometricUnlockTitle,
-        subtitle: l10n.biometricUnlockSubtitle,
-      );
-      if (ok && mounted) widget.onUnlocked();
-    } on BiometricUnavailableException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    }
-  }
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -313,17 +315,9 @@ class _BiometricGateState extends State<_BiometricGate> {
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: colors.foregroundSubtle),
               ),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: colors.destructive),
-                ),
-              ],
               const SizedBox(height: 20),
               FilledButton.icon(
-                onPressed: _unlock,
+                onPressed: onRetry,
                 icon: const Icon(Icons.fingerprint_rounded, size: 18),
                 label: Text(l10n.biometricUnlockButton),
               ),
