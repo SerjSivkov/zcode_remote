@@ -1,5 +1,18 @@
 # Changelog — ZCode Remote
 
+## 2.1.4
+
+Патч к 2.1.3: устойчивый OAuth-опрос после возврата из браузера.
+
+- Fix: `ZcodeAuthService.waitForLogin` повторяет запрос `/api/v1/oauth/cli/poll/{flow_id}`
+  при временных сетевых ошибках / сбое DNS после возврата из браузера
+  вместо немедленного провала (`ClientException with SocketException:
+  Failed host lookup`).
+- Fix: JWT сохраняется в `SharedPreferences` с fallback на
+  `flutter_secure_storage`, что исключает потерю токена при ошибке
+  платформенного хранилища.
+- Test: ретраи OAuth-опроса при временном отказе DNS.
+
 ## 2.1.3
 
 Патч к 2.1.2: однократная разблокировка по отпечатку.

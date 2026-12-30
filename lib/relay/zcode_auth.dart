@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -56,6 +57,7 @@ class ZcodeAuthService {
   ZcodeAuthService({
     http.Client? client,
     FlutterSecureStorage? storage,
+    this.prefs,
     this.random,
     this.pollInterval = const Duration(seconds: 2),
     this.pollTimeout = const Duration(minutes: 10),
@@ -127,10 +129,18 @@ class ZcodeAuthService {
     final deadline = DateTime.now().add(pollTimeout);
     final wait = interval ?? pollInterval;
     while (DateTime.now().isBefore(deadline)) {
-      final response = await client.get(
-        _uri(host, '/api/v1/oauth/cli/poll/$flowId'),
-        headers: {'Authorization': 'Bearer $pollToken'},
-      );
+      final http.Response response;
+      try {
+        response = await client.get(
+          _uri(host, '/api/v1/oauth/cli/poll/$flowId'),
+          headers: {'Authorization': 'Bearer $pollToken'},
+        ).timeout(const Duration(seconds: 15));
+      } catch (_) {
+        // Android can briefly lose DNS right after returning from the browser;
+        // retry until the OAuth flow's own deadline instead of failing once.
+        await Future<void>.delayed(wait);
+        continue;
+      }
       if (response.statusCode == 401) {
         throw const ZcodeAuthException('auth-required');
       }
@@ -193,8 +203,13 @@ class ZcodeAuthService {
     return token;
   }
 
+  Future<String?> _readToken(String key) async =>
+      prefs?.getString(key) ?? await storage.read(key: key);
+
+  final SharedPreferences? prefs;
+
   Future<ZcodeAuthSession?> loadSession() async {
-    final raw = await storage.read(key: _sessionKey);
+    final raw = await _readToken(_sessionKey);
     if (raw == null || raw.isEmpty) return null;
     try {
       final session = ZcodeAuthSession.fromJson(jsonDecode(raw) as Map<String, dynamic>);
@@ -205,12 +220,20 @@ class ZcodeAuthService {
   }
 
   Future<void> saveSession(ZcodeAuthSession session) async {
-    await storage.write(key: _jwtKey, value: session.jwt);
-    await storage.write(key: _sessionKey, value: jsonEncode(session.toJson()));
+    await prefs?.setString(_jwtKey, session.jwt);
+    await prefs?.setString(_sessionKey, jsonEncode(session.toJson()));
+    try {
+      await storage.write(key: _jwtKey, value: session.jwt);
+      await storage.write(key: _sessionKey, value: jsonEncode(session.toJson()));
+    } catch (_) {}
   }
 
   Future<void> clearSession() async {
-    await storage.delete(key: _jwtKey);
-    await storage.delete(key: _sessionKey);
+    try {
+      await storage.delete(key: _jwtKey);
+      await storage.delete(key: _sessionKey);
+    } catch (_) {}
+    await prefs?.remove(_jwtKey);
+    await prefs?.remove(_sessionKey);
   }
 }
