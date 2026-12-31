@@ -57,18 +57,31 @@ class ZcodeAuthService {
   ZcodeAuthService({
     http.Client? client,
     FlutterSecureStorage? storage,
-    this.prefs,
+    SharedPreferences? prefs,
     this.random,
     this.pollInterval = const Duration(seconds: 2),
     this.pollTimeout = const Duration(minutes: 10),
   })  : client = client ?? http.Client(),
-        storage = storage ?? const FlutterSecureStorage();
+        storage = storage ?? const FlutterSecureStorage(),
+        _prefs = prefs; // ignore: prefer_initializing_formals
 
   final http.Client client;
   final FlutterSecureStorage storage;
   final Random? random;
   final Duration pollInterval;
   final Duration pollTimeout;
+  SharedPreferences? _prefs;
+
+  /// Lazily resolves SharedPreferences so callers don't have to pass it.
+  Future<SharedPreferences?> get prefs async {
+    if (_prefs != null) return _prefs;
+    try {
+      _prefs = await SharedPreferences.getInstance();
+    } catch (_) {
+      return null;
+    }
+    return _prefs;
+  }
 
   static const _jwtKey = 'zcode_jwt';
   static const _sessionKey = 'zcode_auth_session';
@@ -203,10 +216,11 @@ class ZcodeAuthService {
     return token;
   }
 
-  Future<String?> _readToken(String key) async =>
-      prefs?.getString(key) ?? await storage.read(key: key);
+  Future<String?> _readToken(String key) async {
+    final p = await prefs;
+    return p?.getString(key) ?? await storage.read(key: key);
+  }
 
-  final SharedPreferences? prefs;
 
   Future<ZcodeAuthSession?> loadSession() async {
     final raw = await _readToken(_sessionKey);
@@ -220,8 +234,9 @@ class ZcodeAuthService {
   }
 
   Future<void> saveSession(ZcodeAuthSession session) async {
-    await prefs?.setString(_jwtKey, session.jwt);
-    await prefs?.setString(_sessionKey, jsonEncode(session.toJson()));
+    final p = await prefs;
+    await p?.setString(_jwtKey, session.jwt);
+    await p?.setString(_sessionKey, jsonEncode(session.toJson()));
     try {
       await storage.write(key: _jwtKey, value: session.jwt);
       await storage.write(key: _sessionKey, value: jsonEncode(session.toJson()));
@@ -233,7 +248,8 @@ class ZcodeAuthService {
       await storage.delete(key: _jwtKey);
       await storage.delete(key: _sessionKey);
     } catch (_) {}
-    await prefs?.remove(_jwtKey);
-    await prefs?.remove(_sessionKey);
+    final p = await prefs;
+    await p?.remove(_jwtKey);
+    await p?.remove(_sessionKey);
   }
 }

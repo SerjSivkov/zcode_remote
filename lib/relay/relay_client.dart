@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -291,6 +292,7 @@ class RelayClient {
     if (_disposed || _state == next) return;
     final previous = _state;
     _state = next;
+    debugPrint('[relay] state ${_stateName(previous)} -> ${_stateName(next)}');
     relayDiagnosticLog.log('state', {
       'from': _stateName(previous),
       'to': _stateName(next),
@@ -451,6 +453,7 @@ class RelayClient {
 
     switch (msg['type']) {
       case 'auth_ack':
+        debugPrint('[relay] auth_ack pair_status=${msg['pair_status']}');
         if (msg['device_sid'] is String &&
             msg['device_sid'] != deviceSid) {
           return;
@@ -470,6 +473,7 @@ class RelayClient {
         if (!_authenticated) return;
         _handleData(msg['payload']);
       case 'error':
+        debugPrint("[relay] relay error: ${msg['code']} ${msg['message']}");
         _handleRelayError(msg['code']?.toString() ?? '', msg['message']?.toString() ?? '');
     }
   }
@@ -600,6 +604,7 @@ class RelayClient {
   }
 
   void _enterFailed(String reason, String message) {
+    debugPrint('[relay] failed: $reason $message');
     if (_disposed) return;
     _intentionallyClosed = true;
     _cancelReconnect();
@@ -846,6 +851,7 @@ class RelayClient {
 
   void _onSocketError(String message, int generation) {
     if (_disposed || generation != _socketGeneration) return;
+    debugPrint('[relay] socket error: $message');
     _errorController.add(message);
     _scheduleReconnect();
   }
