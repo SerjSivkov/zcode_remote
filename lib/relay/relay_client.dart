@@ -138,8 +138,6 @@ class RelayClient {
 
   final RelayClientConfig config;
   final ZcodeAuthService _auth;
-  String? _relayToken;
-  bool _tokenFetching = false;
 
   /// Optional pre-connect reachability probe; when it fails the client goes
   /// straight to `failed` with «no network» instead of hanging on `connecting`.
@@ -325,31 +323,38 @@ class RelayClient {
         },
       );
 
-  /// Refreshes the short-lived relay token from the ZCode JWT.
-  Future<String> _acquireRelayToken({bool force = false}) async {
-    final cached = _relayToken;
-    if (!force && cached != null && cached.isNotEmpty) return cached;
-    if (_tokenFetching) {
-      // Wait briefly for the in-flight refresh to finish.
-      for (var i = 0; i < 20 && _relayToken == null; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      }
-      final token = _relayToken;
-      if (token != null && token.isNotEmpty) return token;
+  /// Mints a fresh one-time relay token for every socket connection.
+  ///
+  /// The ws2 relay rejects reused tokens with `code=1013` ("This connection
+  /// token has expired or was already used"), so never cache the token across
+  /// connections (web v4.2.3 calls `getToken()` inside `connect()`).
+  /// Transient network failures are retried with short backoff because the
+  /// relay edge occasionally resets TLS handshakes.
+  Future<String> _acquireRelayToken() async {
+    final jwt = this.jwt ?? await _auth.loadSession().then((s) => s?.jwt);
+    if (jwt == null || jwt.isEmpty) {
+      throw const ZcodeAuthException('auth-required', 'No ZCode JWT available');
     }
-    _tokenFetching = true;
-    try {
-      final jwt = this.jwt ?? await _auth.loadSession().then((s) => s?.jwt);
-      if (jwt == null || jwt.isEmpty) {
-        throw const ZcodeAuthException('auth-required', 'No ZCode JWT available');
+    Object? lastError;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final token = await _auth
+            .relayToken(host, jwt)
+            .timeout(const Duration(seconds: 15));
+        relayDiagnosticLog.log('relay-token', {'fetched': true});
+        return token;
+      } on ZcodeAuthException catch (e) {
+        if (e.reason == 'auth-required') rethrow;
+        lastError = e;
+      } catch (e) {
+        lastError = e;
       }
-      final token = await _auth.relayToken(host, jwt);
-      _relayToken = token;
-      relayDiagnosticLog.log('relay-token', {'fetched': true});
-      return token;
-    } finally {
-      _tokenFetching = false;
+      debugPrint('[relay] relay-token attempt ${attempt + 1} failed: $lastError');
+      if (attempt < 2) {
+        await Future<void>.delayed(Duration(milliseconds: 500 * (attempt + 1)));
+      }
     }
+    throw ZcodeAuthException('relay-unavailable', lastError.toString());
   }
 
   /// Starts the connection (manual reconnect resets the backoff).
@@ -379,13 +384,13 @@ class RelayClient {
     _connectSocket();
   }
 
-  void _connectSocket({bool forceTokenRefresh = false}) {
+  void _connectSocket() {
     if (_disposed || _intentionallyClosed) return;
     _cleanupSocket();
     final generation = ++_socketGeneration;
     _authenticated = false;
     _setState(_wasPaired ? RelayState.reconnecting : RelayState.connecting);
-    _acquireRelayToken(force: forceTokenRefresh).then((token) {
+    _acquireRelayToken().then((token) {
       if (_disposed || _intentionallyClosed || generation != _socketGeneration) return;
       try {
         final channel = WebSocketChannel.connect(wsUri(token));
@@ -422,14 +427,13 @@ class RelayClient {
 
   void _sendAuthInit() {
     _setState(RelayState.authenticating);
+    // The ws2 relay rejects multi-field `meta` with WRONG_PARAM/AUTH_FAILED
+    // (confirmed against the live server: any two keys fail, one key or none
+    // returns auth_ack), so keep the handshake minimal.
     _send({
       'type': 'auth_init',
       'device_sid': deviceSid,
-      'meta': {
-        'platform': 'web',
-        'version': appVersion.isEmpty ? 'web' : appVersion,
-        'name': 'mobile-browser',
-      },
+      'meta': {'platform': 'web'},
       'client_ts': _nowSec(),
     });
   }
@@ -579,7 +583,7 @@ class RelayClient {
     }
   }
 
-  void _scheduleReconnect({int? delayMs, bool forceTokenRefresh = false}) {
+  void _scheduleReconnect({int? delayMs}) {
     if (_disposed || _intentionallyClosed || _reconnectTimer != null) return;
     if (!config.reconnectEnabled) {
       _enterFailed('relay-unavailable', 'Relay disconnected');
@@ -592,7 +596,7 @@ class RelayClient {
       _reconnectTimer = null;
       if (!_intentionallyClosed) {
         _wasPaired = false;
-        _connectSocket(forceTokenRefresh: forceTokenRefresh);
+        _connectSocket();
       }
     });
   }

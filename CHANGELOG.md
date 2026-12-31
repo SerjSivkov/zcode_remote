@@ -1,5 +1,24 @@
 # Changelog — ZCode Remote
 
+## 2.1.7
+
+Патч к 2.1.6: исправление подключения к Web Remote v4.2.3 и загрузки чатов.
+
+- Fix: relay-токен `/api/v1/remote/token` больше не кешируется — сервер
+  выдаёт одноразовый токен (`code=1013: expired or already used`), поэтому
+  новый токен запрашивается на каждое подключение; добавлены ретраи при
+  временных сетевых ошибках.
+- Fix: `auth_init` отправляет минимальный `meta: {'platform':'web'}` —
+  многопольный `meta` (`version`/`name`) отклоняется релеем с
+  `WRONG_PARAM`/`AUTH_FAILED`. Проверено на живом сервере: `auth_ack` с
+  `pair_status: matched` и ответ `workspace-list-response` с чатами/воркспейсами.
+- Fix: устранено двойное подключение к ws2 при открытии Live-экрана
+  (`enablePushNotifications` больше не перезапускает `RelayClient`).
+- Fix: добавлен `onUnknownRoute` в `MaterialApp` — Android App Link
+  `https://zcode.z.ai/remote/v4?...` больше не падает с
+  `Null check operator used on a null value`.
+- Test: `every reconnect mints a fresh one-time relay token`.
+
 ## 2.1.6
 
 Патч к 2.1.5: соответствие handshake веб-клиенту 4.2.3 и отказ от бесконечного реконнекта.

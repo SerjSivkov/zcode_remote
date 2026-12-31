@@ -231,6 +231,12 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
           return MaterialApp(
             navigatorKey: _navigatorKey,
             navigatorObservers: [routeObserver],
+            // Android app links are delivered by Flutter as `pushNamed` with the
+            // incoming URL; without a handler `_onUnknownRoute` throws a null
+            // check. IncomingLinks already handles these URLs via app_links.
+            onUnknownRoute: (_) => MaterialPageRoute<void>(
+              builder: (_) => const SizedBox.shrink(),
+            ),
             onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
             debugShowCheckedModeBanner: false,
             theme: widget.displayPreferences.applyDynamicColors(

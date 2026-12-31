@@ -108,11 +108,9 @@ class LiveMonitorCubit extends Cubit<LiveMonitorState> {
     final push = TaskPushNotifications(l10n);
     await push.initialize();
     _pushNotifications = push;
-    _notifications.dispose();
-    final client = _client;
-    if (client != null) {
-      start();
-    }
+    // Do not restart the client: onNotify reads `_pushNotifications` on every
+    // notification, so restarting would open a second simultaneous ws2 socket
+    // for the same device_sid and trigger AUTH_FAILED on one of them.
   }
 
   Future<void> signIn() async {
