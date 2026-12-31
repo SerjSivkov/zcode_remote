@@ -273,7 +273,7 @@ class RelayClient {
   }
 
   void _sendData(Map<String, dynamic> payload) {
-    _send({'type': 'data', 'payload': payload, 'client_ts': _now()});
+    _send({'type': 'data', 'payload': payload, 'client_ts': _nowSec()});
   }
 
   /// Connection state changes.
@@ -430,7 +430,7 @@ class RelayClient {
         'version': appVersion.isEmpty ? 'web' : appVersion,
         'name': 'mobile-browser',
       },
-      'client_ts': _now(),
+      'client_ts': _nowSec(),
     });
   }
 
@@ -511,12 +511,6 @@ class RelayClient {
         _enterFailed('session-conflict', message.isEmpty ? code : message);
       case 'AUTH_FAILED':
       case 'WRONG_PARAM':
-        // The ws2 relay token is short-lived; refresh it once before giving up.
-        if (_relayToken != null) {
-          _relayToken = null;
-          _scheduleReconnect(forceTokenRefresh: true);
-          break;
-        }
         _enterFailed(
           code == 'AUTH_FAILED' ? 'device-not-owned' : 'invalid-mobile-connection',
           message.isEmpty ? code : message,
@@ -816,7 +810,7 @@ class RelayClient {
         'zcode_type': 'workspace-list-request',
         'requestId': 'req_${_now()}_$_requestSeq',
       },
-      'client_ts': _now(),
+      'client_ts': _nowSec(),
     });
   }
 
@@ -824,7 +818,7 @@ class RelayClient {
     _send({
       'type': 'pair_status_query',
       'device_sid': deviceSid,
-      'client_ts': _now(),
+      'client_ts': _nowSec(),
     });
   }
 
@@ -862,6 +856,10 @@ class RelayClient {
   }
 
   int _now() => DateTime.now().millisecondsSinceEpoch;
+
+  /// Web v4.2.3 sends `client_ts` in epoch seconds (`Math.floor(Date.now()/1e3)`,
+  /// schema max 253402300799); milliseconds are rejected with AUTH_FAILED.
+  int _nowSec() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
   void _cancelReconnect() {
     _reconnectTimer?.cancel();

@@ -65,17 +65,20 @@ class _ZcodeSignInSheetState extends State<ZcodeSignInSheet> {
         flowId: flow.flowId,
         pollToken: flow.pollToken,
       );
+      debugPrint('[oauth] sheet got session');
       if (!mounted) return;
       if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop(session);
       }
     } on ZcodeAuthException catch (e) {
+      debugPrint('[oauth] sheet error: ${e.reason} ${e.message}');
       if (!mounted) return;
       setState(() {
         _busy = false;
         _error = e.message.isNotEmpty ? e.message : e.reason;
       });
     } catch (e) {
+      debugPrint('[oauth] sheet exception: $e');
       if (!mounted) return;
       setState(() {
         _busy = false;

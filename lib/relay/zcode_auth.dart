@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:math';
@@ -148,7 +149,8 @@ class ZcodeAuthService {
           _uri(host, '/api/v1/oauth/cli/poll/$flowId'),
           headers: {'Authorization': 'Bearer $pollToken'},
         ).timeout(const Duration(seconds: 15));
-      } catch (_) {
+      } catch (e) {
+        debugPrint('[oauth] poll error: $e');
         // Android can briefly lose DNS right after returning from the browser;
         // retry until the OAuth flow's own deadline instead of failing once.
         await Future<void>.delayed(wait);
@@ -177,6 +179,7 @@ class ZcodeAuthService {
           displayName: user?['name']?.toString(),
           email: user?['email']?.toString(),
         );
+        debugPrint('[oauth] ready tokenLen=${jwt.length}');
         await saveSession(session);
         return session;
       }

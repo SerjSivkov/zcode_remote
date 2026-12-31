@@ -465,7 +465,8 @@ class _RemoteBody extends StatelessWidget {
           error.contains('device-not-owned') ||
           error.contains('auth-required')) {
         final conflict = error.contains('session-conflict');
-        final needsSignIn = error.contains('auth-required');
+        final needsSignIn = error.contains('auth-required') ||
+            error.contains('device-not-owned');
         return _TokenRefreshPrompt(
           title: needsSignIn ? l10n.zcodeSignInTitle : (conflict ? l10n.sessionConflictTitle : l10n.sessionExpiredTitle),
           body: needsSignIn ? l10n.zcodeSignInBody : (conflict ? l10n.sessionConflictBody : l10n.sessionExpiredBody),
