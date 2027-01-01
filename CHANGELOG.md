@@ -1,5 +1,18 @@
 # Changelog — ZCode Remote
 
+## 2.1.10
+
+Патч к 2.1.9: исправление handshake ws2 — загрузка проектов и чатов.
+
+- Fix: `auth_init` теперь всегда первый кадр на новом сокете; до `auth_ack`
+  не отправляются `mobile-diagnostic` / `state-transition` данные. Сервер
+  отклонял handshake с `AUTH_FAILED` / `1013`, из-за чего приложение
+  зацикливалось на «Войти в ZCode».
+- Fix: `RelayClient` использует `WebSocket.connect` + `IOWebSocketChannel`
+  и отправляет `auth_init` после подписки на поток, как в веб-клиенте 4.2.3.
+- Проверено на телефоне: `auth_ack pair_status=matched`, `state paired`,
+  `workspace-list-response workspaces=4`.
+
 ## 2.1.9
 
 Патч к 2.1.8: надёжное сидирование веб-сессии в WebView.

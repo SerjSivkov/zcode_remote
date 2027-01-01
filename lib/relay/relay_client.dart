@@ -2,7 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'dart:io';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'models/remote_task.dart';
@@ -271,6 +274,10 @@ class RelayClient {
   }
 
   void _sendData(Map<String, dynamic> payload) {
+    // ws2 requires `auth_init` to be the first frame on a new socket. Sending
+    // mobile-diagnostic / state-transition payloads before auth_ack makes the
+    // relay reject the handshake with AUTH_FAILED.
+    if (!_authenticated) return;
     _send({'type': 'data', 'payload': payload, 'client_ts': _nowSec()});
   }
 
@@ -341,7 +348,6 @@ class RelayClient {
         final token = await _auth
             .relayToken(host, jwt)
             .timeout(const Duration(seconds: 15));
-        debugPrint('[relay] relay-token ok jwtLen=${jwt.length} token=$token');
         relayDiagnosticLog.log('relay-token', {'fetched': true});
         return token;
       } on ZcodeAuthException catch (e) {
@@ -391,22 +397,33 @@ class RelayClient {
     final generation = ++_socketGeneration;
     _authenticated = false;
     _setState(_wasPaired ? RelayState.reconnecting : RelayState.connecting);
-    _acquireRelayToken().then((token) {
+    _acquireRelayToken().then((token) async {
       if (_disposed || _intentionallyClosed || generation != _socketGeneration) return;
       try {
-        final channel = WebSocketChannel.connect(wsUri(token));
+        final uri = wsUri(token);
+        // Use `WebSocket.connect` + `IOWebSocketChannel` (matching the web
+        // `open` event and the on-device probe): on Android, sending auth_init
+        // from `channel.ready` on `WebSocketChannel.connect(uri)` raced the
+        // actual socket open and the relay answered AUTH_FAILED.
+        final ws = await WebSocket.connect(
+          uri.toString(),
+          headers: const {},
+        ).timeout(const Duration(seconds: 15));
+        if (_disposed || _intentionallyClosed || generation != _socketGeneration) {
+          await ws.close();
+          return;
+        }
+        final channel = IOWebSocketChannel(ws);
         _channel = channel;
-        unawaited(channel.ready.then((_) {
-          if (!_disposed && !_intentionallyClosed && generation == _socketGeneration) {
-            _sendAuthInit();
-          }
-        }).catchError((Object _) {}));
         _sub = channel.stream.listen(
           (message) => _onMessage(message, generation),
           onError: (Object e) => _onSocketError(e.toString(), generation),
           onDone: () => _onSocketDone(generation),
           cancelOnError: false,
         );
+        // Send after subscribing, matching the on-device probe that reliably
+        // gets auth_ack. Avoids racing the first frame on Android's dart:io.
+        _sendAuthInit();
         _handshakeTimer = Timer(
           Duration(milliseconds: config.handshakeTimeoutMs),
           () {
@@ -431,14 +448,12 @@ class RelayClient {
     // The ws2 relay rejects multi-field `meta` with WRONG_PARAM/AUTH_FAILED
     // (confirmed against the live server: any two keys fail, one key or none
     // returns auth_ack), so keep the handshake minimal.
-    final init = {
+    _send({
       'type': 'auth_init',
       'device_sid': deviceSid,
       'meta': {'platform': 'web'},
       'client_ts': _nowSec(),
-    };
-    debugPrint('[relay] auth_init ${jsonEncode(init)}');
-    _send(init);
+    });
   }
 
   void _onMessage(dynamic raw, int generation) {
