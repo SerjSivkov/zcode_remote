@@ -40,6 +40,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
   String? _errorText;
   bool _isFullscreen = false;
   bool _pinchZoomEnabled = false; // ignore: prefer_final_fields
+  bool _webSessionReloaded = false;
 
   /// Applied CSS zoom factor for the page (text + layout).
   double _zoom = 1.0;
@@ -68,24 +69,10 @@ class _ViewerScreenState extends State<ViewerScreen> {
               _errorText = null;
             });
             _injectThemeBeforeLoad();
-            _injectWebSession();
           },
           onPageFinished: (url) async {
             debugPrint('[webview] finished url=$url');
-            try {
-              final info = await _controller.runJavaScriptReturningResult(
-                'JSON.stringify({'
-                'title: document.title,'
-                'text: (document.body?.innerText||"").slice(0,300),'
-                'keys: Object.keys(localStorage),'
-                'hasJwt: !!localStorage.getItem("zcodejwttoken"),'
-                'href: location.href'
-                '})',
-              );
-              debugPrint('[webview] info=$info');
-            } catch (e) {
-              debugPrint('[webview] diag error: $e');
-            }
+            await _ensureWebSessionSeeded();
             await _persistSessionCookie();
             await _injectThemePreference();
             await _applyZoom();
@@ -110,15 +97,30 @@ class _ViewerScreenState extends State<ViewerScreen> {
     super.dispose();
   }
 
-  /// Seeds the embedded web client's `localStorage` with the ZCode JWT that the
-  /// native app already obtained via CLI OAuth, so WebView 4.2.3 skips the
-  /// "Sign In To Continue" gate and connects straight to the desktop session.
-  Future<void> _injectWebSession() async {
+  /// Ensures the embedded web client's `localStorage` contains the ZCode JWT
+  /// obtained by the native CLI OAuth flow. `onPageStarted` runs before the
+  /// document exists, so we verify the write in `onPageFinished` and reload
+  /// once if the seed landed in the previous document rather than the live one.
+  Future<void> _ensureWebSessionSeeded() async {
     final session = await ZcodeAuthService().loadSession();
     if (session == null || session.jwt.isEmpty) return;
+    final script = buildWebSessionSeedScript(session);
     try {
-      await _controller.runJavaScript(buildWebSessionSeedScript(session));
-      debugPrint('[webview] seeded web session for ${session.email ?? session.displayName ?? 'user'}');
+      final hasSession = await _controller.runJavaScriptReturningResult(
+        '!!localStorage.getItem(${jsonEncode('oauth:browser_session')}) && '
+        '!!localStorage.getItem("zcodejwttoken")',
+      );
+      if (hasSession != 'true' && hasSession != true) {
+        await _controller.runJavaScript(script);
+        debugPrint('[webview] seeded web session on page finish');
+        if (!_webSessionReloaded) {
+          _webSessionReloaded = true;
+          await _controller.reload();
+          return;
+        }
+      } else {
+        debugPrint('[webview] web session already present');
+      }
     } catch (e) {
       debugPrint('[webview] session seed failed: $e');
     }
