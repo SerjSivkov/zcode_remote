@@ -14,6 +14,7 @@ import '../widgets/zcode_sign_in_sheet.dart';
 import '../relay/live_monitor_cubit.dart';
 import '../relay/models/remote_task.dart';
 import '../relay/relay_client.dart';
+import '../relay/zcode_auth.dart';
 import '../theme/zai_colors.dart';
 import '../utils/task_organize.dart';
 import '../utils/updated_label.dart';
@@ -473,6 +474,11 @@ class _RemoteBody extends StatelessWidget {
           actionLabel: needsSignIn ? l10n.zcodeSignInTitle : l10n.refreshTokenAction,
           onRefresh: () async {
             if (needsSignIn) {
+              // Clear the stale JWT first, like web `switchAccount()` does:
+              // otherwise ZcodeSignInSheet.show() would reuse the rejected
+              // session and immediately fail with AUTH_FAILED again.
+              await ZcodeAuthService().clearSession();
+              if (!context.mounted) return;
               final signed = await ZcodeSignInSheet.show(context);
               if (signed != null && context.mounted) {
                 await context.read<LiveMonitorCubit>().signIn();

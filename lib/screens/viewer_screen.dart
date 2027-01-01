@@ -11,6 +11,8 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/zcode_session.dart';
+import '../relay/zcode_auth.dart';
+import '../utils/web_session_seed.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/theme_controller.dart';
@@ -66,8 +68,24 @@ class _ViewerScreenState extends State<ViewerScreen> {
               _errorText = null;
             });
             _injectThemeBeforeLoad();
+            _injectWebSession();
           },
-          onPageFinished: (_) async {
+          onPageFinished: (url) async {
+            debugPrint('[webview] finished url=$url');
+            try {
+              final info = await _controller.runJavaScriptReturningResult(
+                'JSON.stringify({'
+                'title: document.title,'
+                'text: (document.body?.innerText||"").slice(0,300),'
+                'keys: Object.keys(localStorage),'
+                'hasJwt: !!localStorage.getItem("zcodejwttoken"),'
+                'href: location.href'
+                '})',
+              );
+              debugPrint('[webview] info=$info');
+            } catch (e) {
+              debugPrint('[webview] diag error: $e');
+            }
             await _persistSessionCookie();
             await _injectThemePreference();
             await _applyZoom();
@@ -90,6 +108,20 @@ class _ViewerScreenState extends State<ViewerScreen> {
   void dispose() {
     _exitFullscreenSystemUi();
     super.dispose();
+  }
+
+  /// Seeds the embedded web client's `localStorage` with the ZCode JWT that the
+  /// native app already obtained via CLI OAuth, so WebView 4.2.3 skips the
+  /// "Sign In To Continue" gate and connects straight to the desktop session.
+  Future<void> _injectWebSession() async {
+    final session = await ZcodeAuthService().loadSession();
+    if (session == null || session.jwt.isEmpty) return;
+    try {
+      await _controller.runJavaScript(buildWebSessionSeedScript(session));
+      debugPrint('[webview] seeded web session for ${session.email ?? session.displayName ?? 'user'}');
+    } catch (e) {
+      debugPrint('[webview] session seed failed: $e');
+    }
   }
 
   /// Persists the session marker cookie on the relay origin using the

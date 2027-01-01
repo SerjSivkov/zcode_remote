@@ -1,5 +1,20 @@
 # Changelog — ZCode Remote
 
+## 2.1.8
+
+Патч к 2.1.7: передача авторизации в веб-интерфейс и повторный вход при `AUTH_FAILED`.
+
+- Fix: `ViewerScreen` (пункт «Открыть веб-интерфейс») загружает уже полученный
+  JWT в `localStorage` веб-клиента 4.2.3 (`oauth:browser_session`,
+  `zcodejwttoken`, `oauth:active_provider`, `oauth:zai:user_info`) до загрузки
+  страницы — WebView больше не показывает «Sign In To Continue» и сразу
+  подключается к чатам десктопа через собственный ws2-клиент.
+- Fix: `AUTH_FAILED` / `WRONG_PARAM` в нативном `RelayClient` теперь ведут к
+  `auth-required` с очисткой старого JWT перед повторным OAuth-входом
+  (аналог `switchAccount()` в веб-клиенте), чтобы можно было получить свежий
+  JWT без переустановки.
+- Fix: диагностические логи `auth_init` и состояния WebView в logcat.
+
 ## 2.1.7
 
 Патч к 2.1.6: исправление подключения к Web Remote v4.2.3 и загрузки чатов.

@@ -341,6 +341,7 @@ class RelayClient {
         final token = await _auth
             .relayToken(host, jwt)
             .timeout(const Duration(seconds: 15));
+        debugPrint('[relay] relay-token ok jwtLen=${jwt.length} token=$token');
         relayDiagnosticLog.log('relay-token', {'fetched': true});
         return token;
       } on ZcodeAuthException catch (e) {
@@ -430,12 +431,14 @@ class RelayClient {
     // The ws2 relay rejects multi-field `meta` with WRONG_PARAM/AUTH_FAILED
     // (confirmed against the live server: any two keys fail, one key or none
     // returns auth_ack), so keep the handshake minimal.
-    _send({
+    final init = {
       'type': 'auth_init',
       'device_sid': deviceSid,
       'meta': {'platform': 'web'},
       'client_ts': _nowSec(),
-    });
+    };
+    debugPrint('[relay] auth_init ${jsonEncode(init)}');
+    _send(init);
   }
 
   void _onMessage(dynamic raw, int generation) {
@@ -515,10 +518,11 @@ class RelayClient {
         _enterFailed('session-conflict', message.isEmpty ? code : message);
       case 'AUTH_FAILED':
       case 'WRONG_PARAM':
-        _enterFailed(
-          code == 'AUTH_FAILED' ? 'device-not-owned' : 'invalid-mobile-connection',
-          message.isEmpty ? code : message,
-        );
+        // Web 4.2.3 re-mints an OAuth JWT on AUTH_FAILED (its `switchAccount()`
+        // flow). The relay can reject a stale/invalidated JWT with AUTH_FAILED
+        // even though the desktop device_sid belongs to the user, so offer a
+        // fresh sign-in instead of a terminal failure.
+        _enterFailed('auth-required', message.isEmpty ? code : message);
       case 'DEVICE_OFFLINE':
         _errorController.add(message.isEmpty ? code : message);
         _wasPaired = false;
