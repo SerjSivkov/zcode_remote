@@ -82,6 +82,9 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
   late bool _unlocked;
   IncomingLinks? _incomingLinks;
   StreamSubscription<String>? _incomingSub;
+  String? _lastHandledLink;
+  DateTime? _lastHandledAt;
+  String? _openSessionSid;
 
   @override
   void initState() {
@@ -147,39 +150,80 @@ class _ZcodeRemoteAppState extends State<ZcodeRemoteApp> {
     }
   }
 
+  Future<void> _openSession(ZcodeSession session) async {
+    final navigator = _navigatorKey.currentContext == null
+        ? null
+        : Navigator.of(_navigatorKey.currentContext!);
+    if (navigator == null) return;
+    if (_openSessionSid == session.sid) {
+      // The Live screen for this sid is already open: do not push a second
+      // RelayClient for the same device_sid (ws2 rejects parallel sockets).
+      return;
+    }
+    _openSessionSid = session.sid;
+    await navigator.push<void>(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: _liveRouteName),
+        builder: (_) => LiveMonitorScreen(session: session, prefs: widget.prefs),
+      ),
+    );
+    if (_openSessionSid == session.sid) _openSessionSid = null;
+  }
+
+  static const _liveRouteName = '/live-monitor';
+
   Future<void> _startIncomingLinks() async {
     final links = IncomingLinks();
     _incomingLinks = links;
-    await links.start();
-    _incomingSub = links.links.listen((raw) async {
-      final cubit = _navigatorKey.currentContext
-          ?.read<SessionsCubit>();
-      if (cubit == null) return;
+    final pending = <String>[];
+    Future<void> handle(String raw) async {
+      // App Links can be delivered twice (initial link + uriLinkStream) and the
+      // same session screen can be pushed repeatedly. Opening more than one
+      // RelayClient for the same device_sid makes ws2 reject sockets with 401.
+      final now = DateTime.now();
+      if (raw == _lastHandledLink &&
+          _lastHandledAt != null &&
+          now.difference(_lastHandledAt!) < const Duration(seconds: 3)) {
+        return;
+      }
+      _lastHandledLink = raw;
+      _lastHandledAt = now;
+      final context = _navigatorKey.currentContext;
+      final cubit = context?.read<SessionsCubit>();
+      if (cubit == null || context == null) {
+        // App Links can arrive before the first MaterialApp frame is built;
+        // queue them until BlocProvider is mounted instead of dropping them.
+        pending.add(raw);
+        return;
+      }
       if (raw == 'zcode-remote://open/last') {
         final sessions = await widget.repository.load();
         final last = sessions.where((s) => !s.archived).firstOrNull;
-        if (last != null && _navigatorKey.currentContext?.mounted == true) {
-          Navigator.of(_navigatorKey.currentContext!).push(
-            MaterialPageRoute(
-              builder: (_) => LiveMonitorScreen(session: last, prefs: widget.prefs),
-            ),
-          );
+        if (last != null && context.mounted) {
+          await _openSession(last);
         }
         return;
       }
       final outcome = await cubit.addOrRefreshFromLink(raw);
-      if (outcome == AddOutcome.invalid || _navigatorKey.currentContext?.mounted != true) {
+      if (outcome == AddOutcome.invalid || !context.mounted) {
         return;
       }
       final sessions = await widget.repository.load();
       final parsed = ZcodeSession.tryParse(raw);
       final target = sessions.where((s) => s.sid == parsed?.sid).firstOrNull;
-      if (target != null) {
-        Navigator.of(_navigatorKey.currentContext!).push(
-          MaterialPageRoute(
-            builder: (_) => LiveMonitorScreen(session: target, prefs: widget.prefs),
-          ),
-        );
+      if (target != null && context.mounted) {
+        await _openSession(target);
+      }
+    }
+
+    _incomingSub = links.links.listen((raw) => unawaited(handle(raw)));
+    await links.start();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final queued = List<String>.of(pending);
+      pending.clear();
+      for (final raw in queued) {
+        unawaited(handle(raw));
       }
     });
   }

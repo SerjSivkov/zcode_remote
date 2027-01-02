@@ -33,6 +33,7 @@ class RemoteTask extends Equatable {
     required this.archived,
     this.pinned = false,
     this.unread = false,
+    this.workspaceIdentity,
   });
 
   final String taskId;
@@ -47,26 +48,56 @@ class RemoteTask extends Equatable {
   final bool archived;
   final bool pinned;
   final bool unread;
+  final String? workspaceIdentity;
 
   bool get isRunning => status == TaskStatus.running;
 
   static RemoteTask fromJson(Map<String, dynamic> json) {
     DateTime? ms(Object? v) =>
         v is int ? DateTime.fromMillisecondsSinceEpoch(v) : null;
+    // Desktop v4.2.3+ controller items carry `meta`/`membership` instead of
+    // the flat legacy `workspace-list-response.result.tasks` fields.
+    final meta = (json['meta'] as Map?)?.cast<String, dynamic>() ?? json;
+    final membership =
+        (json['membership'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final address =
+        (json['address'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final statusRaw = meta['displayStatus'] ??
+        meta['status'] ??
+        json['displayStatus'] ??
+        json['liveStatus'] ??
+        json['status'];
+    final created = meta['createdAt'] ?? json['createdAt'];
+    final updated = meta['updatedAt'] ?? json['updatedAt'];
+    final workspacePath = (meta['workspacePath'] ??
+        address['workspacePath'] ??
+        json['workspacePath']) as String? ?? '';
+    final workspaceIdentity = (meta['workspaceIdentity'] ??
+        address['workspaceIdentity'] ??
+        json['workspaceIdentity']) as String?;
     return RemoteTask(
-      taskId: json['taskId'] as String? ?? '',
-      title: (json['title'] as String? ?? '').trim(),
-      status: taskStatusFrom(json['displayStatus'] as String?),
-      provider: json['provider'] as String? ?? '',
-      workspaceLabel: json['workspaceLabel'] as String? ?? '',
-      workspacePath: json['workspacePath'] as String? ?? '',
+      taskId: (meta['taskId'] ?? address['taskId'] ?? json['taskId']) as String? ?? '',
+      title: (meta['title'] as String? ?? json['title'] as String? ?? '').trim(),
+      status: taskStatusFrom(statusRaw?.toString()),
+      provider: meta['provider'] as String? ?? json['provider'] as String? ?? '',
+      workspaceLabel:
+          json['workspaceLabel'] as String? ?? _workspaceLabel(workspacePath),
+      workspacePath: workspacePath,
       workspaceKind: json['workspaceKind'] as String? ?? '',
-      createdAt: ms(json['createdAt']),
-      updatedAt: ms(json['updatedAt']),
-      archived: json['archived'] as bool? ?? false,
-      pinned: json['pinned'] as bool? ?? false,
-      unread: json['unread'] as bool? ?? false,
+      createdAt: ms(created),
+      updatedAt: ms(updated),
+      archived: membership['archived'] as bool? ?? json['archived'] as bool? ?? false,
+      pinned: membership['pinned'] as bool? ?? json['pinned'] as bool? ?? false,
+      unread: meta['unreadAt'] != null || json['unread'] == true,
+      workspaceIdentity: workspaceIdentity,
     );
+  }
+
+  static String _workspaceLabel(String path) {
+    final trimmed = path.replaceAll(RegExp(r'/+$'), '');
+    final slash = trimmed.lastIndexOf('/');
+    final base = slash >= 0 ? trimmed.substring(slash + 1) : trimmed;
+    return base;
   }
 
   @override
@@ -83,6 +114,7 @@ class RemoteTask extends Equatable {
         archived,
         pinned,
         unread,
+        workspaceIdentity,
       ];
 }
 
@@ -121,6 +153,7 @@ class WorkspaceListSnapshot extends Equatable {
     required this.tasks,
     required this.workspaces,
     this.pendingInteractionIds = const [],
+    this.controllerItems,
   });
 
   final String? activeTaskId;
@@ -129,8 +162,41 @@ class WorkspaceListSnapshot extends Equatable {
   final List<RemoteWorkspace> workspaces;
   final List<String> pendingInteractionIds;
 
+  /// Raw `window-controller.listTaskList` items (v4.2.3+ controller payload).
+  /// Null when the snapshot came from a legacy `result.tasks` payload.
+  final List<Map<String, dynamic>>? controllerItems;
+
+  /// Merges controller-fetched tasks into the snapshot while preserving the
+  /// legacy `tasks` when the controller has not returned any items yet.
+  ///
+  /// The controller query is workspace-scoped, so union by taskId with the
+  /// existing tasks instead of discarding them.
+  WorkspaceListSnapshot withControllerItems(List<Map<String, dynamic>> items) {
+    final tasks = items.isEmpty
+        ? this.tasks
+        : () {
+            final merged = <String, RemoteTask>{
+              for (final t in this.tasks) t.taskId: t,
+            };
+            for (final item in items) {
+              final task = RemoteTask.fromJson(item);
+              if (task.taskId.isNotEmpty) merged[task.taskId] = task;
+            }
+            return merged.values.toList(growable: false);
+          }();
+    return WorkspaceListSnapshot(
+      activeTaskId: activeTaskId,
+      activeWorkspaceKey: activeWorkspaceKey,
+      tasks: tasks,
+      workspaces: workspaces,
+      pendingInteractionIds: pendingInteractionIds,
+      controllerItems: items,
+    );
+  }
+
   static WorkspaceListSnapshot fromResult(Map<String, dynamic> result) {
-    final tasks = (result['tasks'] as List? ?? const [])
+    final rawTasks = result['tasks'] as List? ?? const [];
+    final tasks = rawTasks
         .whereType<Map<String, dynamic>>()
         .map(RemoteTask.fromJson)
         .toList();
@@ -143,6 +209,7 @@ class WorkspaceListSnapshot extends Equatable {
       activeWorkspaceKey: result['activeWorkspaceKey'] as String?,
       tasks: tasks,
       workspaces: workspaces,
+      controllerItems: rawTasks.isNotEmpty ? null : const [],
       pendingInteractionIds: (result['pendingInteractionIds'] as List? ?? const [])
           .map((e) => e.toString())
           .toList(growable: false),
@@ -156,6 +223,7 @@ class WorkspaceListSnapshot extends Equatable {
         tasks,
         workspaces,
         pendingInteractionIds,
+        controllerItems,
       ];
 }
 

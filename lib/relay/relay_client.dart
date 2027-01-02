@@ -9,6 +9,7 @@ import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'models/remote_task.dart';
+import 'controller_task_list.dart';
 import 'relay_backoff.dart';
 import 'relay_requests.dart';
 import 'ipc_codec.dart';
@@ -17,6 +18,7 @@ import 'mobile_diagnostics.dart';
 import '../utils/relay_diagnostic_log.dart';
 import 'mobile_task_view.dart';
 import 'rpc_bridge.dart';
+import 'rpc_dictionary.dart';
 import 'rpc_frame_transport.dart';
 import 'zcode_auth.dart';
 
@@ -120,6 +122,7 @@ class RelayClient {
   /// Last `recoveryId` echoed by a bridge-ready response, reused when
   /// reopening a bridge after a relay reconnect (web `f`).
   String? _recoveryId;
+  DateTime? _lastKickedAt;
 
   /// Relay host, e.g. `zcode.z.ai`.
   final String host;
@@ -182,6 +185,11 @@ class RelayClient {
 
   /// Active RPC bridges keyed by bridgeSessionId.
   final _bridges = <String, RpcBridge>{};
+  RpcBridge? _controllerBridge;
+  List<Map<String, dynamic>>? _controllerItems;
+  WorkspaceListSnapshot? _lastSnapshot;
+  bool _controllerLoading = false;
+  bool _controllerLoaded = false;
   late final MobileTaskViewReporter _taskViewReporter;
   late final MobileDiagnosticReporter _diagnostics;
   int _bridgeGenerationSeq = 0;
@@ -227,6 +235,84 @@ class RelayClient {
 
   void closeBridge(RpcBridge bridge) {
     _bridges.remove(bridge.bridgeSessionId);
+    if (identical(_controllerBridge, bridge)) {
+      _controllerBridge = null;
+      _controllerLoaded = false;
+    }
+    bridge.dispose();
+  }
+
+  /// Loads the full task/chat list through the `window-controller` RPC
+  /// channel, which is how web v4.2.3+ populates the sidebar.
+  ///
+  /// The relay's `workspace-list-response` carries only the active workspace
+  /// context; `workspace-bridge-open` requires a preceding `bootstrap-request`
+  /// sharing [terminalClientSessionId], which [ensureControllerLoaded] sends
+  /// before opening the bridge.
+  Future<void> ensureControllerLoaded({
+    WorkspaceListSnapshot? snapshot,
+    bool force = false,
+  }) async {
+    if (_controllerLoading || (_controllerLoaded && !force)) return;
+    final snap = snapshot ?? _lastSnapshot;
+    if (snap == null || !_authenticated || _disposed) return;
+    final workspaceKey = snap.activeWorkspaceKey ??
+        (snap.workspaces.isNotEmpty ? snap.workspaces.first.workspacePath : null);
+    if (workspaceKey == null || workspaceKey.isEmpty) return;
+
+    _controllerLoading = true;
+    try {
+      // A fresh terminal session is only created by bootstrap-request; opening
+      // a bridge with an unknown terminalClientSessionId is rejected by the
+      // desktop with "Terminal page session has ended; bootstrap is required."
+      // Web v4.2.3 calls bootstrap before opening the bridge; sending the
+      // workspace-list poll after bootstrap also refreshes the active context.
+      await requestBootstrap(timeoutMs: 10000);
+      if (_disposed || !_authenticated) return;
+      _requestWorkspaceList();
+
+      final bridge = openBridge(workspaceKey);
+      _controllerBridge = bridge;
+      await bridge.channelReady.timeout(const Duration(seconds: 15));
+      if (_disposed || !identical(_controllerBridge, bridge)) return;
+
+      Object? response;
+      try {
+        response = await bridge
+            .call(
+              RpcChannels.windowController,
+              'listTaskList',
+              controllerTaskListQuery(snap.workspaces),
+            )
+            .timeout(const Duration(seconds: 15));
+      } catch (e) {
+        debugPrint('[relay] listTaskList host query failed: $e');
+        response = await bridge
+            .call(
+              RpcChannels.windowController,
+              'listTaskList',
+              controllerScopedTaskListQuery(snap.workspaces),
+            )
+            .timeout(const Duration(seconds: 15));
+      }
+      if (_disposed || !identical(_controllerBridge, bridge)) return;
+      final items = parseControllerTaskList(response);
+      debugPrint('[relay] controller listTaskList items=${items.length}');
+      relayDiagnosticLog.log('controller-tasks', {'items': items.length});
+      _controllerItems = items;
+      final current = _lastSnapshot;
+      if (current != null) {
+        final merged = current.withControllerItems(items);
+        _lastSnapshot = merged;
+        _snapshotController.add(merged);
+      }
+      _controllerLoaded = true;
+    } catch (e) {
+      debugPrint('[relay] controller task load failed: $e');
+      relayDiagnosticLog.log('controller-tasks-error', {'error': e.toString()});
+    } finally {
+      _controllerLoading = false;
+    }
   }
 
   /// Sends a `workspace-bridge-open` request correlated by `requestId`
@@ -484,6 +570,7 @@ class RelayClient {
         _handshakeTimer?.cancel();
         _handshakeTimer = null;
         _backoff.reset();
+        _lastKickedAt = null;
         _applyPairStatus(msg['pair_status'] as String?);
         _requestWorkspaceList();
         _startAutoRefresh();
@@ -530,6 +617,18 @@ class RelayClient {
   void _handleRelayError(String code, String message) {
     switch (code) {
       case 'KICKED':
+        // Web v4.2.3 retries KICKED once after a short jittered delay (the
+        // desktop's recover-start can briefly take over the same device_sid)
+        // and only treats a second kick within 60s as a terminal conflict.
+        final now = DateTime.now();
+        final repeat =
+            _lastKickedAt != null && now.difference(_lastKickedAt!) < const Duration(seconds: 60);
+        _lastKickedAt = now;
+        if (!repeat && config.reconnectEnabled) {
+          final jitter = (_backoff.randomDouble() * 3000).floor();
+          _scheduleReconnect(delayMs: 2000 + jitter);
+          return;
+        }
         _enterFailed('session-conflict', message.isEmpty ? code : message);
       case 'AUTH_FAILED':
       case 'WRONG_PARAM':
@@ -708,7 +807,16 @@ class RelayClient {
         ztype == 'workspace-list-updated') {
       final result = payload['result'];
       if (result is Map<String, dynamic>) {
-        _snapshotController.add(WorkspaceListSnapshot.fromResult(result));
+        var snap = WorkspaceListSnapshot.fromResult(result);
+        final items = _controllerItems;
+        if (items != null) {
+          snap = snap.withControllerItems(items);
+        }
+        _lastSnapshot = snap;
+        _snapshotController.add(snap);
+        if (snap.controllerItems != null) {
+          unawaited(ensureControllerLoaded(snapshot: snap));
+        }
       }
     }
   }
@@ -870,6 +978,14 @@ class RelayClient {
     if (_disposed || generation != _socketGeneration) return;
     debugPrint('[relay] socket error: $message');
     _errorController.add(message);
+    // A 401 on the ws2 upgrade means the relay token (and therefore the JWT
+    // behind it) was rejected. Retrying with the same JWT only produces an
+    // endless 401 storm on both the phone and desktop, so surface the web
+    // `switchAccount()` prompt instead.
+    if (message.contains('HTTP status code: 401')) {
+      _enterFailed('auth-required', 'Relay rejected the ZCode session (401)');
+      return;
+    }
     _scheduleReconnect();
   }
 
@@ -909,6 +1025,14 @@ class RelayClient {
     _sub = null;
     _channel?.sink.close();
     _channel = null;
+    _controllerItems = null;
+    _controllerLoaded = false;
+    _controllerLoading = false;
+    final controllerBridge = _controllerBridge;
+    _controllerBridge = null;
+    if (controllerBridge != null) {
+      closeBridge(controllerBridge);
+    }
   }
 
   /// Closes the relay socket and stops automatic reconnection.

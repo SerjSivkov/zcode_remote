@@ -25,6 +25,7 @@ class RpcChannels {
   static const credential = 'credential';
   static const broadcast = 'broadcast';
   static const task = 'zcode-task';
+  static const windowController = 'window-controller';
   static const agent = 'zcode-agent';
   static const session = 'zcode-session';
   static const fileWatcher = 'file-watcher';

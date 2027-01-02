@@ -33,6 +33,9 @@ class RelayBackoff {
 
   void reset() => _currentMs = initialMs;
 
+  /// Raw uniform random in [0, 1), shared with protocol-level jittered delays.
+  double randomDouble() => _random();
+
   /// Delay for the Nth bridge-rebuild retry (web `vDr`/`xDr`).
   static int? bridgeRebuildDelay(int attempt) {
     const ladder = [1000, 2000, 5000];

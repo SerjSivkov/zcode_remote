@@ -321,6 +321,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
     context.read<SessionsCubit>().markOpened(session.sid);
     Navigator.of(context).push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/live-monitor'),
         builder: (_) => LiveMonitorScreen(session: session, prefs: widget.prefs),
       ),
     );

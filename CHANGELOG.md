@@ -1,5 +1,26 @@
 # Changelog — ZCode Remote
 
+## 2.1.11
+
+Патч к 2.1.10: загрузка всех воркспейсов и чатов (задач) через `window-controller`.
+
+- Fix: `workspace-list-response` в веб-клиенте 4.2.3+ содержит только активный
+  воркспейс и не несёт `tasks`. После `bootstrap-request` приложение открывает
+  `workspace-bridge` и запрашивает `window-controller.listTaskList` (`kind: all`,
+  `workspaceScopes: host`, `sortBy: updated`), затем объединяет задачи с
+  метаданными воркспейсов в снимок Live-экрана.
+- Fix: парсер `RemoteTask.fromJson` поддерживает формат controller-элементов
+  (`address`, `meta`, `membership`) иlegacy-плоские поля, а снимок сохраняет
+  загруженные задачи при последующих `workspace-list-response`.
+- Fix: `KICKED` переподключается один раз с задержкой 2–5 с (паритет с вебом
+  4.2.3), а повторный `KICKED` в течение 60 с считается конфликтом сессии;
+  401 на ws2-апгрейде сразу переводит в `auth-required` вместо бесконечного
+  ретрая с тем же JWT.
+- Fix: входящие App Links обрабатываются после монтирования `MaterialApp`,
+  повторный переход в ту же сессию не создаёт второй `RelayClient`.
+- Проверено на телефоне: `auth_ack pair_status=matched`,
+  `controller listTaskList items=295`, в снимке 295 чатов по 87 путям проектов.
+
 ## 2.1.10
 
 Патч к 2.1.9: исправление handshake ws2 — загрузка проектов и чатов.
